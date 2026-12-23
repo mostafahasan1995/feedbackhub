@@ -102,16 +102,25 @@ Facts only. Never invent an entry.
 A ticket that adds or changes a command updates this list in the same PR.
 
 ## Where you run
-Windows PC:
+The VPS session runs the tickets, driven by the owner on Telegram. The owner's PC is not always on, so no step may wait for it. When it is on, the owner pulls `main`, runs the stack and looks at the screens.
+
+VPS (a live server with other apps):
+- In this repo, this file wins over the server's global rules. The plan is `docs/plan/tickets.md`. `docs/backlog` is history, not a plan.
+- Touch only `~/feedbackhub` and the compose project `feedbackhub`. Never stop, restart, remove or prune anything else. Never run `docker system prune`.
+- Publish ports on 127.0.0.1 only. Every container gets a memory limit. No system packages. Never change PATH, shell start files or the system Node.
+- One heavy job at a time: a web build, a test run or the full stack. Web builds, web tests and browser tests run in containers.
+- A ticket marked `PC` runs here too. The browser is the headless one in the Playwright image: use the screen there with keyboard keys. Save the screenshots the ticket asks for under `docs/ai-log/T-NN/`, show them in the ticket log, and send them to the owner on Telegram.
+- No Kubernetes here: CI proves the manifests.
+- A "you, by hand" step while the owner is away from the PC: do it from the official docs and write a replay list into the ticket log (each click or command, with one line of why). The owner replays it later. Merging and tagging always stay with the owner.
+- The owner's "go" and questions come by Telegram. Answer every Telegram message with the reply tool, never only in the terminal.
+- Never write the server IP or the names of the owner's other projects in the repo, a PR or the demo link.
+- A change to the shared edge proxy is additive and shown to the owner before it is applied.
+- Stay free to answer: do steps 1 to 3 and 7 to 9 yourself and give steps 4 to 6 to one background agent. Its brief holds only the ticket id, the branch name and "follow CLAUDE.md steps 4 to 6". `git push` uses the stored git credentials: no token, and no path to one, in a command or a brief.
+- No `reviewer` agent in your session: start a general agent instead. Its brief holds only the ticket id, the branch name and "follow the Review section of CLAUDE.md; do not edit files".
+- One session works in `~/feedbackhub`. A second session needs its own clone.
+
+Windows PC (the owner's machine: for looking at the result and for the by-hand replays):
 - PowerShell 5.1 (no `&&`). All traffic goes through a slow local proxy.
 - Little free RAM, and Docker has 4 GB: never run k3d and compose together. Port 8080 is taken; the app uses 8090.
 - Node 24 is not on the system PATH: put the project's Node first on PATH for the session only.
 - Browser tests use `channel: 'msedge'` and skip the browser download.
-
-VPS (a live server with other apps):
-- Only tickets marked `any` (work that needs no browser) and the demo deployment run here. Tickets marked `PC` never run here. No `ng build`, no browsers, no Kubernetes.
-- Touch only `~/feedbackhub` and the compose project `feedbackhub`. Never stop, restart, remove or prune anything else. Never run `docker system prune`.
-- Publish ports on 127.0.0.1 only. Every container gets a memory limit. No system packages.
-- Never write the server IP or the names of the owner's other projects in the repo, a PR or the demo link.
-- A change to the shared edge proxy is additive and shown to the owner before it is applied.
-- Telegram bots: stay free to answer. Do steps 1 to 3 and 7 to 9 yourself and give steps 4 to 6 to one background agent. Its brief holds only the ticket id, the branch name and "follow CLAUDE.md steps 4 to 6". `git push` uses the stored git credentials: no token, and no path to one, in a command or a brief.

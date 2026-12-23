@@ -5,10 +5,12 @@ What to build, in which order, and how each piece is checked. How agents work is
 ## How you hand a ticket to an agent
 - After T-00 the pack lives in the repo: `CLAUDE.md` (workflow and rules, loaded by every session), `docs/plan/tickets.md` (decisions, contracts, tickets) and `docs/design` (the prototype and how to use it).
 - GitHub shows status only: one issue per ticket, one milestone per version.
-- Before a ticket, set the effort for its level: `/effort high` for A, `/effort medium` for B and C.
-- Start prompt, same text here and on the VPS: `Run ticket T-NN from docs/plan/tickets.md. Follow CLAUDE.md: briefing first, then wait for my go.`
+- Before a ticket, set the effort for its level: `/effort high` for A, `/effort medium` for B and C. On Telegram: `effort high` or `effort medium`.
+- Start prompt on Telegram: `In ~/feedbackhub: run ticket T-NN from docs/plan/tickets.md. Follow its CLAUDE.md: briefing first, then wait for my go.` In a session opened inside the repo, leave out `In ~/feedbackhub:`.
 - One ticket = one branch = one PR = one session. At most two tickets in flight.
-- Lane `PC`: needs a browser, Windows or your hands. Lane `any`: headless, so the VPS session can run it too.
+- The VPS session runs every ticket, so work continues when your PC is off (see "Where you run" in `CLAUDE.md`). `PC` marks a ticket that needs a browser or your hands: on the VPS the browser is headless in a container, and your by-hand steps come back to you as a replay list. `any` needs neither.
+- Away from the PC: say "go" on Telegram, merge PRs in the GitHub app, and make a tag by publishing a release on GitHub.
+- With the PC on: `git pull`, then from v0.1 on `docker compose --profile full up -d --build`, to see the result while the next ticket runs on the VPS.
 - Feature tickets have part A (API, lane `any`) and part B (web and browser test, lane `PC`). One session may do both in one PR.
 - Have the four risky PRs (T-04, T-12, T-16, T-17) reviewed by a session that did not write them.
 
@@ -113,19 +115,20 @@ Order: T-00 → T-01 → T-02 → T-03 → T-04 → T-05 → T-06 → T-07 → T
 ### T-00 Repository and rules · you + agent · PC · S
 - Needs: nothing.
 - You, by hand, in the new project folder: `git init -b main`; `git config user.name` and `git config user.email` (the company reads them in every commit); `gh repo create feedbackhub --private --source . --remote origin`; `gh repo edit --enable-squash-merge=false --enable-rebase-merge=false --delete-branch-on-merge`.
-- Agent, one commit each: (1) `.gitignore`, `.gitattributes` (`* text=auto eol=lf`), `.editorconfig`, README skeleton with the AI marker rule; (2) the AI backlog as received → `docs/backlog/v1-ai-generated.md` and `.pdf` (the Markdown source and its PDF, exactly as the first AI session produced them); (3) `CLAUDE.md` (the approved workflow), `.claude/agents/reviewer.md` (no edit tools; it follows the Review section of `CLAUDE.md`), `docs/plan/tickets.md` (this pack); (4) headings only for `DECISIONS.md`, `SCOPE.md`, `AI_COLLABORATION.md`, plus `.github/pull_request_template.md`; (5) the design: `docs/design/prototype.html` (an exact copy of the owner's prototype) and `docs/design/README.md` (how to use it); (6) the changes the design caused in this pack, so the history shows them.
+- Agent, one commit each: (1) `.gitignore`, `.gitattributes` (`* text=auto eol=lf`), `.editorconfig`, README skeleton with the AI marker rule; (2) the AI backlog as received → `docs/backlog/v1-ai-generated.md` and `.pdf` (the Markdown source and its PDF, exactly as the first AI session produced them); (3) `CLAUDE.md` (the approved workflow), `.claude/agents/reviewer.md` (no edit tools; it follows the Review section of `CLAUDE.md`), `docs/plan/tickets.md` (this pack); (4) headings only for `DECISIONS.md`, `SCOPE.md`, `AI_COLLABORATION.md`, plus `.github/pull_request_template.md`; (5) the design: `docs/design/prototype.html` (an exact copy of the owner's prototype) and `docs/design/README.md` (how to use it); (6) the changes the design caused in this pack, so the history shows them; (7) the change that lets the VPS session run every ticket, in `CLAUDE.md` and this pack.
 - Then: push, 4 milestones, one issue per ticket (title, milestone, link to its section).
-- Accept: `git log --oneline` shows the six commits in order; `gh repo view` says private; a fresh agent session in the folder can state the nine steps of the ticket loop without being told to read a file.
+- Accept: `git log --oneline` shows the seven commits in order; `gh repo view` says private; a fresh agent session in the folder can state the nine steps of the ticket loop without being told to read a file.
 - Watch: the free GitHub plan has no branch protection on private repos. "CI green before merge" is your discipline, not a lock.
 - Learn: trunk-based vs Git Flow; why merge commits and no squash; Conventional Commits; what `eol=lf` prevents between Windows and Linux.
 
-### T-01 Tools and version check · agent · PC · S
+### T-01 Tools and version check · agent · any · S
 - Needs: T-00.
-- Build: Node 24.22.2 (portable zip) and k3d 5.9.0 in a tools folder, first on PATH for the session only; `.nvmrc`; pull Keycloak 26.8.4, Mailpit, Caddy and `nginx-unprivileged`, each pinned to a version tag (the Postgres 17 and Node 24 images are already here).
+- Build, on the VPS, in `~/feedbackhub` (it exists since T-00): Node 24.22.2 from the official tarball in `~/tools`, first on PATH for the session only; `.nvmrc`; pull Keycloak 26.8.4, Mailpit, Caddy, `nginx-unprivileged`, PostgreSQL 17, the Node 24.22.2 image and the Playwright image, each pinned to a version tag.
 - Read first, and note in `docs/ai-log/T-01.md` anything that differs from this pack: NestJS 11 → 12 migration guide; Prisma 7 upgrade guide; Keycloak 26.8 guides for hostname, reverse proxy and realm import; keycloak-angular 22 README.
-- VPS part, only if you use the second lane: clone to `~/feedbackhub`; Node 24.22.2 through nvm; `gh` as a single binary in `~/bin` if it is missing; GitHub credentials stored once in git's credential helper, so no token ever appears in a command or a brief.
-- Accept: `node -v` prints v24.22.2; `k3d version` works; `docker image ls` lists the images; DECISIONS.md has a "Versions" entry.
-- Watch: do not change the user or system PATH: Node 20 runs the proxy. If quay.io is blocked, `keycloak/keycloak` on Docker Hub is the same image.
+- GitHub access on the VPS: the owner's token is already stored on the server. Use it the way the server session already does. Never print it, and never put it or the path to it in a brief, a log or the repo. `gh` as a single binary in `~/bin` is allowed.
+- PC part, for the owner's local runs: Docker is enough from v0.1 on. Node 24.22.2 (portable zip) and k3d 5.9.0 in a tools folder are needed only for the by-hand replays.
+- Accept: in the session `node -v` prints v24.22.2, and in a new shell it still prints the server's own version; `git push --dry-run` works without a prompt; `docker image ls` lists the images; DECISIONS.md has a "Versions" entry.
+- Watch: never change PATH, shell start files or the system Node, on the VPS or on the PC: other programs use them. No nvm. If quay.io is blocked, `keycloak/keycloak` on Docker Hub is the same image.
 - Learn: why exact pins; LTS vs latest; why Prisma 7.10 and not 8.0.
 
 ### T-02 Local stack and Keycloak realm · you + agent · PC · L (you: 75 minutes)
