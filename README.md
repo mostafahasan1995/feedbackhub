@@ -10,6 +10,7 @@ Status: project setup. Nothing runs yet. The first runnable version is v0.1.
 - `AI_COLLABORATION.md`: how AI tools were used, with real examples and failures.
 - `CLAUDE.md`: the workflow every AI agent follows in this repo.
 - `docs/plan/tickets.md`: frozen decisions, contracts and tickets.
+- `docs/design/`: the owner's design prototype and how the app uses it.
 - `docs/backlog/`: the first AI-generated backlog, kept as it was received.
 - `docs/ai-log/`: one log per ticket: the prompt, what went wrong, what the owner changed.
 
