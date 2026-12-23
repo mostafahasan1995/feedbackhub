@@ -1,0 +1,23 @@
+# dependencies and build output
+node_modules/
+dist/
+coverage/
+
+# environment files and secrets (never committed)
+.env
+.env.*
+!.env.example
+deploy/k8s/overlays/*/secrets.env
+deploy/keycloak/export/
+
+# logs
+*.log
+
+# editors and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# personal agent settings
+.claude/settings.local.json
