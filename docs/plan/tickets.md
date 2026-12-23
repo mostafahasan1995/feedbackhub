@@ -3,7 +3,7 @@
 What to build, in which order, and how each piece is checked. How agents work is in `CLAUDE.md`. Deadline 31 Dec, submission 30 Dec.
 
 ## How you hand a ticket to an agent
-- After T-00 the pack lives in the repo: `CLAUDE.md` (workflow and rules, loaded by every session) and `docs/plan/tickets.md` (decisions, contracts, tickets).
+- After T-00 the pack lives in the repo: `CLAUDE.md` (workflow and rules, loaded by every session), `docs/plan/tickets.md` (decisions, contracts, tickets) and `docs/design` (the prototype and how to use it).
 - GitHub shows status only: one issue per ticket, one milestone per version.
 - Before a ticket, set the effort for its level: `/effort high` for A, `/effort medium` for B and C.
 - Start prompt, same text here and on the VPS: `Run ticket T-NN from docs/plan/tickets.md. Follow CLAUDE.md: briefing first, then wait for my go.`
@@ -15,10 +15,10 @@ What to build, in which order, and how each piece is checked. How agents work is
 ## Dates
 - v0.1 "It runs": Fri 25 Dec, T-00 to T-09.
 - v0.2 "Core board": Sun 27 Dec, T-10 to T-15.
-- v0.3 "Admin and settings": Tue 29 Dec, T-16 to T-25.
+- v0.3 "Admin and settings": Tue 29 Dec, T-16 to T-25 and T-29.
 - v1.0 "Submit": Wed 30 Dec, T-26 to T-28. Thu 31 Dec is buffer only.
 - We cut scope, not quality. What is not merged on 29 Dec evening goes into SCOPE.md.
-- Cut order: T-25 invites → T-24 Arabic → T-23 email → T-22 approval queue. T-09 (VPS demo) may slip; nothing waits for it.
+- Cut order: T-29 login theme → T-25 invites → T-24 Arabic → T-23 email → T-22 approval queue. T-09 (VPS demo) may slip; nothing waits for it.
 - Sizes: S up to 1 hour, M about 2 hours, L about half a day (agent work plus your review).
 
 ## Workflow, rules and ticket levels
@@ -27,7 +27,7 @@ The workflow and the rules are in `CLAUDE.md`: roles, the 9-step ticket loop, ru
 Ticket levels:
 - A (session effort high, reviewer effort max): T-02, T-03, T-04, T-09, T-10, T-12, T-16, T-17, T-21, T-23.
 - B (session effort medium, reviewer effort high): T-05, T-06, T-07, T-08, T-11, T-13, T-14, T-15, T-18, T-19, T-20, T-22, T-25.
-- C (session effort medium, no reviewer; CI and you are the check): T-00, T-01, T-24, T-26, T-27, T-28.
+- C (session effort medium, no reviewer; CI and you are the check): T-00, T-01, T-24, T-26, T-27, T-28, T-29.
 
 ## Frozen decisions
 Agents do not re-decide these. The reasons go to DECISIONS.md in the owner's words.
@@ -35,7 +35,7 @@ Agents do not re-decide these. The reasons go to DECISIONS.md in the owner's wor
 - Other paths: root `compose.yaml` and `.env.example`; `deploy/compose`, `deploy/keycloak`, `deploy/k8s`; `docs`.
 - Versions: Node 24.22.2 on PC, Docker and CI; Angular 22.3 with TypeScript 6.0; NestJS 12.7; Prisma 7.10.1; PostgreSQL 17; Keycloak 26.8.4; k3d 5.9.0. Exact pins; an upgrade is its own ticket.
 - API: NestJS modular monolith. Modules: identity, requests (with votes), comments, taxonomy, settings, notifications. A module uses another only through its exported service; a lint rule checks it.
-- Web: Angular standalone components, signals, small signal stores in services (no NgRx), Angular Material + CDK, Transloco for runtime language switch. Content is plain text only.
+- Web: Angular standalone components, signals, small signal stores in services (no NgRx), Transloco for runtime language switch. No component library: the app's own stylesheet comes from the design prototype and sits on native HTML controls (see Design). Angular CDK only where a behaviour needs it, and with the owner's yes. Content is plain text only.
 - Auth: Keycloak. Login is required for the whole app. Browser: code flow + PKCE through keycloak-angular. API: checks every token with `jose` and reads roles from it. No auth code of our own.
 - Roles live in Keycloak (realm roles `user`, `admin`). The app has no role editor.
 - Data: PostgreSQL. `users.id` is the Keycloak `sub`. One vote per user by primary key. Counts are computed on read.
@@ -44,6 +44,16 @@ Agents do not re-decide these. The reasons go to DECISIONS.md in the owner's wor
 - Deploy: multi-stage non-root images; compose for dev and VPS; Kustomize + k3d for Kubernetes; images built once per tag in CI.
 - Tests: API tests on real PostgreSQL with real token checks; a role × route matrix; 5 browser journeys with an axe check.
 - Git: trunk-based; merge commits only; Conventional Commits. Trailer `AI-Assisted: heavy` = an agent wrote most of the diff; `AI-Assisted: light` = the owner wrote it and AI helped; no trailer = no AI.
+
+## Design
+The owner's prototype is the source: `docs/design/prototype.html`. How to use it is in `docs/design/README.md`. Agents do not redesign.
+- A ticket decides what is built. The prototype decides how it looks and moves. What only the prototype shows is not built.
+- The token block (colours, fonts, radii, motion) is copied unchanged. Component class names and markup follow the prototype. Its script is never copied.
+- Theme: light and dark through `light-dark()` and `color-scheme`. The user's choice sets `data-mode` on `<html>`.
+- Fonts: Gabarito and Figtree from `@fontsource-variable/gabarito` and `@fontsource-variable/figtree`, served by the app. No request leaves our origin.
+- Motion: only the prototype's (the vote hops and its number rolls, rows slide, dialogs and messages rise in, loading shimmers), in plain CSS and the Web Animations API. All of it is off under `prefers-reduced-motion`. Browser tests run with reduced motion.
+- Status is never shown by colour alone: a circle fills with the status's progress.
+- Designed but not built: the roadmap page; the sorts "most discussed" and "recently updated"; the "my votes" filter; counts beside filters; undo after delete; browser drafts; extra email switches; German and French; a second social provider; the avatar colour picker. The full list is in `docs/design/README.md` and goes into SCOPE.md.
 
 ## Contracts
 URLs and identity:
@@ -56,17 +66,17 @@ URLs and identity:
 
 Data model (ids are UUID, times are `timestamptz`):
 - `users`: id, email, display_name, created_at.
-- `categories` and `statuses`: id, name (unique), is_active, sort_order. `statuses` also has is_default (exactly one true).
-- `requests`: id, title (3 to 120), description (10 to 5000), category_id, status_id, author_id (null when the user is deleted), pinned, created_at, updated_at.
+- `categories` and `statuses`: id, name (unique, 1 to 24), is_active, sort_order. `statuses` also has is_default (exactly one true), color (`blue`, `amber`, `violet`, `pink`, `green`, `teal` or `grey`) and progress (0 to 100, or null for "closed without work", drawn crossed out). A request is open when its status has a progress below 100.
+- `requests`: id, title (8 to 90), description (20 to 1200), category_id, status_id, author_id (null when the user is deleted), pinned, created_at, updated_at.
 - `votes`: primary key (request_id, user_id), created_at. Removed with the request or the user.
-- `comments`: id, request_id, author_id (null when the user is deleted), body (1 to 2000), status (`visible` or `pending`), created_at, updated_at.
+- `comments`: id, request_id, author_id (null when the user is deleted), body (1 to 600), status (`visible` or `pending`), created_at, updated_at.
 - `app_settings`: key, value (jsonb), updated_by, updated_at. `user_settings`: primary key (user_id, key), value (jsonb).
 - Added only by their tickets: `outbox` (T-23), `invitations` (T-25).
 
 API (all under `/api`; everything except health needs a valid token):
 - `GET /health/live`, `GET /health/ready`: public.
 - `GET /bootstrap` → `{ user, settings, features, categories, statuses }`.
-- `GET /requests?sort=new|top&status=&category=&q=&mine=&page=&pageSize=` → `{ items, page, pageSize, total }`. Order: pinned, then the sort, then id.
+- `GET /requests?sort=new|top&status=&category=&q=&mine=&open=&page=&pageSize=` → `{ items, page, pageSize, total }`. Order: pinned, then the sort, then id. `open=true` keeps only open requests.
 - `POST /requests`; `GET /requests/:id`; `PATCH /requests/:id` (author); `DELETE /requests/:id` (author or admin).
 - `PUT` and `DELETE /requests/:id/vote` → `{ voteCount, hasVoted }`.
 - `GET` and `POST /requests/:id/comments`; `PATCH /comments/:id` (author); `DELETE /comments/:id` (author or admin).
@@ -95,6 +105,7 @@ Authorization:
 - The config question (where it lives, how it resolves, how the web gets it): T-04, T-06, T-17, T-18.
 - Stack: Angular T-05; Node API T-03; identity provider with password and social login T-02; database T-10; containers and Kubernetes T-03, T-05, T-07, T-16.
 - Deliverables: history T-00; README T-27; DECISIONS, SCOPE, AI_COLLABORATION T-28; OpenAPI T-03; compose and manifests T-07, T-16.
+- Design: prototype and guide T-00; stylesheet, fonts and shell T-05; states and messages T-06; each screen in its part B; login theme T-29.
 
 ## Stage 1: v0.1 "It runs" (Fri 25 Dec)
 Order: T-00 → T-01 → T-02 → T-03 → T-04 → T-05 → T-06 → T-07 → T-08 → T-09. With a second lane, T-03 and T-04 run beside T-02.
@@ -102,9 +113,9 @@ Order: T-00 → T-01 → T-02 → T-03 → T-04 → T-05 → T-06 → T-07 → T
 ### T-00 Repository and rules · you + agent · PC · S
 - Needs: nothing.
 - You, by hand, in the new project folder: `git init -b main`; `git config user.name` and `git config user.email` (the company reads them in every commit); `gh repo create feedbackhub --private --source . --remote origin`; `gh repo edit --enable-squash-merge=false --enable-rebase-merge=false --delete-branch-on-merge`.
-- Agent, one commit each: (1) `.gitignore`, `.gitattributes` (`* text=auto eol=lf`), `.editorconfig`, README skeleton with the AI marker rule; (2) the AI backlog as received → `docs/backlog/v1-ai-generated.md` and `.pdf` (the Markdown source and its PDF, exactly as the first AI session produced them); (3) `CLAUDE.md` (the approved workflow), `.claude/agents/reviewer.md` (no edit tools; it follows the Review section of `CLAUDE.md`), `docs/plan/tickets.md` (this pack); (4) headings only for `DECISIONS.md`, `SCOPE.md`, `AI_COLLABORATION.md`, plus `.github/pull_request_template.md`.
+- Agent, one commit each: (1) `.gitignore`, `.gitattributes` (`* text=auto eol=lf`), `.editorconfig`, README skeleton with the AI marker rule; (2) the AI backlog as received → `docs/backlog/v1-ai-generated.md` and `.pdf` (the Markdown source and its PDF, exactly as the first AI session produced them); (3) `CLAUDE.md` (the approved workflow), `.claude/agents/reviewer.md` (no edit tools; it follows the Review section of `CLAUDE.md`), `docs/plan/tickets.md` (this pack); (4) headings only for `DECISIONS.md`, `SCOPE.md`, `AI_COLLABORATION.md`, plus `.github/pull_request_template.md`; (5) the design: `docs/design/prototype.html` (an exact copy of the owner's prototype) and `docs/design/README.md` (how to use it); (6) the changes the design caused in this pack, so the history shows them.
 - Then: push, 4 milestones, one issue per ticket (title, milestone, link to its section).
-- Accept: `git log --oneline` shows the four commits in order; `gh repo view` says private; a fresh agent session in the folder can state the nine steps of the ticket loop without being told to read a file.
+- Accept: `git log --oneline` shows the six commits in order; `gh repo view` says private; a fresh agent session in the folder can state the nine steps of the ticket loop without being told to read a file.
 - Watch: the free GitHub plan has no branch protection on private repos. "CI green before merge" is your discipline, not a lock.
 - Learn: trunk-based vs Git Flow; why merge commits and no squash; Conventional Commits; what `eol=lf` prevents between Windows and Linux.
 
@@ -142,21 +153,21 @@ Order: T-00 → T-01 → T-02 → T-03 → T-04 → T-05 → T-06 → T-07 → T
 
 ### T-05 Web skeleton and login · agent · PC · L
 - Needs: T-02, T-04.
-- Build: `ng new` in `apps/web` (standalone, zoneless, SCSS); Angular Material theme, light and dark through `color-scheme`; keycloak-angular (login required, PKCE S256, token sent only to `/api`); app shell: toolbar, navigation, user menu with initials avatar, logout; skip link, focus and page title on navigation; multi-stage Dockerfile on `nginx-unprivileged` with SPA fallback, cache and security headers; `npm run check` = lint + type check + tests; web jobs in CI.
-- Accept: sign in as alice → shell with her initials; logout → Keycloak login page; a deep link such as `/requests/x` on the web image returns the app; `ng lint`, `ng test`, `ng build` green.
-- Watch: no URLs in environment files: everything is same-origin. Keep TypeScript 6.0. If the gateway cannot reach `ng serve`, start it with `--host 0.0.0.0`.
-- Learn: signals and why no NgRx; standalone and zoneless; why Material and not Tailwind or PrimeNG; where the token lives in the browser and why not localStorage.
+- Build: `ng new` in `apps/web` (standalone, zoneless, plain CSS); the design's stylesheet from `docs/design/prototype.html`: the token block unchanged, then base, buttons, fields and icons; the fonts from `@fontsource-variable/gabarito` and `@fontsource-variable/figtree`; light and dark through `light-dark()` and `color-scheme`; keycloak-angular (login required, PKCE S256, token sent only to `/api`); app shell as in the prototype: blue header with the logo, navigation, account menu with an initials avatar (its colour comes from the user id), logout; skip link, focus and page title on navigation; multi-stage Dockerfile on `nginx-unprivileged` with SPA fallback, cache and security headers; `npm run check` = lint + type check + tests; web jobs in CI.
+- Accept: sign in as alice → shell with her initials; logout → Keycloak login page; a deep link such as `/requests/x` on the web image returns the app; the shell matches the prototype in light and dark, at 360 px and at 1280 px (four screenshots in the PR); the browser's network list shows no request to another origin; `ng lint`, `ng test`, `ng build` green.
+- Watch: no URLs in environment files: everything is same-origin. Keep TypeScript 6.0. If the gateway cannot reach `ng serve`, start it with `--host 0.0.0.0`. Copy the prototype's styles and markup, never its script. Not verified: `ng build` may rewrite `light-dark()` for older browsers, so check both themes in the built app.
+- Learn: signals and why no NgRx; standalone and zoneless; why no component library here, and when Angular Material would be the better choice; design tokens as CSS variables; where the access token lives in the browser and why not localStorage.
 
 ### T-06 Web foundation: bootstrap, states, theme, language · agent · PC · M
 - Needs: T-05.
-- Build: bootstrap store (signals) filled once at start from `/api/bootstrap`; shared state component (loading, empty, error with retry); HTTP error interceptor that turns problem+json into a message or field errors; Transloco with `en.json`; a tiny blocking `theme-init.js` that applies the cached theme, language and direction before first paint; pages "registration refused" (with logout) and "not found"; admin route guard.
-- Accept: exactly one `/api/bootstrap` call at start; reload in dark theme shows no light flash; a refused user lands on the refusal page; a user who opens an admin URL gets "not found"; unit tests for the store, the interceptor and the guard.
+- Build: bootstrap store (signals) filled once at start from `/api/bootstrap`; shared state component (loading skeleton, empty, error with retry) and a message service (toasts in a polite live region), both as in the prototype; HTTP error interceptor that turns problem+json into a message or field errors; Transloco with `en.json`; a tiny blocking `theme-init.js` that applies the cached theme (`data-mode`), language and direction before first paint; pages "registration refused" (with logout) and "not found"; admin route guard.
+- Accept: exactly one `/api/bootstrap` call at start; reload in dark theme shows no light flash; a refused user lands on the refusal page; a user who opens an admin URL gets "not found"; the three states and a message match the prototype in both themes; unit tests for the store, the interceptor and the guard.
 - Watch: the local cache is only a first-paint hint. The server answer always wins.
 - Learn: how the app starts without a chain of blocking requests; why Transloco and not Angular's build-time i18n; why hiding a menu is not security.
 
 ### T-07 Full stack, seed, first browser test · agent · PC · M
 - Needs: T-06.
-- Build: compose profile `full` (api, web, a one-off `migrate` step before the API); seed command with the three users; package `e2e`: Playwright config (base URL from env, Edge on Windows, Chromium in CI), login helper through the real Keycloak page, journey 0 "sign in, see the shell, sign out", an axe check; CI job on `main` and tags: full stack + e2e.
+- Build: compose profile `full` (api, web, a one-off `migrate` step before the API); seed command with the three users; package `e2e`: Playwright config (base URL from env, Edge on Windows, Chromium in CI, reduced motion), login helper through the real Keycloak page, journey 0 "sign in, see the shell, sign out", an axe check; CI job on `main` and tags: full stack + e2e.
 - Accept, on a clean clone: `cp .env.example .env`; `docker compose --profile full up -d --build`; open `http://localhost:8090` and sign in; `npm run e2e` green locally and in CI.
 - Watch: wait for health, not for time. Keycloak may need 90 seconds in CI. The free plan has 2,000 CI minutes a month, so e2e does not run on every push.
 - Learn: the test pyramid here and why; compose profiles; "build once, run anywhere".
@@ -181,23 +192,23 @@ Order: T-10 → T-11 → T-12 → T-13 and T-14 (side by side is fine) → T-15.
 
 ### T-10 Core schema · agent · any · M
 - Needs: T-04.
-- Build: one migration: `categories`, `statuses`, `requests`, `votes`, `comments`; default rows (statuses Open, Planned, In progress, Done, Declined; category General); list indexes; `pg_trgm` with a trigram index on title and description; bootstrap returns active categories and statuses; the seed adds demo requests, votes and comments.
+- Build: one migration: `categories`, `statuses`, `requests`, `votes`, `comments`; default rows from the design (statuses New, Under review, Planned, In progress, Done and Declined, with the colours blue, amber, violet, pink, green and grey and the progress 0, 25, 50, 75, 100 and none; New is the default; categories Bug, Feature, Improvement and Question); list indexes; `pg_trgm` with a trigram index on title and description; bootstrap returns active categories and statuses; the seed adds demo requests (the prototype's sample titles and descriptions), votes and comments.
 - Accept (database tests): a second vote by the same user is refused by the database; a second default status is refused; deleting a user keeps their requests and comments without an author and removes their votes; deleting a request removes its votes and comments; a second `prisma migrate dev` creates no new migration.
 - Watch: declare the trigram index in the Prisma schema, or the next migration drops it. Schema changes happen only in tickets that name them, so two agents never edit the schema together.
 - Learn: a constraint vs "check then insert"; computed counts vs stored counters; `SET NULL` vs `CASCADE`.
 
 ### T-11 Requests list · agent · A any, B PC · L
 - Needs: T-10, T-06.
-- A: `GET /api/requests` as in the contract; page size 20 by default, 50 at most; `hasVoted`, vote count and visible-comment count in the same query.
-- B: list page as responsive cards; sort, status and category filters, search box (300 ms debounce), paginator, "My requests" switch. The view state lives in the URL; with an empty URL the defaults come from the bootstrap settings.
-- Accept: API tests: both sorts, pinned first, every filter, search, `mine`, no item twice across pages, `pageSize=1000` → 400; web tests: URL ↔ state both ways; e2e journey 1: filter, search, go to page 2, reload → same view.
-- Watch: one list query, not one query per row (paste the SQL log once). `sort` is checked against a fixed list and never reaches SQL as text.
+- A: `GET /api/requests` as in the contract; page size 10 by default, 50 at most; `hasVoted`, vote count and visible-comment count in the same query.
+- B: the board as in the prototype: filters at the side (everyone or my requests, status, category), search box (300 ms debounce, `/` focuses it, matches are marked), sort select, request rows with the status circle, numbered pager; rows slide to their new place when the order changes. Last step: the chart of the five most voted open requests above the list. The view state lives in the URL; with an empty URL the defaults come from the bootstrap settings.
+- Accept: API tests: both sorts, pinned first, every filter, search, `mine`, `open`, no item twice across pages, `pageSize=1000` → 400; web tests: URL ↔ state both ways; e2e journey 1: filter, search, go to page 2, reload → same view.
+- Watch: one list query, not one query per row (paste the SQL log once). `sort` is checked against a fixed list and never reaches SQL as text. If the ticket runs late, leave the chart out, say so in the PR and open an issue for it.
 - Learn: offset vs cursor pagination and the tie-breaker; why the state is in the URL; SQL injection and what stops it here.
 
 ### T-12 Submit, open, edit, delete a request · agent · A any, B PC · L
 - Needs: T-11.
 - A: `POST /api/requests` (author from the token, default status); `GET /api/requests/:id`; `PATCH` (author; title, description, category); `DELETE` (author or admin); limit `submissions.maxPerDay`, counted in the database over the last 24 hours → 429 with `Retry-After`.
-- B: submit form with inline messages, character counters and no double submit; detail page; edit; delete with a confirm dialog; focus goes to the first invalid field.
+- B: the prototype's "New request" dialog (native `<dialog>`, inline messages, a counter on the title, category chips, no double submit); the request page with the progress track; edit in place; delete with a confirm dialog; focus goes to the first invalid field.
 - Accept: a body with `authorId`, `statusId` or `pinned` → 400; another user's PATCH or DELETE → 403; retired category → 400; request number 11 in 24 hours → 429; two parallel submits at the limit → one passes; e2e journey 2: submit → find it in "My requests" → edit → delete.
 - Watch: count and insert in one transaction with a per-user advisory lock. Content is plain text: no `innerHTML`.
 - Learn: mass assignment; ownership checks on the server; XSS and plain text; why the limit is in the database and not in memory.
@@ -205,27 +216,27 @@ Order: T-10 → T-11 → T-12 → T-13 and T-14 (side by side is fine) → T-15.
 ### T-13 Votes · agent · A any, B PC · M
 - Needs: T-12.
 - A: `PUT` and `DELETE /api/requests/:id/vote`, both idempotent.
-- B: vote button on list and detail with `aria-pressed`; optimistic update, rolled back with a message when the call fails.
+- B: the prototype's vote button (the bubble shape) on list and detail with `aria-pressed`; on a vote it hops and its number rolls; optimistic update, rolled back with a message when the call fails.
 - Accept: PUT twice → count 1; DELETE twice → count 0 and no error; 20 parallel PUTs by one user → count 1; missing request → 404; a web test for the rollback.
 - Learn: idempotency; why PUT and DELETE and not a toggle POST; optimistic UI.
 
 ### T-14 Comments · agent · A any, B PC · M
 - Needs: T-12.
 - A: list oldest first, add, edit own, delete own; an admin deletes any.
-- B: comments on the detail page: list, add form, inline edit, delete confirm, empty state.
+- B: comments on the request page as in the prototype: list, add form, inline edit, delete confirm, empty state.
 - Accept: another user's edit or delete → 403; admin delete → 204; the list's comment count follows; e2e journey 3: open a request → vote → comment → edit → delete.
 - Learn: authorization = role + ownership; the UI check is comfort, the API check is security.
 
 ### T-15 Admin: status, pin, moderation · agent · A any, B PC · M
 - Needs: T-13, T-14.
 - A: `PATCH /api/admin/requests/:id` (`statusId`, `pinned`), admin only.
-- B: admin controls on the detail page (status, pin, delete any comment or request), shown to admins only; a "Recent" link = the list sorted by newest.
+- B: the prototype's "Triage" box on the request page (status, pin, delete; no category change) and "Delete" on every comment, shown to admins only; a "Recent" link = the list sorted by newest.
 - Accept: user token → 403 on every admin route; a pinned request is first in both sorts; a retired status is refused; e2e journey 4 as admin: change status, pin, delete a user's comment.
 - You: tag `v0.2.0` by hand. From here there is always a version you can submit.
 - Learn: role-based access from token claim to guard to screen.
 
 ## Stage 3: v0.3 "Admin and settings" (Tue 29 Dec)
-Order: T-16 first (beside T-17 with a second lane) → T-17 → T-18 → T-19, T-20, T-21 → then T-22 to T-25 while time remains.
+Order: T-16 first (beside T-17 with a second lane) → T-17 → T-18 → T-19, T-20, T-21 → then T-22 to T-25 and T-29 while time remains.
 
 ### T-16 Kubernetes manifests and proof · agent + you · any (CI proves it) · L
 - Needs: T-08. It can start any time after v0.1.
@@ -239,61 +250,61 @@ Order: T-16 first (beside T-17 with a second lane) → T-17 → T-18 → T-19, T
 ### T-17 Settings: storage, resolution, admin page · agent · A any, B PC · L
 - Needs: T-15.
 - A: migration `app_settings`, `user_settings`; the settings service resolves code default → app setting → user override; `GET|PATCH /api/admin/settings` with a validator per key; registration policy and submission limit now read from the database; bootstrap returns the resolved client-visible keys.
-- B: admin settings page: registration policy with allowed domains, comment approval, submissions per day, feature flag, global defaults for theme, language and list; clear success and error feedback.
+- B: admin settings page as the prototype's "Rules and features": registration policy with allowed domains, comment approval, submissions per day, feature flag, global defaults for theme, language and list; clear success and error feedback.
 - Accept: tests of the resolution order for every overridable key; unknown key or wrong type → 400; user token → 403; a changed limit applies to the next request without a restart; with the domain policy a new user from another domain is refused while existing users keep working.
 - Watch: no in-memory cache of settings: two API replicas would disagree. Read per request and say so in DECISIONS.
 - Learn: the three config layers (env, app settings, user overrides), which is the question the brief asks directly; sparse overrides; why no cache.
 
 ### T-18 Profile and preferences · agent · A any, B PC · M
 - Needs: T-17.
-- A: `GET|PATCH /api/me` (display name, 2 to 50 characters); `PATCH /api/me/settings` with `{ key: value }`, where `null` removes the override; overridable keys only.
-- B: profile page: display name with initials preview; theme, language, default sort and filters, email on comment. Each shows "default" or "yours" with a reset. Theme and language apply at once.
+- A: `GET|PATCH /api/me` (display name, 2 to 40 characters); `PATCH /api/me/settings` with `{ key: value }`, where `null` removes the override; overridable keys only.
+- B: the prototype's "Preferences" page: display name with initials preview; theme, language, default sort and filters, email on comment. Each shows "default" or "yours" with a reset. Theme and language apply at once.
 - Accept: an app-only key → 400; reset removes the row; reload keeps the theme with no flash; the list opens with my default sort unless the URL says otherwise; e2e journey 5: change theme and default sort → reload → still applied → reset.
 - Learn: the resolution order on a live example; why "reset" deletes a row and does not copy the default.
 
 ### T-19 Categories and statuses admin · agent · A any, B PC · M
 - Needs: T-17.
-- A: `/api/admin/categories` and `/api/admin/statuses`: add, rename, reorder, retire and restore, delete only when unused (409 with the count), set the default status.
-- B: one admin page, two tabs, one shared component.
+- A: `/api/admin/categories` and `/api/admin/statuses`: add, rename, reorder, retire and restore, delete only when unused (409 with the count), set the default status; a status also takes a colour and a progress.
+- B: the prototype's "Categories and statuses" page with one shared list component; a status row also sets its colour and progress.
 - Accept: duplicate name → 409; delete while used → 409; a retired category leaves the submit form and stays on old requests; the default status cannot be retired; switching the default is one transaction.
 - Learn: retire vs delete; referential integrity; 409 vs 400.
 
 ### T-20 Feature flag: similar requests · agent · A any, B PC · M
 - Needs: T-17.
 - A: `GET /api/requests/similar?title=`: top 5 by trigram similarity, from 3 characters; flag off → 404 `feature_disabled`.
-- B: a "Similar requests" panel under the title field while typing; hidden when the flag is off.
+- B: the prototype's box "Someone may have asked already" under the title field while typing, with links only; hidden when the flag is off.
 - Accept: API and web tests with the flag on and off; the admin switches the flag and, after a reload, the panel appears or disappears.
 - Learn: what a feature flag is; why it is checked on both sides; trigram similarity in one sentence.
 
 ### T-21 Account deletion · agent · A any, B PC · M
 - Needs: T-18.
 - A: `DELETE /api/me`: in one transaction delete the user row (votes and overrides go with it; authored content stays without an author), then delete the Keycloak user with the `feedbackhub-api` service account. Keycloak fails → roll back and answer 502. Admins are refused with 409.
-- B: "Delete account" on the profile page, confirmed by typing the display name; then logout; old content shows "Deleted user".
+- B: "Delete account" on the Preferences page, confirmed by typing DELETE as in the prototype; then logout; old content shows "Deleted user".
 - Accept: tests with a fake identity-admin client: success, and Keycloak failure → nothing deleted; one manual run against real Keycloak pasted in the PR: that user cannot sign in again.
 - Watch: the service account has only `manage-users`; its secret comes from env.
 - Learn: client-credentials flow vs code flow; what "anonymise" means here; the one case where the two systems can still disagree.
 
-### T-22 Comment approval queue · agent · A any, B PC · M · cut 4th
+### T-22 Comment approval queue · agent · A any, B PC · M · cut 5th
 - Needs: T-17.
 - A: with `comments.requireApproval` on, a non-admin comment is saved as `pending`, visible only to its author and admins; `GET /api/admin/comments?status=pending`; `POST /api/admin/comments/:id/approve`; an edit by a non-admin goes back to `pending`; counts use visible comments only.
-- B: a "waiting for approval" badge for the author; an admin queue page with approve and delete.
+- B: the prototype's label "Waiting for approval" on a pending comment, for its author; an admin page "Triage" with the queue: approve and delete.
 - Accept: other users never receive a pending comment (an API test, not only the UI); the count ignores pending; setting off → comments are visible at once.
 - Learn: moderation is a state filtered on the server, not something the screen hides.
 
-### T-23 Email on a new comment · agent · any · L · cut 3rd
+### T-23 Email on a new comment · agent · any · L · cut 4th
 - Needs: T-18.
 - Build: migration `outbox`; when a comment becomes visible on someone else's request and that author's resolved `notifications.emailOnComment` is true, an outbox row is written in the same transaction; an in-process worker polls, locks rows with `FOR UPDATE SKIP LOCKED`, sends by SMTP to Mailpit, retries with backoff up to 5 times.
 - Accept: tests with a fake mailer: one email per comment; none for my own comment; none when the preference is off; a failed send is retried; two workers never send the same row; one manual check: the email is in Mailpit.
 - Learn: the transactional outbox; why not send inside the request; why no queue service yet; at-least-once delivery.
 
-### T-24 Arabic and right-to-left · agent + you · PC · M · cut 2nd
+### T-24 Arabic and right-to-left · agent + you · PC · M · cut 3rd
 - Needs: T-18.
-- Build: `ar.json` with every key; the language switch sets `lang` and `dir` on `<html>`; CSS uses logical properties.
+- Build: `ar.json` with every key; the language switch sets `lang` and `dir` on `<html>`; CSS uses logical properties: fix the places listed under "Right-to-left" in `docs/design/README.md`.
 - You: read the Arabic text once.
 - Accept: a test fails when a key is missing in either file; e2e: switch to Arabic → `dir="rtl"`, list and form are mirrored and usable; reload keeps it with no flash.
 - Learn: runtime vs build-time i18n; logical CSS properties.
 
-### T-25 Invite-only registration · agent · A any, B PC · M · cut 1st
+### T-25 Invite-only registration · agent · A any, B PC · M · cut 2nd
 - Needs: T-17.
 - A: migration `invitations`; `GET|POST|DELETE /api/admin/invitations`; policy value `invite_only`: the first login needs `email_verified` and a pending invitation for that email, which is then marked accepted.
 - B: admin page to add and remove invitations; the policy option appears in settings.
@@ -301,11 +312,18 @@ Order: T-16 first (beside T-17 with a second lane) → T-17 → T-18 → T-19, T
 - You: tag `v0.3.0` on 29 Dec evening with whatever is merged by then.
 - Learn: why the policy is checked at first login in the API; verified email as a precondition.
 
+### T-29 Keycloak login theme · agent · PC · S · cut 1st
+- Needs: T-07. Limit: 90 minutes.
+- Build: a login theme `feedbackhub` in `deploy/keycloak/themes` that extends Keycloak's default login theme and changes only CSS: the design's colours and logo, system fonts, no template changes; compose mounts the folder into the Keycloak container; the realm file names it as the login theme.
+- Accept: the sign-in, register and reset-password pages show the design's colours and logo; sign-in by password and by GitHub still works; the browser journeys are green.
+- Watch: theme folders and properties come from the Keycloak 26.8 theme guide, never from memory. Keycloak imports a realm only when it does not exist yet: recreate its volume to see the change. Kubernetes keeps the default theme: say so in SCOPE.md. After 90 minutes, stop and write what blocked into SCOPE.md.
+- Learn: why the sign-in page belongs to the identity provider and the app never sees a password.
+
 ## Stage 4: v1.0 "Submit" (Wed 30 Dec)
 
 ### T-26 Release check, no new features · agent + you · PC · M
 - Needs: v0.3.0.
-- Run and fix only: all test suites; the 5 journeys with an axe check on each main page; a keyboard-only pass through every journey; every page at 360 px; `npm audit --omit=dev` for both apps; a secret scan over the whole history; the response headers of the web image; `docs/openapi.json` is current.
+- Run and fix only: all test suites; the 5 journeys with an axe check on each main page; a keyboard-only pass through every journey; every page at 360 px; every screen beside the prototype, in light and dark; `npm audit --omit=dev` for both apps; a secret scan over the whole history; the response headers of the web image; `docs/openapi.json` is current.
 - Accept: a checklist in the PR with the real output of each line; every open finding is fixed or written into SCOPE.md.
 - Learn: what you checked before you called it done, and how you can show it.
 
@@ -318,7 +336,7 @@ Order: T-16 first (beside T-17 with a second lane) → T-17 → T-18 → T-19, T
 ### T-28 Final documents and v1.0.0 · you + agent · PC · L (you: 2 hours)
 - Needs: T-27.
 - DECISIONS.md: one entry per frozen decision: context, options, choice, cost, when to revisit. You give the reasons in your own words; the agent only fixes the English, and the document says so.
-- SCOPE.md: built; cut and why; trimmed (multi-tab logout, concurrent edits, large-data tuning, degraded-config banner, generated API client, metrics and tracing, avatar upload, role editor); next steps.
-- AI_COLLABORATION.md, written from `docs/ai-log/`: 6.1 tools and who did what, said plainly (one model wrote the first backlog, a second reviewed it and wrote these tickets, other sessions wrote code, you decided and reviewed); 6.2 the method (`CLAUDE.md`, this pack, briefings, the reviewer agent, the PR gate); 6.3 three real examples with prompt, first output and what shipped; 6.4 real failures; 6.5 one real rejection; 6.7 the marker rule.
+- SCOPE.md: built; cut and why; trimmed (multi-tab logout, concurrent edits, large-data tuning, degraded-config banner, generated API client, metrics and tracing, avatar upload, role editor); designed but not built (the list in `docs/design/README.md`); next steps.
+- AI_COLLABORATION.md, written from `docs/ai-log/`: 6.1 tools and who did what, said plainly (one model wrote the first backlog, a second reviewed it and wrote these tickets, other sessions wrote code, you decided and reviewed; say also how the design prototype was made); 6.2 the method (`CLAUDE.md`, this pack, briefings, the reviewer agent, the PR gate); 6.3 three real examples with prompt, first output and what shipped; 6.4 real failures; 6.5 one real rejection; 6.7 the marker rule.
 - Accept: every claim links to a commit, a PR or a log file; nothing is invented; `git log --grep "AI-Assisted: heavy"` matches what the README says; tag `v1.0.0`; reviewers invited.
 
