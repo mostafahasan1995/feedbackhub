@@ -1,0 +1,324 @@
+# FeedbackHub: decisions, contracts and tickets
+
+What to build, in which order, and how each piece is checked. How agents work is in `CLAUDE.md`. Deadline 31 Dec, submission 30 Dec.
+
+## How you hand a ticket to an agent
+- After T-00 the pack lives in the repo: `CLAUDE.md` (workflow and rules, loaded by every session) and `docs/plan/tickets.md` (decisions, contracts, tickets).
+- GitHub shows status only: one issue per ticket, one milestone per version.
+- Before a ticket, set the effort for its level: `/effort high` for A, `/effort medium` for B and C.
+- Start prompt, same text here and on the VPS: `Run ticket T-NN from docs/plan/tickets.md. Follow CLAUDE.md: briefing first, then wait for my go.`
+- One ticket = one branch = one PR = one session. At most two tickets in flight.
+- Lane `PC`: needs a browser, Windows or your hands. Lane `any`: headless, so the VPS session can run it too.
+- Feature tickets have part A (API, lane `any`) and part B (web and browser test, lane `PC`). One session may do both in one PR.
+- Have the four risky PRs (T-04, T-12, T-16, T-17) reviewed by a session that did not write them.
+
+## Dates
+- v0.1 "It runs": Fri 25 Dec, T-00 to T-09.
+- v0.2 "Core board": Sun 27 Dec, T-10 to T-15.
+- v0.3 "Admin and settings": Tue 29 Dec, T-16 to T-25.
+- v1.0 "Submit": Wed 30 Dec, T-26 to T-28. Thu 31 Dec is buffer only.
+- We cut scope, not quality. What is not merged on 29 Dec evening goes into SCOPE.md.
+- Cut order: T-25 invites → T-24 Arabic → T-23 email → T-22 approval queue. T-09 (VPS demo) may slip; nothing waits for it.
+- Sizes: S up to 1 hour, M about 2 hours, L about half a day (agent work plus your review).
+
+## Workflow, rules and ticket levels
+The workflow and the rules are in `CLAUDE.md`: roles, the 9-step ticket loop, rules, the reviewer's checklist, what to do when something goes wrong, deployment, and the notes for the PC and the VPS.
+
+Ticket levels:
+- A (session effort high, reviewer effort max): T-02, T-03, T-04, T-09, T-10, T-12, T-16, T-17, T-21, T-23.
+- B (session effort medium, reviewer effort high): T-05, T-06, T-07, T-08, T-11, T-13, T-14, T-15, T-18, T-19, T-20, T-22, T-25.
+- C (session effort medium, no reviewer; CI and you are the check): T-00, T-01, T-24, T-26, T-27, T-28.
+
+## Frozen decisions
+Agents do not re-decide these. The reasons go to DECISIONS.md in the owner's words.
+- Repo: one Git repo, three separate npm packages: `apps/api`, `apps/web`, `e2e`. No workspace tool: there is no shared code to justify one.
+- Other paths: root `compose.yaml` and `.env.example`; `deploy/compose`, `deploy/keycloak`, `deploy/k8s`; `docs`.
+- Versions: Node 24.22.2 on PC, Docker and CI; Angular 22.3 with TypeScript 6.0; NestJS 12.7; Prisma 7.10.1; PostgreSQL 17; Keycloak 26.8.4; k3d 5.9.0. Exact pins; an upgrade is its own ticket.
+- API: NestJS modular monolith. Modules: identity, requests (with votes), comments, taxonomy, settings, notifications. A module uses another only through its exported service; a lint rule checks it.
+- Web: Angular standalone components, signals, small signal stores in services (no NgRx), Angular Material + CDK, Transloco for runtime language switch. Content is plain text only.
+- Auth: Keycloak. Login is required for the whole app. Browser: code flow + PKCE through keycloak-angular. API: checks every token with `jose` and reads roles from it. No auth code of our own.
+- Roles live in Keycloak (realm roles `user`, `admin`). The app has no role editor.
+- Data: PostgreSQL. `users.id` is the Keycloak `sub`. One vote per user by primary key. Counts are computed on read.
+- Config: env for infrastructure, validated at boot; database for admin settings and sparse user overrides; resolved on the server; one `GET /api/bootstrap`.
+- One origin: `/` web, `/api` API, `/auth` Keycloak. No CORS and no URLs in the web build.
+- Deploy: multi-stage non-root images; compose for dev and VPS; Kustomize + k3d for Kubernetes; images built once per tag in CI.
+- Tests: API tests on real PostgreSQL with real token checks; a role × route matrix; 5 browser journeys with an axe check.
+- Git: trunk-based; merge commits only; Conventional Commits. Trailer `AI-Assisted: heavy` = an agent wrote most of the diff; `AI-Assisted: light` = the owner wrote it and AI helped; no trailer = no AI.
+
+## Contracts
+URLs and identity:
+- Public URL is `PUBLIC_URL`, in dev `http://localhost:8090`. Gateway: `/api/*` → api:3000, `/auth/*` → keycloak:8080, the rest → web:8080.
+- Realm `feedbackhub`. Client `feedbackhub-web`: public, code flow + PKCE S256. Client `feedbackhub-api`: confidential service account with `manage-users`, used only for account deletion.
+- Token issuer: `{PUBLIC_URL}/auth/realms/feedbackhub`. The API fetches keys from the internal Keycloak URL.
+- Claims the API relies on: `sub`, `email`, `email_verified`, `name`, `realm_access.roles`, and `aud` containing `feedbackhub-api`.
+- Dev seed users: `admin@feedbackhub.test` (admin), `alice@feedbackhub.test`, `bob@feedbackhub.test`. Their fixed UUIDs are the same in the realm file and the database seed.
+- API env: `DATABASE_URL`, `PUBLIC_URL`, `OIDC_ISSUER`, `OIDC_JWKS_URI`, `OIDC_AUDIENCE`, `KEYCLOAK_ADMIN_URL`, `KEYCLOAK_ADMIN_CLIENT_ID`, `KEYCLOAK_ADMIN_CLIENT_SECRET`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `PORT`, `LOG_LEVEL`. The web build has no env.
+
+Data model (ids are UUID, times are `timestamptz`):
+- `users`: id, email, display_name, created_at.
+- `categories` and `statuses`: id, name (unique), is_active, sort_order. `statuses` also has is_default (exactly one true).
+- `requests`: id, title (3 to 120), description (10 to 5000), category_id, status_id, author_id (null when the user is deleted), pinned, created_at, updated_at.
+- `votes`: primary key (request_id, user_id), created_at. Removed with the request or the user.
+- `comments`: id, request_id, author_id (null when the user is deleted), body (1 to 2000), status (`visible` or `pending`), created_at, updated_at.
+- `app_settings`: key, value (jsonb), updated_by, updated_at. `user_settings`: primary key (user_id, key), value (jsonb).
+- Added only by their tickets: `outbox` (T-23), `invitations` (T-25).
+
+API (all under `/api`; everything except health needs a valid token):
+- `GET /health/live`, `GET /health/ready`: public.
+- `GET /bootstrap` → `{ user, settings, features, categories, statuses }`.
+- `GET /requests?sort=new|top&status=&category=&q=&mine=&page=&pageSize=` → `{ items, page, pageSize, total }`. Order: pinned, then the sort, then id.
+- `POST /requests`; `GET /requests/:id`; `PATCH /requests/:id` (author); `DELETE /requests/:id` (author or admin).
+- `PUT` and `DELETE /requests/:id/vote` → `{ voteCount, hasVoted }`.
+- `GET` and `POST /requests/:id/comments`; `PATCH /comments/:id` (author); `DELETE /comments/:id` (author or admin).
+- `GET /requests/similar?title=` (behind the flag).
+- `GET|PATCH /me`; `PATCH /me/settings`; `DELETE /me`.
+- Admin only: `PATCH /admin/requests/:id`; `GET|PATCH /admin/settings`; CRUD on `/admin/categories` and `/admin/statuses`.
+- Errors are `application/problem+json`: `status`, `title`, `detail`, `code`, and `errors[{ field, message }]` for validation.
+- Codes: 400 validation, 401 no or bad token, 403 wrong role, not the owner or registration refused, 404 not found, 409 conflict, 429 limit reached.
+
+Settings registry (one typed file: key, default, validator, `overridable`, `clientVisible`):
+- App only: `registration.policy` (`open` or `domain_restricted`; T-25 adds `invite_only`), `registration.allowedDomains`, `comments.requireApproval` (false), `submissions.maxPerDay` (10), `features.similarRequests` (true).
+- User may override: `ui.theme` (`system`), `ui.language` (`en`), `list.sort` (`new`), `list.status`, `list.category`, `notifications.emailOnComment` (true).
+- Resolution on the server: code default → `app_settings` row → `user_settings` row.
+- List page state: URL query → user default → global default.
+
+Authorization:
+- Deny by default: a global guard needs a valid token on every route; `@Public()` is used for health only.
+- Admin routes check the role. Ownership is checked in the service against the token's user.
+- The web hides what you may not do, but only the API decides.
+
+## Coverage (brief → tickets)
+- Journeys: sign in and out T-05; list, sort, filter, search, pages T-11; open, vote, comment T-12 to T-14; submit T-12; my request, edit, delete T-11 and T-12; profile and preferences T-18.
+- Admin: recent requests, status, pin, delete a comment T-15; categories and statuses T-19; app settings T-17.
+- User settings: display name, initials, theme, language, list defaults, email preference T-18 (with T-23, T-24); account deletion T-21.
+- Admin settings: registration policy T-04, T-17, T-25; comment approval T-22; submission limit T-12, T-17; feature flag T-20.
+- The config question (where it lives, how it resolves, how the web gets it): T-04, T-06, T-17, T-18.
+- Stack: Angular T-05; Node API T-03; identity provider with password and social login T-02; database T-10; containers and Kubernetes T-03, T-05, T-07, T-16.
+- Deliverables: history T-00; README T-27; DECISIONS, SCOPE, AI_COLLABORATION T-28; OpenAPI T-03; compose and manifests T-07, T-16.
+
+## Stage 1: v0.1 "It runs" (Fri 25 Dec)
+Order: T-00 → T-01 → T-02 → T-03 → T-04 → T-05 → T-06 → T-07 → T-08 → T-09. With a second lane, T-03 and T-04 run beside T-02.
+
+### T-00 Repository and rules · you + agent · PC · S
+- Needs: nothing.
+- You, by hand, in the new project folder: `git init -b main`; `git config user.name` and `git config user.email` (the company reads them in every commit); `gh repo create feedbackhub --private --source . --remote origin`; `gh repo edit --enable-squash-merge=false --enable-rebase-merge=false --delete-branch-on-merge`.
+- Agent, one commit each: (1) `.gitignore`, `.gitattributes` (`* text=auto eol=lf`), `.editorconfig`, README skeleton with the AI marker rule; (2) the AI backlog as received → `docs/backlog/v1-ai-generated.md` and `.pdf` (the Markdown source and its PDF, exactly as the first AI session produced them); (3) `CLAUDE.md` (the approved workflow), `.claude/agents/reviewer.md` (no edit tools; it follows the Review section of `CLAUDE.md`), `docs/plan/tickets.md` (this pack); (4) headings only for `DECISIONS.md`, `SCOPE.md`, `AI_COLLABORATION.md`, plus `.github/pull_request_template.md`.
+- Then: push, 4 milestones, one issue per ticket (title, milestone, link to its section).
+- Accept: `git log --oneline` shows the four commits in order; `gh repo view` says private; a fresh agent session in the folder can state the nine steps of the ticket loop without being told to read a file.
+- Watch: the free GitHub plan has no branch protection on private repos. "CI green before merge" is your discipline, not a lock.
+- Learn: trunk-based vs Git Flow; why merge commits and no squash; Conventional Commits; what `eol=lf` prevents between Windows and Linux.
+
+### T-01 Tools and version check · agent · PC · S
+- Needs: T-00.
+- Build: Node 24.22.2 (portable zip) and k3d 5.9.0 in a tools folder, first on PATH for the session only; `.nvmrc`; pull Keycloak 26.8.4, Mailpit, Caddy and `nginx-unprivileged`, each pinned to a version tag (the Postgres 17 and Node 24 images are already here).
+- Read first, and note in `docs/ai-log/T-01.md` anything that differs from this pack: NestJS 11 → 12 migration guide; Prisma 7 upgrade guide; Keycloak 26.8 guides for hostname, reverse proxy and realm import; keycloak-angular 22 README.
+- VPS part, only if you use the second lane: clone to `~/feedbackhub`; Node 24.22.2 through nvm; `gh` as a single binary in `~/bin` if it is missing; GitHub credentials stored once in git's credential helper, so no token ever appears in a command or a brief.
+- Accept: `node -v` prints v24.22.2; `k3d version` works; `docker image ls` lists the images; DECISIONS.md has a "Versions" entry.
+- Watch: do not change the user or system PATH: Node 20 runs the proxy. If quay.io is blocked, `keycloak/keycloak` on Docker Hub is the same image.
+- Learn: why exact pins; LTS vs latest; why Prisma 7.10 and not 8.0.
+
+### T-02 Local stack and Keycloak realm · you + agent · PC · L (you: 75 minutes)
+- Needs: T-01.
+- Agent: root `compose.yaml` and `.env.example`: postgres (databases `feedbackhub`, `feedbackhub_test`, `keycloak`), keycloak, mailpit, gateway (Caddy) on port 8090. The gateway's web and API targets come from env, so one file serves host dev and full containers.
+- You, by hand, in the Keycloak console at `http://localhost:8090/auth`: the realm; the two clients; the audience mapper; roles `user` (default) and `admin`; registration and verify-email on; SMTP to Mailpit; GitHub as identity provider with your own OAuth app; the three users.
+- Agent: a minimal `deploy/keycloak/realm-feedbackhub.json` (only what you set; secrets as `${ENV}` placeholders), imported at start.
+- Accept, after deleting the volumes and `docker compose up -d`: the discovery document under `/auth/realms/feedbackhub/.well-known/openid-configuration` shows the issuer from the contract; alice can sign in to the account console; a self-registered user gets the verify email in Mailpit; in the console, Clients → `feedbackhub-web` → Client scopes → Evaluate shows a token for alice with all six claims; `git grep` finds no secret.
+- Watch: Keycloak imports a realm only when it does not exist yet: after editing the file, recreate the volume. A full export holds secrets: never commit it. Test what an unset placeholder does. Use the same start command here and in Kubernetes.
+- Learn: the three OIDC roles (provider, client, resource server); code flow + PKCE and why not implicit or password grant; public vs confidential client; why Keycloak and not Authentik, Zitadel or code of our own.
+
+### T-03 API skeleton · agent · any · L
+- Needs: T-01 and any PostgreSQL 17 at `DATABASE_URL` (the compose file belongs to T-02).
+- Build: `nest new` in `apps/api`; env schema validated at boot; global prefix `/api`; validation pipe (whitelist, reject unknown fields, transform); one exception filter → problem+json; JSON logs with a request id; Prisma with one schema file per module and a first migration (`users`); `/api/health/live` and `/ready`; OpenAPI at `/api/docs` and `npm run openapi` → `docs/openapi.json`; a lint rule for module borders; multi-stage non-root Dockerfile on `node:24.22.2-trixie-slim`; tests on `feedbackhub_test`; `npm run check` = lint + type check + tests; CI: lint, type check, tests with a postgres service, image build.
+- Accept: lint and tests green; the image runs as non-root and answers `/api/health/live`; start without `DATABASE_URL` → exits non-zero and names the key; a cross-module import fails lint (paste the output); CI green.
+- Watch: Prisma 7 is expected to need `prisma.config.ts`, a driver adapter (`@prisma/adapter-pg`) and an explicit client output. This comes from the planner's memory: confirm it in the 7.10 docs. Prisma downloads its migration engine at install: a failure there is the proxy. The image must also run `prisma migrate deploy` and the seed. Keep the test runner and linter that the CLI scaffolds.
+- Learn: modular monolith vs microservices; fail-fast config; validation at the border; Prisma vs TypeORM vs Drizzle; liveness vs readiness.
+
+### T-04 API auth, first login, bootstrap · agent · any · L
+- Needs: T-03.
+- Build: global guard with `jose`: signature by JWKS, issuer, audience, expiry, RS256 only; `@Public()`, `@Roles('admin')`, `@CurrentUser()`; the first authenticated request creates the user under `registration.policy` (admins always pass); settings registry with code defaults; `GET /api/bootstrap`; the role matrix test, plus a test that fails when a route has no matrix row.
+- Accept, with tokens signed by a test key served as a local JWKS: no token, bad signature, wrong issuer, wrong audience, expired, `alg: none` → 401; valid → 200; user on an admin route → 403; domain policy with another domain or `email_verified: false` → 403 `registration_refused` with a reason; two parallel first requests create one user.
+- Watch: `OIDC_ISSUER` (public URL, compared as text) and `OIDC_JWKS_URI` (internal URL) are two settings. `jose` 6 is ESM-only: if the test runner cannot load it, fix the runner config; never replace the check.
+- Learn: each JWT check and the attack it stops; 401 vs 403; why roles come from the token; why the policy is enforced in the API; tokens in the browser vs a backend-for-frontend.
+
+### T-05 Web skeleton and login · agent · PC · L
+- Needs: T-02, T-04.
+- Build: `ng new` in `apps/web` (standalone, zoneless, SCSS); Angular Material theme, light and dark through `color-scheme`; keycloak-angular (login required, PKCE S256, token sent only to `/api`); app shell: toolbar, navigation, user menu with initials avatar, logout; skip link, focus and page title on navigation; multi-stage Dockerfile on `nginx-unprivileged` with SPA fallback, cache and security headers; `npm run check` = lint + type check + tests; web jobs in CI.
+- Accept: sign in as alice → shell with her initials; logout → Keycloak login page; a deep link such as `/requests/x` on the web image returns the app; `ng lint`, `ng test`, `ng build` green.
+- Watch: no URLs in environment files: everything is same-origin. Keep TypeScript 6.0. If the gateway cannot reach `ng serve`, start it with `--host 0.0.0.0`.
+- Learn: signals and why no NgRx; standalone and zoneless; why Material and not Tailwind or PrimeNG; where the token lives in the browser and why not localStorage.
+
+### T-06 Web foundation: bootstrap, states, theme, language · agent · PC · M
+- Needs: T-05.
+- Build: bootstrap store (signals) filled once at start from `/api/bootstrap`; shared state component (loading, empty, error with retry); HTTP error interceptor that turns problem+json into a message or field errors; Transloco with `en.json`; a tiny blocking `theme-init.js` that applies the cached theme, language and direction before first paint; pages "registration refused" (with logout) and "not found"; admin route guard.
+- Accept: exactly one `/api/bootstrap` call at start; reload in dark theme shows no light flash; a refused user lands on the refusal page; a user who opens an admin URL gets "not found"; unit tests for the store, the interceptor and the guard.
+- Watch: the local cache is only a first-paint hint. The server answer always wins.
+- Learn: how the app starts without a chain of blocking requests; why Transloco and not Angular's build-time i18n; why hiding a menu is not security.
+
+### T-07 Full stack, seed, first browser test · agent · PC · M
+- Needs: T-06.
+- Build: compose profile `full` (api, web, a one-off `migrate` step before the API); seed command with the three users; package `e2e`: Playwright config (base URL from env, Edge on Windows, Chromium in CI), login helper through the real Keycloak page, journey 0 "sign in, see the shell, sign out", an axe check; CI job on `main` and tags: full stack + e2e.
+- Accept, on a clean clone: `cp .env.example .env`; `docker compose --profile full up -d --build`; open `http://localhost:8090` and sign in; `npm run e2e` green locally and in CI.
+- Watch: wait for health, not for time. Keycloak may need 90 seconds in CI. The free plan has 2,000 CI minutes a month, so e2e does not run on every push.
+- Learn: the test pyramid here and why; compose profiles; "build once, run anywhere".
+
+### T-08 Release pipeline and tag v0.1.0 · you + agent · PC · S
+- Needs: T-07.
+- Agent: workflow on tags `v*`: build both images once and push them to the GitHub registry as `:vX.Y.Z`; `deploy/compose/compose.release.yaml` that runs images instead of builds.
+- You, by hand: `git tag -a v0.1.0 -m "It runs"`; `git push origin v0.1.0`; short release notes.
+- Accept: the workflow is green; the stack runs from pulled images only.
+- Watch: not verified: the registry's storage limit for private images on the free plan. Fallback: the workflow sends the images to the server with `docker save` over SSH.
+- Learn: tags and semantic versions; immutable images; why the server never builds.
+
+### T-09 VPS demo (bonus, 3-hour limit) · VPS session + you · any · M
+- Needs: T-08 and a public hostname from you.
+- Build: `~/feedbackhub` with the release compose file and a `.env` that exists only on the server (strong secrets, real `PUBLIC_URL`, non-dev passwords for the seed users); memory limits, about 2 GB in total; an additive route on the edge proxy; `/auth/admin` closed from outside; `docs/deploy-vps.md` with the update command.
+- Accept: `https://<host>/` signs in; `/api/health/ready` is 200; `/auth/admin` is not reachable from the internet; `docker ps` for the other apps is the same before and after.
+- Watch: after 3 hours, stop and write what blocked into SCOPE.md. The link must not show the IP.
+- Learn: reverse proxy and TLS termination; why secrets stay on the server; rollback = the previous tag.
+
+## Stage 2: v0.2 "Core board" (Sun 27 Dec)
+Order: T-10 → T-11 → T-12 → T-13 and T-14 (side by side is fine) → T-15.
+
+### T-10 Core schema · agent · any · M
+- Needs: T-04.
+- Build: one migration: `categories`, `statuses`, `requests`, `votes`, `comments`; default rows (statuses Open, Planned, In progress, Done, Declined; category General); list indexes; `pg_trgm` with a trigram index on title and description; bootstrap returns active categories and statuses; the seed adds demo requests, votes and comments.
+- Accept (database tests): a second vote by the same user is refused by the database; a second default status is refused; deleting a user keeps their requests and comments without an author and removes their votes; deleting a request removes its votes and comments; a second `prisma migrate dev` creates no new migration.
+- Watch: declare the trigram index in the Prisma schema, or the next migration drops it. Schema changes happen only in tickets that name them, so two agents never edit the schema together.
+- Learn: a constraint vs "check then insert"; computed counts vs stored counters; `SET NULL` vs `CASCADE`.
+
+### T-11 Requests list · agent · A any, B PC · L
+- Needs: T-10, T-06.
+- A: `GET /api/requests` as in the contract; page size 20 by default, 50 at most; `hasVoted`, vote count and visible-comment count in the same query.
+- B: list page as responsive cards; sort, status and category filters, search box (300 ms debounce), paginator, "My requests" switch. The view state lives in the URL; with an empty URL the defaults come from the bootstrap settings.
+- Accept: API tests: both sorts, pinned first, every filter, search, `mine`, no item twice across pages, `pageSize=1000` → 400; web tests: URL ↔ state both ways; e2e journey 1: filter, search, go to page 2, reload → same view.
+- Watch: one list query, not one query per row (paste the SQL log once). `sort` is checked against a fixed list and never reaches SQL as text.
+- Learn: offset vs cursor pagination and the tie-breaker; why the state is in the URL; SQL injection and what stops it here.
+
+### T-12 Submit, open, edit, delete a request · agent · A any, B PC · L
+- Needs: T-11.
+- A: `POST /api/requests` (author from the token, default status); `GET /api/requests/:id`; `PATCH` (author; title, description, category); `DELETE` (author or admin); limit `submissions.maxPerDay`, counted in the database over the last 24 hours → 429 with `Retry-After`.
+- B: submit form with inline messages, character counters and no double submit; detail page; edit; delete with a confirm dialog; focus goes to the first invalid field.
+- Accept: a body with `authorId`, `statusId` or `pinned` → 400; another user's PATCH or DELETE → 403; retired category → 400; request number 11 in 24 hours → 429; two parallel submits at the limit → one passes; e2e journey 2: submit → find it in "My requests" → edit → delete.
+- Watch: count and insert in one transaction with a per-user advisory lock. Content is plain text: no `innerHTML`.
+- Learn: mass assignment; ownership checks on the server; XSS and plain text; why the limit is in the database and not in memory.
+
+### T-13 Votes · agent · A any, B PC · M
+- Needs: T-12.
+- A: `PUT` and `DELETE /api/requests/:id/vote`, both idempotent.
+- B: vote button on list and detail with `aria-pressed`; optimistic update, rolled back with a message when the call fails.
+- Accept: PUT twice → count 1; DELETE twice → count 0 and no error; 20 parallel PUTs by one user → count 1; missing request → 404; a web test for the rollback.
+- Learn: idempotency; why PUT and DELETE and not a toggle POST; optimistic UI.
+
+### T-14 Comments · agent · A any, B PC · M
+- Needs: T-12.
+- A: list oldest first, add, edit own, delete own; an admin deletes any.
+- B: comments on the detail page: list, add form, inline edit, delete confirm, empty state.
+- Accept: another user's edit or delete → 403; admin delete → 204; the list's comment count follows; e2e journey 3: open a request → vote → comment → edit → delete.
+- Learn: authorization = role + ownership; the UI check is comfort, the API check is security.
+
+### T-15 Admin: status, pin, moderation · agent · A any, B PC · M
+- Needs: T-13, T-14.
+- A: `PATCH /api/admin/requests/:id` (`statusId`, `pinned`), admin only.
+- B: admin controls on the detail page (status, pin, delete any comment or request), shown to admins only; a "Recent" link = the list sorted by newest.
+- Accept: user token → 403 on every admin route; a pinned request is first in both sorts; a retired status is refused; e2e journey 4 as admin: change status, pin, delete a user's comment.
+- You: tag `v0.2.0` by hand. From here there is always a version you can submit.
+- Learn: role-based access from token claim to guard to screen.
+
+## Stage 3: v0.3 "Admin and settings" (Tue 29 Dec)
+Order: T-16 first (beside T-17 with a second lane) → T-17 → T-18 → T-19, T-20, T-21 → then T-22 to T-25 while time remains.
+
+### T-16 Kubernetes manifests and proof · agent + you · any (CI proves it) · L
+- Needs: T-08. It can start any time after v0.1.
+- Build: `deploy/k8s/base` with Kustomize: namespace; ConfigMap for plain env; Deployments for api, web, keycloak, mailpit; StatefulSet with a volume claim for postgres; Services; one Ingress for `/api`, `/auth`, `/`; `prisma migrate deploy` as init container of the API; seed as a Job; startup, readiness and liveness probes; requests and limits; non-root. `overlays/local`: image tags and a Secret generated from an untracked env file.
+- CI job on `main` and tags: create a k3d cluster, import the images, `kubectl apply -k`, wait for the rollouts, run journey 0 against it.
+- You, by hand, once on the PC with compose stopped: `k3d cluster create fh -p "8091:80@loadbalancer"`; `kubectl apply -k deploy/k8s/overlays/local`; `kubectl get pods -n feedbackhub -w`; open `http://localhost:8091`; delete the api pod and watch it return; `k3d cluster delete fh`.
+- Accept: the CI job is green; no secret value in git; the app works after the pod restart.
+- Watch: Kustomize cannot read files outside its folder: give the realm file and the database init script their own small kustomization. Keycloak's health is on port 9000 under `/auth/health`; give it a long startup probe. k3d ships Traefik: a plain Ingress is enough. In-cluster postgres is for the demo: DECISIONS says production would use a managed database.
+- Learn: Deployment vs StatefulSet vs Job; ConfigMap vs Secret; the three probes; requests vs limits; Kustomize vs Helm; init container vs Job for migrations; k3d vs kind vs minikube.
+
+### T-17 Settings: storage, resolution, admin page · agent · A any, B PC · L
+- Needs: T-15.
+- A: migration `app_settings`, `user_settings`; the settings service resolves code default → app setting → user override; `GET|PATCH /api/admin/settings` with a validator per key; registration policy and submission limit now read from the database; bootstrap returns the resolved client-visible keys.
+- B: admin settings page: registration policy with allowed domains, comment approval, submissions per day, feature flag, global defaults for theme, language and list; clear success and error feedback.
+- Accept: tests of the resolution order for every overridable key; unknown key or wrong type → 400; user token → 403; a changed limit applies to the next request without a restart; with the domain policy a new user from another domain is refused while existing users keep working.
+- Watch: no in-memory cache of settings: two API replicas would disagree. Read per request and say so in DECISIONS.
+- Learn: the three config layers (env, app settings, user overrides), which is the question the brief asks directly; sparse overrides; why no cache.
+
+### T-18 Profile and preferences · agent · A any, B PC · M
+- Needs: T-17.
+- A: `GET|PATCH /api/me` (display name, 2 to 50 characters); `PATCH /api/me/settings` with `{ key: value }`, where `null` removes the override; overridable keys only.
+- B: profile page: display name with initials preview; theme, language, default sort and filters, email on comment. Each shows "default" or "yours" with a reset. Theme and language apply at once.
+- Accept: an app-only key → 400; reset removes the row; reload keeps the theme with no flash; the list opens with my default sort unless the URL says otherwise; e2e journey 5: change theme and default sort → reload → still applied → reset.
+- Learn: the resolution order on a live example; why "reset" deletes a row and does not copy the default.
+
+### T-19 Categories and statuses admin · agent · A any, B PC · M
+- Needs: T-17.
+- A: `/api/admin/categories` and `/api/admin/statuses`: add, rename, reorder, retire and restore, delete only when unused (409 with the count), set the default status.
+- B: one admin page, two tabs, one shared component.
+- Accept: duplicate name → 409; delete while used → 409; a retired category leaves the submit form and stays on old requests; the default status cannot be retired; switching the default is one transaction.
+- Learn: retire vs delete; referential integrity; 409 vs 400.
+
+### T-20 Feature flag: similar requests · agent · A any, B PC · M
+- Needs: T-17.
+- A: `GET /api/requests/similar?title=`: top 5 by trigram similarity, from 3 characters; flag off → 404 `feature_disabled`.
+- B: a "Similar requests" panel under the title field while typing; hidden when the flag is off.
+- Accept: API and web tests with the flag on and off; the admin switches the flag and, after a reload, the panel appears or disappears.
+- Learn: what a feature flag is; why it is checked on both sides; trigram similarity in one sentence.
+
+### T-21 Account deletion · agent · A any, B PC · M
+- Needs: T-18.
+- A: `DELETE /api/me`: in one transaction delete the user row (votes and overrides go with it; authored content stays without an author), then delete the Keycloak user with the `feedbackhub-api` service account. Keycloak fails → roll back and answer 502. Admins are refused with 409.
+- B: "Delete account" on the profile page, confirmed by typing the display name; then logout; old content shows "Deleted user".
+- Accept: tests with a fake identity-admin client: success, and Keycloak failure → nothing deleted; one manual run against real Keycloak pasted in the PR: that user cannot sign in again.
+- Watch: the service account has only `manage-users`; its secret comes from env.
+- Learn: client-credentials flow vs code flow; what "anonymise" means here; the one case where the two systems can still disagree.
+
+### T-22 Comment approval queue · agent · A any, B PC · M · cut 4th
+- Needs: T-17.
+- A: with `comments.requireApproval` on, a non-admin comment is saved as `pending`, visible only to its author and admins; `GET /api/admin/comments?status=pending`; `POST /api/admin/comments/:id/approve`; an edit by a non-admin goes back to `pending`; counts use visible comments only.
+- B: a "waiting for approval" badge for the author; an admin queue page with approve and delete.
+- Accept: other users never receive a pending comment (an API test, not only the UI); the count ignores pending; setting off → comments are visible at once.
+- Learn: moderation is a state filtered on the server, not something the screen hides.
+
+### T-23 Email on a new comment · agent · any · L · cut 3rd
+- Needs: T-18.
+- Build: migration `outbox`; when a comment becomes visible on someone else's request and that author's resolved `notifications.emailOnComment` is true, an outbox row is written in the same transaction; an in-process worker polls, locks rows with `FOR UPDATE SKIP LOCKED`, sends by SMTP to Mailpit, retries with backoff up to 5 times.
+- Accept: tests with a fake mailer: one email per comment; none for my own comment; none when the preference is off; a failed send is retried; two workers never send the same row; one manual check: the email is in Mailpit.
+- Learn: the transactional outbox; why not send inside the request; why no queue service yet; at-least-once delivery.
+
+### T-24 Arabic and right-to-left · agent + you · PC · M · cut 2nd
+- Needs: T-18.
+- Build: `ar.json` with every key; the language switch sets `lang` and `dir` on `<html>`; CSS uses logical properties.
+- You: read the Arabic text once.
+- Accept: a test fails when a key is missing in either file; e2e: switch to Arabic → `dir="rtl"`, list and form are mirrored and usable; reload keeps it with no flash.
+- Learn: runtime vs build-time i18n; logical CSS properties.
+
+### T-25 Invite-only registration · agent · A any, B PC · M · cut 1st
+- Needs: T-17.
+- A: migration `invitations`; `GET|POST|DELETE /api/admin/invitations`; policy value `invite_only`: the first login needs `email_verified` and a pending invitation for that email, which is then marked accepted.
+- B: admin page to add and remove invitations; the policy option appears in settings.
+- Accept: not invited → 403 and the refusal page; invited → created once; an accepted invitation cannot be used by another account.
+- You: tag `v0.3.0` on 29 Dec evening with whatever is merged by then.
+- Learn: why the policy is checked at first login in the API; verified email as a precondition.
+
+## Stage 4: v1.0 "Submit" (Wed 30 Dec)
+
+### T-26 Release check, no new features · agent + you · PC · M
+- Needs: v0.3.0.
+- Run and fix only: all test suites; the 5 journeys with an axe check on each main page; a keyboard-only pass through every journey; every page at 360 px; `npm audit --omit=dev` for both apps; a secret scan over the whole history; the response headers of the web image; `docs/openapi.json` is current.
+- Accept: a checklist in the PR with the real output of each line; every open finding is fixed or written into SCOPE.md.
+- Learn: what you checked before you called it done, and how you can show it.
+
+### T-27 README on a fresh clone · agent + you · any · M
+- Needs: T-26. Best run by a session that has never seen the project.
+- Build: README: what it is; exact prerequisites with versions; run in three commands; seed users; tests; Kubernetes with k3d; social login with your own OAuth keys; the AI commit marker rule; known limits.
+- Accept: the session follows only the README on a clean clone and reaches a signed-in page and green tests; every command in the README was run as written.
+- Learn: the reviewer's first ten minutes set the tone.
+
+### T-28 Final documents and v1.0.0 · you + agent · PC · L (you: 2 hours)
+- Needs: T-27.
+- DECISIONS.md: one entry per frozen decision: context, options, choice, cost, when to revisit. You give the reasons in your own words; the agent only fixes the English, and the document says so.
+- SCOPE.md: built; cut and why; trimmed (multi-tab logout, concurrent edits, large-data tuning, degraded-config banner, generated API client, metrics and tracing, avatar upload, role editor); next steps.
+- AI_COLLABORATION.md, written from `docs/ai-log/`: 6.1 tools and who did what, said plainly (one model wrote the first backlog, a second reviewed it and wrote these tickets, other sessions wrote code, you decided and reviewed); 6.2 the method (`CLAUDE.md`, this pack, briefings, the reviewer agent, the PR gate); 6.3 three real examples with prompt, first output and what shipped; 6.4 real failures; 6.5 one real rejection; 6.7 the marker rule.
+- Accept: every claim links to a commit, a PR or a log file; nothing is invented; `git log --grep "AI-Assisted: heavy"` matches what the README says; tag `v1.0.0`; reviewers invited.
+
