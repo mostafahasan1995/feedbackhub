@@ -48,6 +48,7 @@ npm run start:dev
 ```
 
 - `http://localhost:8090/api/docs` shows the routes; `/api/health/live` and `/api/health/ready` show the state.
+- `npm run seed` adds demo data: the three users, 22 requests, votes and comments. It never changes a row that is there, so it can run again.
 - `npm run check` runs lint, type check and tests. The tests write to `feedbackhub_test`, never to `feedbackhub`.
 - The settings are environment variables; `.env.example` lists them. The API stops at the start when one is missing or wrong, and names it.
 

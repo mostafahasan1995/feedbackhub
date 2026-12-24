@@ -99,7 +99,7 @@ Facts only. Never invent an entry.
 ## Commands
 - `docker compose up -d --wait`: PostgreSQL, Keycloak, Mailpit and the gateway. Needs `.env`, a copy of `.env.example`. Added by T-02.
 - `npm run check` in `apps/api` and in `apps/web`: lint, type check and tests. Added by T-03 and T-05.
-- In `apps/api`: `npm run openapi` after a route changed (writes `docs/openapi.json`); `npx prisma migrate dev --name <what>` after the schema changed; `sh test/image.sh <image> <network> <DATABASE_URL>` checks a built image. Added by T-03.
+- In `apps/api`: `npm run openapi` after a route changed (writes `docs/openapi.json`); `npx prisma migrate dev --name <what>` after the schema changed; `sh test/image.sh <image> <network> <DATABASE_URL>` checks a built image. Added by T-03. `npm run seed` adds the demo data, in the image `node dist/seed/main.js`. Added by T-10.
 - `npm run e2e` in `e2e`: the browser journeys against the running stack. Added by T-07.
 - `docker compose --profile full up -d --build`: the whole stack on port 8090. Added by T-07.
 

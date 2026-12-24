@@ -69,6 +69,11 @@ An entry is added by the ticket that makes the decision real. The reasons are di
 - Prisma generates the TypeScript types from the schema: a renamed column is a compile error.
 - Prisma writes each change as an SQL file that can be read and reviewed.
 
+The rules in the database:
+- One vote per user is the primary key of `votes`. A partial unique index allows only one default status. Lengths and ranges are check constraints.
+- Deleting a user removes their votes and keeps their requests and comments without an author (`SET NULL`). Deleting a request removes its votes and comments (`CASCADE`). A category or status that is in use cannot be deleted (`RESTRICT`).
+- Counts are computed on read. A stored counter would be faster, and wrong after the first missed update.
+
 **Cost.** Some queries and constraints need hand-written SQL. `prisma migrate dev` needs an empty shadow database to compare with. We gave it its own, `feedbackhub_shadow`: the other way is the right to create databases, which the running app never needs. The Prisma CLI is in the API image, because the image runs the migrations: together with what it installs, it is the largest part of the image.
 
 **When to revisit.** When more queries are written by hand than through Prisma.
