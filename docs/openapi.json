@@ -2048,6 +2048,173 @@
           "comments"
         ]
       }
+    },
+    "/api/admin/comments": {
+      "get": {
+        "operationId": "CommentsAdminController_queue",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "pending",
+              "type": "string",
+              "enum": [
+                "pending"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/QueuedCommentDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an admin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/comments/{id}/approve": {
+      "post": {
+        "operationId": "CommentsAdminController_approve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveCommentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an admin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "code \"comment_changed\": the author has just changed it",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "admin"
+        ]
+      }
     }
   },
   "info": {
@@ -2152,6 +2319,9 @@
           },
           "notifications.emailOnComment": {
             "type": "boolean"
+          },
+          "comments.requireApproval": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -2160,7 +2330,8 @@
           "list.sort",
           "list.status",
           "list.category",
-          "notifications.emailOnComment"
+          "notifications.emailOnComment",
+          "comments.requireApproval"
         ]
       },
       "OwnSettingsDto": {
@@ -2332,6 +2503,9 @@
           "notifications.emailOnComment": {
             "type": "boolean"
           },
+          "comments.requireApproval": {
+            "type": "boolean"
+          },
           "registration.policy": {
             "type": "string",
             "enum": [
@@ -2347,9 +2521,6 @@
             "items": {
               "type": "string"
             }
-          },
-          "comments.requireApproval": {
-            "type": "boolean"
           },
           "submissions.maxPerDay": {
             "type": "integer",
@@ -2367,9 +2538,9 @@
           "list.status",
           "list.category",
           "notifications.emailOnComment",
+          "comments.requireApproval",
           "registration.policy",
           "registration.allowedDomains",
-          "comments.requireApproval",
           "submissions.maxPerDay",
           "features.similarRequests"
         ]
@@ -2412,6 +2583,9 @@
           "notifications.emailOnComment": {
             "type": "boolean"
           },
+          "comments.requireApproval": {
+            "type": "boolean"
+          },
           "registration.policy": {
             "type": "string",
             "enum": [
@@ -2427,9 +2601,6 @@
             "items": {
               "type": "string"
             }
-          },
-          "comments.requireApproval": {
-            "type": "boolean"
           },
           "submissions.maxPerDay": {
             "type": "integer",
@@ -3052,6 +3223,14 @@
               }
             ]
           },
+          "status": {
+            "type": "string",
+            "enum": [
+              "visible",
+              "pending"
+            ],
+            "description": "Only its author and admins receive a pending one"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -3065,6 +3244,7 @@
           "id",
           "body",
           "author",
+          "status",
           "createdAt",
           "edited"
         ]
@@ -3081,6 +3261,87 @@
         "required": [
           "body"
         ]
+      },
+      "QueuedRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ]
+      },
+      "QueuedCommentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "body": {
+            "type": "string"
+          },
+          "author": {
+            "nullable": true,
+            "description": "Null when the user was deleted",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuthorDto"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "visible",
+              "pending"
+            ],
+            "description": "Only its author and admins receive a pending one"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "edited": {
+            "type": "boolean",
+            "description": "The author changed it later"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "request": {
+            "$ref": "#/components/schemas/QueuedRequestDto"
+          }
+        },
+        "required": [
+          "id",
+          "body",
+          "author",
+          "status",
+          "createdAt",
+          "edited",
+          "updatedAt",
+          "request"
+        ]
+      },
+      "ApproveCommentDto": {
+        "type": "object",
+        "properties": {
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The time of the last change, as the queue sent it. A newer text is not approved."
+          }
+        }
       }
     }
   }

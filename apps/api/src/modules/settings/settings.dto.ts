@@ -38,8 +38,8 @@ const Setting = (options?: ApiPropertyOptions) =>
     }),
   );
 
-/** The settings that the web app needs, already resolved for this user. */
-export class ClientSettingsDto implements Partial<Values> {
+/** The settings that a user can set for themselves. */
+export class PersonalSettingsDto implements Partial<Values> {
   @Setting({ enum: themes })
   'ui.theme': Values['ui.theme'];
 
@@ -64,6 +64,12 @@ export class FeaturesDto {
   similarRequests: boolean;
 }
 
+/** The settings that the web app needs, already resolved for this user. */
+export class ClientSettingsDto extends PersonalSettingsDto {
+  @Setting()
+  'comments.requireApproval': boolean;
+}
+
 /** Every setting with the app's value: what an admin saved, or the default of the code. */
 export class AppSettingsDto extends ClientSettingsDto implements Values {
   @Setting({ enum: policies })
@@ -71,9 +77,6 @@ export class AppSettingsDto extends ClientSettingsDto implements Values {
 
   @Setting({ type: [String], example: ['acme.example'] })
   'registration.allowedDomains': string[];
-
-  @Setting()
-  'comments.requireApproval': boolean;
 
   @Setting({ type: 'integer', minimum: 1, maximum: 50 })
   'submissions.maxPerDay': number;
@@ -88,7 +91,7 @@ export class UpdateAppSettingsDto extends PartialType(AppSettingsDto, {
 }) {}
 
 /** What a user has chosen. A key that is missing follows the app. */
-export class OwnSettingsDto extends PartialType(ClientSettingsDto) {}
+export class OwnSettingsDto extends PartialType(PersonalSettingsDto) {}
 
 /** Null is taken: it means "follow the app again". So "no filter" needs a word of its own. */
 export const ANY = 'any';
@@ -112,7 +115,7 @@ const Filter = () =>
 
 /** What is not sent stays as it is. Null removes the own value. */
 export class UpdateOwnSettingsDto extends PartialType(
-  OmitType(ClientSettingsDto, ['list.status', 'list.category']),
+  OmitType(PersonalSettingsDto, ['list.status', 'list.category']),
 ) {
   @Filter()
   'list.status'?: string | null;

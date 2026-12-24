@@ -26,6 +26,7 @@ describe('GET /api/bootstrap', () => {
         roles: ['user'],
       },
       settings: {
+        'comments.requireApproval': false,
         'ui.theme': 'system',
         'ui.language': 'en',
         'list.sort': 'new',

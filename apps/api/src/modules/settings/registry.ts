@@ -75,7 +75,7 @@ export const registry = {
     oneOf(...policies),
   ),
   'registration.allowedDomains': appOnly<string[]>([], domains),
-  'comments.requireApproval': appOnly<boolean>(false, yesOrNo),
+  'comments.requireApproval': appOnly<boolean>(false, yesOrNo, true),
   'submissions.maxPerDay': appOnly<number>(10, wholeNumber(1, 50)),
   'features.similarRequests': appOnly<boolean>(true, yesOrNo, true),
 
