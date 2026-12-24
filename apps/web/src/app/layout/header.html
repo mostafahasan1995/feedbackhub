@@ -10,9 +10,19 @@
         >{{ 'board.title' | transloco }}</a
       >
     </nav>
+    @if (bootstrap.data()) {
+      <button
+        type="button"
+        class="btn pink push new"
+        [attr.aria-label]="'form.new' | transloco"
+        (click)="newRequest.open()"
+      >
+        <app-icon name="plus" /><span>{{ 'form.new' | transloco }}</span>
+      </button>
+    }
     <button
       type="button"
-      class="me push"
+      class="me"
       popovertarget="menu"
       [attr.aria-label]="'shell.accountMenu' | transloco: { initials: initials() }"
     >

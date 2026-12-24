@@ -18,6 +18,8 @@ import { Icon } from '../layout/icon';
 import { KeepFocus } from '../layout/keep-focus';
 import { calm, Slide } from '../layout/slide';
 import { State } from '../layout/state';
+import { NewRequest } from '../requests/new-request';
+import { RequestsApi } from '../requests/requests-api';
 import { Chart } from './chart';
 import { Filters } from './filters';
 import { OpenRequests } from './open-requests';
@@ -51,6 +53,8 @@ export class Board {
   protected readonly bootstrap = inject(BootstrapStore);
   protected readonly list = inject(RequestList);
   protected readonly open = inject(OpenRequests);
+  protected readonly newRequest = inject(NewRequest);
+  private readonly version = inject(RequestsApi).version;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -86,9 +90,11 @@ export class Board {
 
     effect(() => {
       const query = this.query();
+      this.version();
       if (query) untracked(() => this.list.load(JSON.parse(query)));
     });
     effect(() => {
+      this.version();
       if (this.settings()) untracked(() => this.open.load());
     });
     // "Back", a link or "Clear" changed the search in the address: the box follows.
@@ -100,7 +106,7 @@ export class Board {
     });
     // The last request of the last page is gone, or somebody wrote a number that is too high.
     effect(() => {
-      const page = this.list.page();
+      const page = this.list.value();
       if (!page || page.items.length > 0 || page.total === 0) return;
       const last = Math.ceil(page.total / page.pageSize);
       untracked(() => this.go({ page: `${last}` }, true));

@@ -6,6 +6,8 @@
 .sk i{display:block;border-radius:8px;background:linear-gradient(90deg,var(--wash) 25%,var(--line) 50%,var(--wash) 75%) 0/300% 100%;animation:shine 1.4s linear infinite;height:14px}
 .sk i.v{height:62px;margin-top:4px;border-radius:12px}.sk div{display:grid;gap:10px;align-content:center}
 .sk div i:nth-child(1){width:52%;height:18px}.sk div i:nth-child(2){width:88%}.sk div i:nth-child(3){width:34%}
+/* In the prototype, a style attribute. */
+.state .row{justify-content:center}
 /* A state that is the whole page has an h1, in the size of the others. */
 .state h1{font-size:26px}
 

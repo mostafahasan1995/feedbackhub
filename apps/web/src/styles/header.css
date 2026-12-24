@@ -26,4 +26,5 @@
 
 @media(max-width:600px){
   .top .wrap{padding-block:8px 6px}.top nav{order:9;width:100%;overflow-x:auto}.top nav a{flex:none}
+  .top .new span{display:none}.top .new{width:44px;padding:0}
 }

@@ -78,7 +78,26 @@
     "comments": {
       "one": "{{count}} comment",
       "other": "{{count}} comments"
-    }
+    },
+    "title": "Request",
+    "all": "All requests",
+    "loading": "Loading the request",
+    "votesLabel": "Votes",
+    "updated": "Updated",
+    "details": "Details",
+    "progress": "Progress",
+    "declined": "The product team decided not to work on this for now. You can still vote and comment.",
+    "edit": "Edit",
+    "delete": "Delete",
+    "saved": "Changes saved",
+    "deleted": "Request deleted",
+    "deleteTitle": "Delete this request?",
+    "deleteText": "Its votes and comments go with it. This cannot be undone.",
+    "deleteAction": "Delete request",
+    "goneTitle": "This request is gone",
+    "goneText": "It may have been deleted by its author or an admin.",
+    "errorTitle": "The request did not load",
+    "errorText": "The connection dropped before it arrived."
   },
   "admin": {
     "title": "Admin",
@@ -94,5 +113,23 @@
     "title": "You cannot use this board",
     "text": "Your sign-in worked, but your account may not register here. If you think this is wrong, ask an administrator of the board.",
     "reason": "Reason:"
+  },
+  "form": {
+    "new": "New request",
+    "need": "What do you need?",
+    "needExample": "Export expense reports to PDF",
+    "why": "Why does it matter?",
+    "whyExample": "Describe what you are trying to do and what gets in the way.",
+    "title": "Title",
+    "description": "Description",
+    "count": "{{count}} of {{most}}",
+    "submit": "Submit request",
+    "save": "Save changes",
+    "cancel": "Cancel",
+    "submitted": "Request submitted",
+    "titleShort": "Add a few more words so others can find it. At least 8 characters.",
+    "descriptionShort": "Explain what you are trying to do, in at least 20 characters.",
+    "categoryMissing": "Pick the category that fits best.",
+    "limitUntil": "You have reached the limit for one day. You can submit again {{when}}."
   }
 }

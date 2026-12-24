@@ -1,0 +1,108 @@
+<div class="wrap page" appKeepFocus>
+  <a class="link" routerLink="/"><app-icon name="back" />{{ 'request.all' | transloco }}</a>
+  @if (store.value(); as request) {
+    <div class="two">
+      <div>
+        <div class="lead">
+          <app-vote [request]="request" [big]="true" />
+          <div>
+            @if (editing(); as start) {
+              <h1 class="sr" tabindex="-1">{{ request.title }}</h1>
+              <app-request-form
+                kind="edit"
+                [start]="start"
+                [current]="request.category"
+                [busy]="saving()"
+                [error]="saveError()"
+                (save)="save(request.id, $event)"
+                (closed)="stopEditing()"
+              />
+            } @else {
+              <h1 tabindex="-1">{{ request.title }}</h1>
+              <div class="meta">
+                <app-avatar
+                  class="s"
+                  [userId]="request.author?.id ?? ''"
+                  [name]="request.author?.displayName ?? ''"
+                />
+                <app-byline [author]="request.author" [date]="request.createdAt" />
+                <span>{{ request.category.name }}</span>
+                @if (request.pinned) {
+                  <span class="tag pinned"
+                    ><app-icon name="pin" />{{ 'request.pinned' | transloco }}</span
+                  >
+                }
+              </div>
+              <p class="prose">{{ request.description }}</p>
+              @if (isMine()) {
+                <div class="row own">
+                  <button type="button" class="link" (click)="edit()" #editButton>
+                    <app-icon name="edit" />{{ 'request.edit' | transloco }}
+                  </button>
+                  <button type="button" class="link red" (click)="confirmDelete.open()">
+                    <app-icon name="trash" />{{ 'request.delete' | transloco }}
+                  </button>
+                </div>
+              }
+            }
+          </div>
+        </div>
+        <app-progress [status]="request.status" />
+      </div>
+      <aside [attr.aria-label]="'request.details' | transloco">
+        <div class="box">
+          <h2>{{ 'request.details' | transloco }}</h2>
+          <dl class="dl">
+            <div>
+              <dt>{{ 'request.status' | transloco }}</dt>
+              <dd><app-status-name [status]="request.status" /></dd>
+            </div>
+            <div>
+              <dt>{{ 'request.category' | transloco }}</dt>
+              <dd>{{ request.category.name }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'request.votesLabel' | transloco }}</dt>
+              <dd>{{ request.voteCount }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'request.updated' | transloco }}</dt>
+              <dd>{{ request.updatedAt | ago }}</dd>
+            </div>
+          </dl>
+        </div>
+      </aside>
+    </div>
+    <app-confirm
+      heading="request.deleteTitle"
+      text="request.deleteText"
+      action="request.deleteAction"
+      [busy]="deleting()"
+      (confirmed)="remove(request.id, confirmDelete)"
+      #confirmDelete
+    />
+  } @else if (store.error(); as error) {
+    @if (error.status === 404) {
+      <app-state
+        kind="empty"
+        heading="request.goneTitle"
+        text="request.goneText"
+        [wholePage]="true"
+      >
+        <a class="btn" routerLink="/">{{ 'notFound.back' | transloco }}</a>
+      </app-state>
+    } @else {
+      <app-state
+        kind="error"
+        heading="request.errorTitle"
+        text="request.errorText"
+        [wholePage]="true"
+        [canRetry]="true"
+        [busy]="store.retrying()"
+        (retry)="store.retry()"
+      />
+    }
+  } @else {
+    <app-state kind="loading" heading="request.loading" [wholePage]="true" />
+  }
+</div>

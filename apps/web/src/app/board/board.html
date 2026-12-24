@@ -5,6 +5,11 @@
       @if (open.total(); as total) {
         <p>{{ 'board.open' | plural: total }}</p>
       }
+      @if (view()) {
+        <button type="button" class="btn" (click)="newRequest.open()">
+          <app-icon name="plus" />{{ 'form.new' | transloco }}
+        </button>
+      }
     </div>
     <app-chart [requests]="open.mostVoted()" />
   </div>
@@ -75,7 +80,7 @@
             (retry)="list.retry()"
           />
         }
-      } @else if (list.page(); as page) {
+      } @else if (list.value(); as page) {
         @if (page.items.length > 0) {
           <div [appSlide]="page" [attr.aria-busy]="list.busy()">
             @for (request of page.items; track request.id) {
@@ -90,9 +95,14 @@
               heading="board.noMatchTitle"
               [text]="view()?.q?.trim() ? 'board.noMatchSearch' : 'board.noMatchText'"
             >
-              <button type="button" class="btn line" (click)="clear()">
-                {{ 'board.clear' | transloco }}
-              </button>
+              <div class="row">
+                <button type="button" class="btn line" (click)="clear()">
+                  {{ 'board.clear' | transloco }}
+                </button>
+                <button type="button" class="btn" (click)="newRequest.open()">
+                  {{ 'form.new' | transloco }}
+                </button>
+              </div>
             </app-state>
           } @else if (view()?.mine === 'true') {
             <app-state kind="empty" heading="board.noneMineTitle" text="board.noneMineText">
@@ -101,7 +111,11 @@
               </button>
             </app-state>
           } @else {
-            <app-state kind="empty" heading="board.emptyTitle" text="board.emptyText" />
+            <app-state kind="empty" heading="board.emptyTitle" text="board.emptyText">
+              <button type="button" class="btn" (click)="newRequest.open()">
+                <app-icon name="plus" />{{ 'form.new' | transloco }}
+              </button>
+            </app-state>
           }
         }
       } @else {
@@ -110,7 +124,7 @@
     </div>
     <!-- Always there: a screen reader reads only what changes in it. -->
     <p class="sr" role="status">
-      @if (list.page(); as page) {
+      @if (list.value(); as page) {
         {{ 'board.found' | plural: page.total }}
       }
     </p>

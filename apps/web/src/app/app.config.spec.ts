@@ -106,7 +106,7 @@ describe('the app with its real configuration', () => {
     await answerWithEmptyBoard();
     expect(page.querySelector('main .state h2')?.textContent.trim()).toBe('No requests yet');
     expect(page.querySelector('.sk')).toBeNull();
-    expect(retryButton()).toBeNull();
+    expect(retryButton()?.textContent.trim()).toBe('New request');
   });
 
   it('shows the error state, without a message on top of it', async () => {

@@ -42,6 +42,17 @@ const NAMES = Object.keys({
   pageSize: 0,
 } satisfies Record<keyof View, 0>) as (keyof View)[];
 
+/** Where a new request is easy to find. */
+export const NEWEST_FIRST: View = {
+  mine: '',
+  status: '',
+  category: '',
+  q: '',
+  sort: 'new',
+  page: '1',
+  pageSize: '',
+};
+
 /** What the address says, and the user's defaults where it says nothing. */
 export function readView(address: ParamMap, settings: Settings): View {
   const view = defaultView(settings);

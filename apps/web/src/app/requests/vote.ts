@@ -9,6 +9,7 @@ import { FeedbackRequest } from './request';
   imports: [PluralPipe],
   template: `<div
     class="vote"
+    [class.big]="big()"
     role="img"
     [attr.aria-label]="'request.votes' | plural: request().voteCount"
   >
@@ -18,5 +19,7 @@ import { FeedbackRequest } from './request';
 })
 export class Vote {
   readonly request = input.required<Pick<FeedbackRequest, 'voteCount'>>();
+  /** The size on the request page. */
+  readonly big = input(false);
   protected readonly shape = SHAPE;
 }

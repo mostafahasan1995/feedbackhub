@@ -37,6 +37,14 @@ export function ago(date: string, now: number, language: string): string {
   return words.format(-Math.round(days / 30), 'month');
 }
 
+/** "in 4 hours", never too early. */
+export function inTime(seconds: number, language: string): string {
+  const words = new Intl.RelativeTimeFormat(language);
+  return seconds < HOUR
+    ? words.format(Math.ceil(seconds / MINUTE), 'minute')
+    : words.format(Math.ceil(seconds / HOUR), 'hour');
+}
+
 @Pipe({ name: 'ago', pure: false })
 export class AgoPipe implements PipeTransform {
   private readonly transloco = inject(TranslocoService);

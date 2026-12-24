@@ -18,6 +18,8 @@ import { requestPage } from './requests';
 interface Options {
   roles?: ('user' | 'admin')[];
   settings?: Partial<BootstrapData['settings']>;
+  /** Other parts of the bootstrap answer. */
+  data?: Partial<BootstrapData>;
   /** The requests of the chart. */
   open?: FeedbackRequest[];
 }
@@ -38,7 +40,7 @@ export class RealApp {
     readonly page: HTMLElement,
   ) {}
 
-  static async open(url: string, { roles = ['user'], settings, open = [] }: Options = {}) {
+  static async open(url: string, { roles = ['user'], settings, data, open = [] }: Options = {}) {
     // Before the import: Keycloak binds its methods when the configuration creates it.
     Keycloak.prototype.init = async () => true;
     const { appConfig } = await import('../app/app.config');
@@ -59,7 +61,7 @@ export class RealApp {
     // main.ts starts the app through the router, which then listens to "back".
     app.router.setUpLocationChangeListener();
     await app.router.navigateByUrl(url);
-    await app.answer('GET /api/bootstrap', bootstrapData(settings));
+    await app.answer('GET /api/bootstrap', { ...bootstrapData(settings), ...data });
     if (app.router.url.split('?')[0] === '/')
       await app.answer('GET /api/requests', requestPage(open), 200, isChart);
     return app;
@@ -82,17 +84,30 @@ export class RealApp {
     body: object | null,
     status = 200,
     matches?: (r: HttpRequest<unknown>) => boolean,
+    headers: Record<string, string> = {},
   ): Promise<TestRequest> {
     const request = await this.call(call, matches);
-    request.flush(body, { status, statusText: 'x' });
+    request.flush(body, { status, statusText: 'x', headers });
     await this.settled();
     return request;
   }
 
   /** An error as the API sends it. */
-  fail(call: string, status: number, code = 'x', fields: Record<string, string> = {}) {
+  fail(
+    call: string,
+    status: number,
+    code = 'x',
+    fields: Record<string, string> = {},
+    headers: Record<string, string> = {},
+  ) {
     const errors = Object.entries(fields).map(([field, message]) => ({ field, message }));
-    return this.answer(call, { status, code, detail: 'In English.', errors }, status);
+    return this.answer(
+      call,
+      { status, code, detail: 'In English.', errors },
+      status,
+      undefined,
+      headers,
+    );
   }
 
   /** Gives a call that should not be there the time to leave. */
@@ -125,6 +140,12 @@ export class RealApp {
     control.focus();
     control.click();
     await this.settled();
+  }
+
+  /** Reloads of the list and of the chart, for example after a new request. */
+  async answerBoard(page = requestPage([]), open = requestPage([])): Promise<TestRequest> {
+    await this.answer('GET /api/requests', open, 200, isChart);
+    return this.answer('GET /api/requests', page);
   }
 
   /** What a user does: the value changes, then the browser tells the page. */

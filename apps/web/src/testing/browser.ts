@@ -14,3 +14,18 @@ window.matchMedia = (query) =>
 Element.prototype.animate ??= () => ({}) as Animation;
 Element.prototype.scrollIntoView ??= () => undefined;
 HTMLElement.prototype.hidePopover ??= () => undefined;
+
+/** Opens, takes the focus and gives it back. The focus trap of a real dialog is not there. */
+const openedFrom = new WeakMap<HTMLDialogElement, Element | null>();
+HTMLDialogElement.prototype.showModal = function () {
+  if (this.open) throw new Error('The dialog is open already.');
+  openedFrom.set(this, document.activeElement);
+  this.open = true;
+  this.querySelector<HTMLElement>('button, input')?.focus();
+};
+HTMLDialogElement.prototype.close = function () {
+  if (!this.open) return;
+  this.open = false;
+  (openedFrom.get(this) as HTMLElement | null)?.focus();
+  setTimeout(() => this.dispatchEvent(new Event('close')));
+};

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideTestTranslations } from '../../testing/translations';
-import { ago, PluralPipe } from './pipes';
+import { ago, inTime, PluralPipe } from './pipes';
 
 describe('ago', () => {
   const now = Date.parse('2026-12-24T12:00:00Z');
@@ -25,6 +25,17 @@ describe('ago', () => {
 
   it('speaks the language of the app', () => {
     expect(ago(new Date(now - 3 * day).toISOString(), now, 'ar')).toContain('أيام');
+  });
+});
+
+describe('inTime', () => {
+  it.each([
+    [20, 'in 1 minute'],
+    [3599, 'in 60 minutes'],
+    [3600, 'in 1 hour'],
+    [4 * 3600 - 5, 'in 4 hours'],
+  ])('%i s: %s', (seconds, text) => {
+    expect(inTime(seconds, 'en')).toBe(text);
   });
 });
 

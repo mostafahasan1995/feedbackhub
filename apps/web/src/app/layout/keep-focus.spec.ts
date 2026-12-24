@@ -33,6 +33,30 @@ describe('KeepFocus', () => {
     expect((await removeInside('inside'))?.textContent).toBe('List');
   });
 
+  it('without an element, moves it to the h1 inside, also to a new one', async () => {
+    @Component({
+      selector: 'app-page',
+      imports: [KeepFocus],
+      template: `<div appKeepFocus>
+        @if (loading()) {
+          <h1 tabindex="-1">Loading</h1>
+        } @else {
+          <h1 tabindex="-1">Title</h1>
+        }
+      </div>`,
+    })
+    class Page {
+      readonly loading = signal(true);
+    }
+    const fixture = TestBed.createComponent(Page);
+    document.body.append(fixture.nativeElement);
+    await fixture.whenStable();
+    fixture.nativeElement.querySelector('h1').focus();
+    fixture.componentInstance.loading.set(false);
+    await fixture.whenStable();
+    expect(document.activeElement?.textContent).toBe('Title');
+  });
+
   it('leaves the focus alone when it is somewhere else', async () => {
     expect((await removeInside('inside', 'outside'))?.id).toBe('outside');
     expect(await removeInside()).toBe(document.body);

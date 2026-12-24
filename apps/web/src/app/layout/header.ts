@@ -3,6 +3,7 @@ import { IsActiveMatchOptions, RouterLink, RouterLinkActive } from '@angular/rou
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Session } from '../auth/session';
 import { BootstrapStore } from '../bootstrap/bootstrap-store';
+import { NewRequest } from '../requests/new-request';
 import { Avatar, initials } from './avatar';
 import { Icon } from './icon';
 import { Mark } from './mark';
@@ -14,7 +15,8 @@ import { Mark } from './mark';
 })
 export class Header {
   protected readonly session = inject(Session);
-  private readonly bootstrap = inject(BootstrapStore);
+  protected readonly newRequest = inject(NewRequest);
+  protected readonly bootstrap = inject(BootstrapStore);
 
   /** The name in our database, which the user can change. Until it is there, the token's name. */
   protected readonly name = computed(

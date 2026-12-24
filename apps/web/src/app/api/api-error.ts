@@ -10,6 +10,8 @@ export class ApiError extends Error {
     readonly detail: string,
     /** The first message for each field that the server refused. */
     readonly fields: Readonly<Record<string, string>>,
+    /** After how many seconds a refused call may come again. 0 when the server does not say. */
+    readonly retryAfter = 0,
   ) {
     super(`${status} ${code}`);
   }
@@ -19,7 +21,13 @@ export class ApiError extends Error {
     const fields: Record<string, string> = {};
     for (const error of Array.isArray(problem['errors']) ? problem['errors'] : [])
       if (isRecord(error)) fields[text(error['field'])] ??= text(error['message']);
-    return new ApiError(response.status, text(problem['code']), text(problem['detail']), fields);
+    return new ApiError(
+      response.status,
+      text(problem['code']),
+      text(problem['detail']),
+      fields,
+      Number(response.headers.get('Retry-After')) || 0,
+    );
   }
 }
 

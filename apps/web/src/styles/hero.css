@@ -11,6 +11,8 @@
 .col:hover{margin-top:-8px;padding-bottom:22px}
 .col b{font:800 34px/1 var(--display);position:relative}
 .col span{font-size:14px;line-height:1.25;font-weight:600;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;position:relative}
+/* In the prototype, a style attribute of the button. */
+.pitch .btn{background:#fff;color:#1f2fd0}
 .pitch p:last-child{margin-bottom:0}
 .col .sr{position:absolute;display:block}
 
