@@ -10,11 +10,11 @@ import {
   IsIn,
   IsInt,
   IsOptional,
-  IsUUID,
   Max,
   Min,
   ValidateIf,
 } from 'class-validator';
+import { IsId } from '../../common/id.js';
 import { Text } from '../../common/text.js';
 import { CategoryDto, StatusDto } from '../taxonomy/index.js';
 
@@ -36,12 +36,12 @@ export class ListRequestsQuery {
 
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
-  @IsUUID()
+  @IsId()
   status?: string;
 
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
-  @IsUUID()
+  @IsId()
   category?: string;
 
   /** Looks in title and description. */
@@ -95,7 +95,7 @@ export class CreateRequestDto {
   description: string;
 
   @ApiProperty({ format: 'uuid' })
-  @IsUUID()
+  @IsId()
   categoryId: string;
 }
 
@@ -109,7 +109,7 @@ export class UpdateRequestDto {
 
   @ApiPropertyOptional({ format: 'uuid' })
   @ValidateIf((_body, value) => value !== undefined)
-  @IsUUID()
+  @IsId()
   categoryId?: string;
 }
 
@@ -117,7 +117,7 @@ export class UpdateRequestDto {
 export class TriageRequestDto {
   @ApiPropertyOptional({ format: 'uuid' })
   @ValidateIf((_body, value) => value !== undefined)
-  @IsUUID()
+  @IsId()
   statusId?: string;
 
   @ApiPropertyOptional({ description: 'First in every sort' })

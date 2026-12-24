@@ -234,6 +234,12 @@ describe('categories and statuses', () => {
         id: body.id,
         name: 'Small letters',
       });
+      const ids = (await list(kind)).map(({ id }) => id.toUpperCase());
+      const order = `/api/admin/${kind}/order`;
+      expect((await send('put', order, admin, { ids })).status).toBe(200);
+      const twice = [...ids.slice(1), ids[1].toLowerCase()];
+      const refused = await send('put', order, admin, { ids: twice });
+      expect(refused.status).toBe(400);
       expect((await remove(kind, id)).status).toBe(204);
     });
 

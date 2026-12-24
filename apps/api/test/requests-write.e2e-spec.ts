@@ -317,6 +317,8 @@ describe('requests: submit, open, edit, delete', () => {
       });
       expect(kept.status).toBe(200);
       expect(kept.body.category.name).toBe('Retired');
+      const inCapitals = { categoryId: category.toUpperCase() };
+      expect((await edit(old, inCapitals)).status).toBe(200);
       await prisma.request.deleteMany();
     });
   });

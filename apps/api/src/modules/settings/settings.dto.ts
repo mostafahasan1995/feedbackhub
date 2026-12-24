@@ -12,6 +12,7 @@ import {
   ValidateBy,
   type ValidationArguments,
 } from 'class-validator';
+import { InSmallLetters } from '../../common/id.js';
 import {
   languages,
   policies,
@@ -50,9 +51,11 @@ export class PersonalSettingsDto implements Partial<Values> {
   'list.sort': Values['list.sort'];
 
   @Setting({ type: String, format: 'uuid', nullable: true })
+  @InSmallLetters()
   'list.status': Values['list.status'];
 
   @Setting({ type: String, format: 'uuid', nullable: true })
+  @InSmallLetters()
   'list.category': Values['list.category'];
 
   @Setting()
@@ -103,6 +106,7 @@ const Filter = () =>
       nullable: true,
       description: `An id, "${ANY}" for no filter, or null to follow the app`,
     }),
+    InSmallLetters(),
     IsOptional(),
     ValidateBy({
       name: 'filter',

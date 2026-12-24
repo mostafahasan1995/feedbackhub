@@ -87,6 +87,8 @@ describe('my profile and preferences', () => {
       ['displayName', 'a'.repeat(41)],
       ['displayName', '\u200b\u200b\u200b'],
       ['displayName', '\u2060 \u00ad\ufe0f'],
+      ['displayName', '\u2800\u2800\u2800'],
+      ['displayName', '\ufffc \ufffc'],
       ['displayName', null],
       ['displayName', 42],
       ['email', 'other@feedbackhub.test'],
@@ -207,6 +209,25 @@ describe('my profile and preferences', () => {
         expect(await prisma.userSetting.count()).toBe(0);
       },
     );
+
+    it('keeps ids in small letters, as everything else that compares them', async () => {
+      const { id } = await prisma.category.create({
+        data: { name: 'Capitals', sortOrder: 9 },
+      });
+      try {
+        const capitals = { 'list.category': id.toUpperCase() };
+        expect((await set(capitals)).body.own).toEqual({ 'list.category': id });
+        const { body } = await send(
+          'patch',
+          '/api/admin/settings',
+          admin,
+          capitals,
+        );
+        expect(body['list.category']).toBe(id);
+      } finally {
+        await prisma.category.delete({ where: { id } });
+      }
+    });
 
     it('takes parallel changes of one user', async () => {
       const answers = await Promise.all(
