@@ -9,13 +9,17 @@ import {
 import { ProblemDto } from '../common/problem.dto.js';
 import { AuthenticatedUser, CurrentUser } from '../modules/identity/index.js';
 import { SettingsService } from '../modules/settings/index.js';
+import { TaxonomyService } from '../modules/taxonomy/index.js';
 import { BootstrapDto } from './bootstrap.dto.js';
 
 @ApiTags('bootstrap')
 @ApiBearerAuth()
 @Controller('bootstrap')
 export class BootstrapController {
-  constructor(private readonly settings: SettingsService) {}
+  constructor(
+    private readonly settings: SettingsService,
+    private readonly taxonomy: TaxonomyService,
+  ) {}
 
   @Get()
   @ApiOkResponse({ type: BootstrapDto })
@@ -25,12 +29,11 @@ export class BootstrapController {
     description: 'code "registration_refused": this person may not register',
   })
   async get(@CurrentUser() user: AuthenticatedUser): Promise<BootstrapDto> {
-    return {
-      user,
-      ...(await this.settings.forClient()),
-      // T-10 adds the tables.
-      categories: [],
-      statuses: [],
-    };
+    const [client, categories, statuses] = await Promise.all([
+      this.settings.forClient(),
+      this.taxonomy.activeCategories(),
+      this.taxonomy.activeStatuses(),
+    ]);
+    return { user, ...client, categories, statuses };
   }
 }
