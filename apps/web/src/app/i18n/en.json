@@ -1,0 +1,50 @@
+{
+  "shell": {
+    "skip": "Skip to content",
+    "mainNav": "Main",
+    "accountMenu": "Account menu",
+    "admin": "Admin",
+    "employee": "Employee",
+    "signOut": "Sign out"
+  },
+  "state": {
+    "retry": "Try again"
+  },
+  "messages": {
+    "close": "Close"
+  },
+  "errors": {
+    "offline": "No connection. Check your network and try again.",
+    "signedOut": "Your session has ended. Reload the page to sign in again.",
+    "forbidden": "You are not allowed to do this.",
+    "notFound": "This does not exist any more.",
+    "conflict": "Someone changed this in the meantime. Reload the page and try again.",
+    "tooMany": "You have reached the limit. Try again later.",
+    "server": "Something went wrong on our side. Try again in a moment.",
+    "unknown": "That did not work. Try again."
+  },
+  "board": {
+    "title": "Board",
+    "heading": "What should we build next?",
+    "loading": "Loading requests",
+    "emptyTitle": "No requests yet",
+    "emptyText": "Be the first to say what would make your work easier. Your colleagues can vote on it right away.",
+    "errorTitle": "The board did not load",
+    "errorText": "The connection dropped before the requests arrived. Nothing you wrote is lost."
+  },
+  "admin": {
+    "title": "Admin",
+    "emptyTitle": "Nothing to set up yet",
+    "emptyText": "The rules, the categories and the statuses will be here."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "The address is wrong, or the page is not there any more.",
+    "back": "Back to the board"
+  },
+  "refused": {
+    "title": "You cannot use this board",
+    "text": "Your sign-in worked, but your account may not register here. If you think this is wrong, ask an administrator of the board.",
+    "reason": "Reason:"
+  }
+}
