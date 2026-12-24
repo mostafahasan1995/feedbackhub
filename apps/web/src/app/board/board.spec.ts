@@ -1,0 +1,292 @@
+import { Location } from '@angular/common';
+import { TestBed } from '@angular/core/testing';
+import { RealApp, textOf } from '../../testing/real-app';
+import { ALICE, feedbackRequest, manyRequests, requestPage } from '../../testing/requests';
+
+const LIST = 'GET /api/requests';
+
+describe('Board', () => {
+  let app: RealApp;
+
+  const query = (request: { request: { params: { keys(): string[]; get(k: string): unknown } } }) =>
+    Object.fromEntries(request.request.params.keys().map((k) => [k, request.request.params.get(k)]));
+  const pressed = () => app.texts('.rail [aria-pressed="true"]');
+  const search = () => app.find<HTMLInputElement>('#q')?.value;
+  const heading = () => textOf(app.find('main .state h2'));
+
+  describe('address and controls', () => {
+    it('asks for the global defaults on an empty address', async () => {
+      app = await RealApp.open('/');
+      expect(query(await app.answer(LIST, requestPage(manyRequests(3))))).toEqual({
+        sort: 'new',
+        page: '1',
+      });
+      expect(app.router.url).toBe('/');
+      expect(pressed()).toEqual(['Everyone', 'Any status', 'Any category']);
+      expect(app.find<HTMLSelectElement>('#sort')?.value).toBe('new');
+      expect(app.texts('app-request-row h3')).toHaveLength(3);
+    });
+
+    it('starts with the defaults of the user', async () => {
+      const settings = { 'list.sort': 'top', 'list.status': 's1' } as const;
+      app = await RealApp.open('/', { settings });
+      expect(query(await app.answer(LIST, requestPage([])))).toEqual({
+        sort: 'top',
+        status: 's1',
+        page: '1',
+      });
+      expect(pressed()).toEqual(['Everyone', 'New', 'Any category']);
+      expect(app.find<HTMLSelectElement>('#sort')?.value).toBe('top');
+
+      await app.press('Any status');
+      expect(app.router.url).toBe('/?status=any');
+      expect(query(await app.answer(LIST, requestPage([])))).toEqual({ sort: 'top', page: '1' });
+    });
+
+    it('shows on every control what the address says', async () => {
+      app = await RealApp.open('/?mine=true&status=s1&category=c1&q=dark&sort=top&page=2');
+      const page = requestPage(manyRequests(5), { page: 2, total: 15 });
+      expect(query(await app.answer(LIST, page))).toEqual({
+        mine: 'true',
+        status: 's1',
+        category: 'c1',
+        q: 'dark',
+        sort: 'top',
+        page: '2',
+      });
+      expect(pressed()).toEqual(['My requests', 'New', 'Bug']);
+      expect(search()).toBe('dark');
+      expect(app.find<HTMLSelectElement>('#sort')?.value).toBe('top');
+      expect(app.texts('.pager [aria-current="page"]')).toEqual(['2']);
+      expect(app.texts('.pager .soft')).toEqual(['11 to 15 of 15']);
+    });
+
+    it('writes every control into the address and starts at page 1 again', async () => {
+      app = await RealApp.open('/?page=2');
+      const page = requestPage(manyRequests(5), { page: 2, total: 15 });
+      await app.answer(LIST, page);
+      const steps: [() => Promise<void>, string][] = [
+        [() => app.press('My requests', '.rail'), '/?mine=true'],
+        [() => app.press('New', '.rail'), '/?mine=true&status=s1'],
+        [() => app.press('Bug', '.rail'), '/?mine=true&status=s1&category=c1'],
+        [() => app.fill('#sort', 'top', 'change'), '/?mine=true&status=s1&category=c1&sort=top'],
+        [() => app.press('Page 2'), '/?mine=true&status=s1&category=c1&sort=top&page=2'],
+        [() => app.press('Everyone'), '/?status=s1&category=c1&sort=top'],
+        [() => app.press('Any status'), '/?category=c1&sort=top'],
+        [() => app.press('Any category'), '/?sort=top'],
+        [() => app.fill('#sort', 'new', 'change'), '/'],
+      ];
+      for (const [step, url] of steps) {
+        await step();
+        expect(app.router.url).toBe(url);
+        const asked = new URLSearchParams(url.slice(2));
+        expect(query(await app.answer(LIST, page))).toEqual({
+          sort: 'new',
+          page: '1',
+          ...Object.fromEntries(asked),
+        });
+      }
+    });
+
+    it('opens "My requests" from the account menu', async () => {
+      app = await RealApp.open('/?q=dark');
+      await app.answer(LIST, requestPage([]));
+      await app.press('My requests', '.menu');
+      expect(app.router.url).toBe('/?mine=true');
+      await app.answer(LIST, requestPage([]));
+      expect(search()).toBe('');
+      expect(heading()).toBe('You have not submitted anything yet');
+    });
+  });
+
+  describe('search', () => {
+    beforeEach(async () => {
+      app = await RealApp.open('/');
+      await app.answer(LIST, requestPage(manyRequests(3)));
+    });
+
+    it('waits until the user stops typing, then asks once', async () => {
+      await app.fill('#q', 'da');
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      await app.fill('#q', 'dark');
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      app.backend.verify();
+      expect(app.router.url).toBe('/');
+      const items = [feedbackRequest({ title: 'Dark mode', description: 'Make it dark.' })];
+      expect(query(await app.answer(LIST, requestPage(items)))).toMatchObject({ q: 'dark' });
+      expect(app.router.url).toBe('/?q=dark');
+      expect(app.texts('mark')).toEqual(['Dark', 'dark']);
+    });
+
+    it('takes the typed text along when a filter is quicker', async () => {
+      await app.fill('#q', 'dark');
+      await app.press('Bug', '.rail');
+      expect(app.router.url).toBe('/?category=c1&q=dark');
+      await app.answer(LIST, requestPage([]));
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      await app.expectNoCall();
+    });
+
+    it('is reached with "/", but not while the user writes', async () => {
+      const slash = (target: Element | null) => {
+        const event = new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true });
+        target?.dispatchEvent(event);
+        return event.defaultPrevented;
+      };
+      expect(slash(app.find('h1'))).toBe(true);
+      expect(document.activeElement?.id).toBe('q');
+      expect(slash(app.find('#q'))).toBe(false);
+    });
+
+    it('follows the address on "back", and a filter adds a step to go back to', async () => {
+      await app.fill('#q', 'dark');
+      await app.answer(LIST, requestPage([]));
+      await app.press('Bug', '.rail');
+      await app.answer(LIST, requestPage([]));
+      await app.fill('#q', 'light');
+      await app.answer(LIST, requestPage([]));
+      expect(app.router.url).toBe('/?category=c1&q=light');
+      TestBed.inject(Location).back();
+      await app.answer(LIST, requestPage([]));
+      expect(app.router.url).toBe('/?q=dark');
+      expect(search()).toBe('dark');
+    });
+  });
+
+  it('forgets the answer for an older view', async () => {
+    app = await RealApp.open('/');
+    const old = await app.call(LIST);
+    await app.press('Bug', '.rail');
+    await app.answer(LIST, requestPage([feedbackRequest({ title: 'A bug' })]));
+    expect(old.cancelled).toBe(true);
+    expect(app.texts('app-request-row h3')).toEqual(['A bug']);
+  });
+
+  it('shows on a row what the API says', async () => {
+    app = await RealApp.open('/');
+    const items = [
+      feedbackRequest({ id: 'r7', pinned: true }),
+      feedbackRequest({ id: 'r8', author: ALICE, voteCount: 1, commentCount: 0 }),
+      feedbackRequest({ id: 'r9', author: null }),
+    ];
+    await app.answer(LIST, requestPage(items));
+    const [first, second, third] = app.all('app-request-row');
+    expect(first.querySelector('a')?.getAttribute('href')).toBe('/requests/r7');
+    expect(textOf(first.querySelector('.d'))).toBe(items[0].description);
+    expect(textOf(first.querySelector('.meta'))).toBe('Pinned New Bug Bob Miller, 3 days ago');
+    expect(first.classList).toContain('pin');
+    expect(textOf(first.querySelector('.cc'))).toBe('11 comment');
+    expect(textOf(second.querySelector('.meta'))).toBe('New Bug You, 3 days ago');
+    expect(textOf(third.querySelector('.meta'))).toBe('New Bug Deleted account, 3 days ago');
+    expect(textOf(app.find('section [role="status"]'))).toBe('3 requests found');
+  });
+
+  describe('when there is nothing to show', () => {
+    it.each([
+      ['/', 'No requests yet'],
+      ['/?mine=true', 'You have not submitted anything yet'],
+      ['/?q=xyz', 'Nothing matches'],
+      ['/?status=s1', 'Nothing matches'],
+      ['/?mine=true&category=c1', 'Nothing matches'],
+    ])('%s says "%s"', async (url, text) => {
+      app = await RealApp.open(url);
+      await app.answer(LIST, requestPage([]));
+      expect(heading()).toBe(text);
+      expect(app.find('.pager')).toBeNull();
+    });
+
+    it('clears everything but the sort, and the focus stays in the list', async () => {
+      app = await RealApp.open('/?mine=true&q=xyz&category=c1&sort=top');
+      await app.answer(LIST, requestPage([]));
+      await app.press('Clear search and filters');
+      expect(app.router.url).toBe('/?sort=top');
+      await app.answer(LIST, requestPage(manyRequests(2)));
+      expect(search()).toBe('');
+      expect(app.focused).toBe('Requests');
+    });
+
+    it('goes to the last page when the page is too high, and leaves no step back to it', async () => {
+      app = await RealApp.open('/');
+      await app.answer(LIST, requestPage(manyRequests(3)));
+      await app.router.navigateByUrl('/?page=9&sort=top');
+      await app.answer(LIST, requestPage([], { page: 9, total: 23 }));
+      const last = requestPage(manyRequests(3), { page: 3, total: 23 });
+      expect(query(await app.answer(LIST, last))).toEqual({ page: '3', sort: 'top' });
+      expect(app.router.url).toBe('/?sort=top&page=3');
+      TestBed.inject(Location).back();
+      await app.answer(LIST, requestPage(manyRequests(3)));
+      expect(app.router.url).toBe('/');
+    });
+  });
+
+  describe('when the call fails', () => {
+    it('explains an address that the API refuses, and offers a way out', async () => {
+      const settings = { 'list.status': 's1' } as const;
+      app = await RealApp.open('/?pageSize=1000&sort=x&q=a', { settings });
+      const refused = await app.fail(LIST, 400, 'validation_failed', { pageSize: 'too big' });
+      expect(query(refused)).toMatchObject({ pageSize: '1000', sort: 'x' });
+      expect(heading()).toBe('This address does not work');
+      expect(app.toasts).toEqual([]);
+      await app.press('Show all requests');
+      expect(app.router.url).toBe('/?status=any');
+      await app.answer(LIST, requestPage(manyRequests(2)));
+      expect(app.texts('app-request-row')).toHaveLength(2);
+      expect(app.focused).toBe('Requests');
+    });
+
+    it('tries again, says so when it fails again, and hands the focus over when it works', async () => {
+      app = await RealApp.open('/?sort=top');
+      await app.fail(LIST, 500);
+      expect(heading()).toBe('The board did not load');
+      expect(app.toasts).toEqual([]);
+
+      await app.press('Try again');
+      expect(app.find('.state .busy')).not.toBeNull();
+      await app.fail(LIST, 500);
+      expect(app.focused).toBe('Try again');
+      expect(app.toasts).toEqual(['Something went wrong on our side. Try again in a moment.']);
+
+      await app.press('Try again');
+      const works = await app.answer(LIST, requestPage(manyRequests(2)));
+      expect(query(works)).toMatchObject({ sort: 'top' });
+      expect(app.texts('app-request-row')).toHaveLength(2);
+      expect(app.focused).toBe('What should we build next?');
+    });
+
+    it('shows the loading state, not the old error, for another view', async () => {
+      app = await RealApp.open('/');
+      await app.fail(LIST, 500);
+      await app.press('Bug', '.rail');
+      expect(app.find('.state')).toBeNull();
+      expect(app.all('.sk').length).toBeGreaterThan(0);
+    });
+  });
+
+  it('keeps the rows while the next page loads, and moves the focus to the list', async () => {
+    app = await RealApp.open('/');
+    await app.answer(LIST, requestPage(manyRequests(10), { total: 23 }));
+    expect(app.texts('.pager button')).toEqual(['1', '2', '3']);
+    await app.press('Page 3');
+    expect(app.texts('app-request-row')).toHaveLength(10);
+    expect(app.focused).toBe('Requests');
+    const next = requestPage(manyRequests(3), { page: 3, total: 23 });
+    expect(query(await app.answer(LIST, next))).toMatchObject({ page: '3' });
+    expect(app.texts('app-request-row')).toHaveLength(3);
+    expect(app.texts('.pager .soft')).toEqual(['21 to 23 of 23']);
+  });
+
+  it('shows the number of open requests and the five most voted, whatever is pinned', async () => {
+    const open = [
+      feedbackRequest({ id: 'p', title: 'Pinned', pinned: true, voteCount: 0 }),
+      ...[9, 8, 6, 5, 3, 2].map((voteCount) =>
+        feedbackRequest({ id: `v${voteCount}`, title: `With ${voteCount}`, voteCount }),
+      ),
+    ];
+    app = await RealApp.open('/', { open });
+    expect(textOf(app.find('.pitch p'))).toMatch(/^7 requests are open\./);
+    expect(app.texts('.col')).toEqual([9, 8, 6, 5, 3].map((n) => `${n} With ${n} ${n} votes`));
+    expect(app.find('.col')?.getAttribute('href')).toBe('/requests/v9');
+    const heights = app.all('.col').map(({ style }) => style.height);
+    expect(heights).toEqual(['250px', '234px', '201px', '185px', '153px']);
+  });
+});

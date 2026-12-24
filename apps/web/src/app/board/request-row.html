@@ -1,0 +1,21 @@
+<app-vote [request]="request()" />
+<div>
+  <h3>
+    <a [routerLink]="['/requests', request().id]"
+      ><app-marked [text]="request().title" [search]="search()"
+    /></a>
+  </h3>
+  <p class="d"><app-marked [text]="request().description" [search]="search()" /></p>
+  <div class="meta">
+    @if (request().pinned) {
+      <span class="tag pinned"><app-icon name="pin" />{{ 'request.pinned' | transloco }}</span>
+    }
+    <app-status-name [status]="request().status" />
+    <span>{{ request().category.name }}</span>
+    <app-byline [author]="request().author" [date]="request().createdAt" />
+  </div>
+</div>
+<span class="cc"
+  ><app-icon name="chat" /><span aria-hidden="true">{{ request().commentCount }}</span
+  ><span class="sr">{{ 'request.comments' | plural: request().commentCount }}</span></span
+>

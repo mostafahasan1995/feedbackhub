@@ -29,4 +29,4 @@ svg{display:block;flex:none}
 /* The skip link moves the focus here. The ring would go around the whole page. */
 main:focus{outline:0}
 /* These components draw one element of the prototype. Their own tag must not change the layout. */
-app-icon,app-mark,app-header,app-state,app-toasts{display:contents}
+app-icon,app-mark,app-header,app-state,app-toasts,app-vote,app-filters,app-chart,app-pager{display:contents}

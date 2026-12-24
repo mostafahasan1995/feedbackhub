@@ -1,0 +1,67 @@
+<div role="group" aria-labelledby="filter-who">
+  <h2 id="filter-who">{{ 'board.show' | transloco }}</h2>
+  <div class="opts">
+    <button
+      type="button"
+      class="opt"
+      [attr.aria-pressed]="view().mine !== 'true'"
+      (click)="choose.emit({ mine: '' })"
+    >
+      {{ 'board.everyone' | transloco }}
+    </button>
+    <button
+      type="button"
+      class="opt"
+      [attr.aria-pressed]="view().mine === 'true'"
+      (click)="choose.emit({ mine: 'true' })"
+    >
+      {{ 'board.mine' | transloco }}
+    </button>
+  </div>
+</div>
+<div role="group" aria-labelledby="filter-status">
+  <h2 id="filter-status">{{ 'request.status' | transloco }}</h2>
+  <div class="opts">
+    <button
+      type="button"
+      class="opt"
+      [attr.aria-pressed]="view().status === ''"
+      (click)="choose.emit({ status: '' })"
+    >
+      {{ 'board.anyStatus' | transloco }}
+    </button>
+    @for (status of statuses(); track status.id) {
+      <button
+        type="button"
+        class="opt"
+        [attr.aria-pressed]="view().status === status.id"
+        (click)="choose.emit({ status: status.id })"
+      >
+        <app-status-name [status]="status" />
+      </button>
+    }
+  </div>
+</div>
+<div role="group" aria-labelledby="filter-category">
+  <h2 id="filter-category">{{ 'request.category' | transloco }}</h2>
+  <div class="opts">
+    <button
+      type="button"
+      class="opt"
+      [attr.aria-pressed]="view().category === ''"
+      (click)="choose.emit({ category: '' })"
+    >
+      {{ 'board.anyCategory' | transloco }}
+    </button>
+    @for (category of categories(); track category.id) {
+      <button
+        type="button"
+        class="opt"
+        [attr.aria-pressed]="view().category === category.id"
+        (click)="choose.emit({ category: category.id })"
+      >
+        {{ category.name }}
+      </button>
+    }
+  </div>
+</div>

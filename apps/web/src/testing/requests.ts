@@ -1,0 +1,33 @@
+import { FeedbackRequest, RequestPage } from '../app/requests/request';
+
+export const ALICE = { id: '00000000-0000-4000-8000-000000000002', displayName: 'Alice H.' };
+export const BOB = { id: '00000000-0000-4000-8000-000000000003', displayName: 'Bob Miller' };
+
+/** Bob's request, as the API sends it to alice. */
+export function feedbackRequest(own: Partial<FeedbackRequest> = {}): FeedbackRequest {
+  return {
+    id: 'r1',
+    title: 'Dark mode for the reports',
+    description: 'The reports are hard on the eyes in the evening.',
+    category: { id: 'c1', name: 'Bug' },
+    status: { id: 's1', name: 'New', color: 'blue', progress: 0 },
+    author: BOB,
+    pinned: false,
+    createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
+    updatedAt: new Date().toISOString(),
+    voteCount: 2,
+    hasVoted: false,
+    commentCount: 1,
+    ...own,
+  };
+}
+
+/** `count` requests r1, r2, … */
+export const manyRequests = (count: number, own: Partial<FeedbackRequest> = {}) =>
+  Array.from({ length: count }, (_, index) =>
+    feedbackRequest({ id: `r${index + 1}`, title: `Request number ${index + 1}`, ...own }),
+  );
+
+export function requestPage(items: FeedbackRequest[], own: Partial<RequestPage> = {}): RequestPage {
+  return { items, page: 1, pageSize: 10, total: items.length, ...own };
+}
