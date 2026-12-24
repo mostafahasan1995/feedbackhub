@@ -38,14 +38,14 @@ The first start takes some minutes: Docker builds both images, and Keycloak crea
 - Sign in as `admin@feedbackhub.test` (password `SEED_ADMIN_PASSWORD`), `alice@feedbackhub.test` or `bob@feedbackhub.test` (password `SEED_USER_PASSWORD`).
 - A new user first confirms the email from Mailpit, then chooses a password.
 - The values in `.env.example` are public. They are for a machine where only you can reach the ports.
-- Passwords, the list of databases, `PUBLIC_URL` and the realm file are read only when the database is empty. After changing them, or the GitHub keys: `docker compose down -v`, then start again. This deletes all local data.
+- Passwords, the list of databases, `PUBLIC_URL` and the realm file are read only when the database is empty. After changing them, or the GitHub keys: `docker compose --profile full down -v`, then start again. This deletes all local data.
 - A database volume from before 24 December 2026 has no `feedbackhub_shadow`, which `prisma migrate dev` needs. Add it without losing data:
 
 ```
 docker compose exec postgres psql -U postgres -c "CREATE DATABASE feedbackhub_shadow OWNER feedbackhub" -c "REVOKE CONNECT ON DATABASE feedbackhub_shadow FROM PUBLIC"
 ```
 
-  Or start again with `docker compose down -v`, which deletes all local data.
+  Or start again with `docker compose --profile full down -v`, which deletes all local data.
 
 ### A released version
 Each version tag has its images in GitHub's registry. To run them instead of building, check out that tag, set `VERSION` in `.env` to it, for example `VERSION=v0.1.0`, and add the release file:
@@ -54,12 +54,13 @@ Each version tag has its images in GitHub's registry. To run them instead of bui
 docker compose -f compose.yaml -f deploy/compose/compose.release.yaml --profile full up -d --wait
 ```
 
-Another version: change `VERSION`, check out its tag and run the same command. The database moves forward only: an older version runs on the newer tables.
+Another version: change `VERSION`, check out its tag and run the same command. The database moves forward only: an older version runs on the newer tables. The images are for amd64 processors only; on another one, for example an Apple M-series, build them as above.
 
 ### On Kubernetes
-Needs Docker, `kubectl` and k3d 5.9.0, and about 3 GB of free memory. Stop the Compose stack first (`docker compose --profile full down`). In the root of the repository:
+Needs Docker, `kubectl` and k3d 5.9.0, and about 3 GB of free memory. Stop the Compose stack first (`docker compose --profile full down`). In the root of the repository (skip the first line if you have a `.env`):
 
 ```
+cp .env.example .env
 docker compose --profile full build
 cp deploy/k8s/overlays/local/secrets.env.example deploy/k8s/overlays/local/secrets.env
 k3d cluster create fh --port "127.0.0.1:8091:80@loadbalancer"
@@ -68,7 +69,9 @@ kubectl apply -k deploy/k8s/overlays/local
 kubectl get pods --namespace feedbackhub --watch
 ```
 
-Open `http://localhost:8091` when all pods are ready, after a few minutes. The demo data is there. The pods `api` and `seed` may fail once or twice at first: they try again until the database is ready. `k3d cluster delete fh` removes everything.
+Open `http://localhost:8091` when all pods are ready, after a few minutes. The demo data is there. The pods `api` and `seed` fail a few times at first: they try again until the database is ready. `k3d cluster delete fh` removes everything.
+
+A new user confirms the email in Mailpit, which has no address of its own here. `kubectl port-forward --namespace feedbackhub service/mailpit 8026:8025` opens it on `http://localhost:8026`.
 
 ### A part of it on your own machine
 Without `--profile full`, only PostgreSQL, Keycloak, Mailpit and the gateway start, and `/` and `/api` answer 502. The gateway asks the addresses `WEB_UPSTREAM` and `API_UPSTREAM` in `.env`. To run the web app or the API yourself, set its line to `host.docker.internal:4200` or `host.docker.internal:3000`, then run `docker compose up -d --wait` again.
