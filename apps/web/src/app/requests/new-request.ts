@@ -35,7 +35,7 @@ export class NewRequest {
 @Component({
   selector: 'app-new-request',
   imports: [Hold, Icon, RequestForm, TranslocoPipe],
-  template: `<dialog aria-labelledby="new-request" [appHold]="busy()" (close)="clear()" #dialog>
+  template: `<dialog aria-labelledby="new-request" [appHold]="busy" (close)="clear()" #dialog>
     @if (start(); as start) {
       <app-request-form
         kind="new"

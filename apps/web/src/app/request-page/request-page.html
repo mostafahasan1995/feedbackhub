@@ -81,7 +81,7 @@
       heading="request.deleteTitle"
       text="request.deleteText"
       action="request.deleteAction"
-      [busy]="deleting()"
+      [busy]="deleting"
       (confirmed)="remove(request.id, confirmDelete)"
       #confirmDelete
     />

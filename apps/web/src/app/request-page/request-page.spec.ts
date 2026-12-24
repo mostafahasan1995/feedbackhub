@@ -225,6 +225,16 @@ describe('Request page', () => {
       await app.expectNoCall();
     });
 
+    it('cannot be hidden with Escape, from the moment of the click', async () => {
+      await openMine();
+      await app.press('Delete');
+      expect(app.escape()).toBe(false);
+      app.control('Delete request', '.page > app-confirm').click();
+      expect(app.escape()).toBe(true);
+      await app.fail(DELETE, 503);
+      expect(app.escape()).toBe(false);
+    });
+
     it('goes on when the user leaves with "back" meanwhile', async () => {
       await openMine();
       await app.press('Delete');
