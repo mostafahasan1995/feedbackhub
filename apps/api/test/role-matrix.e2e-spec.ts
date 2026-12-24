@@ -34,6 +34,8 @@ const matrix: Row[] = [
   ['DELETE /api/requests/:id', 401, 403, 204],
   ['PUT /api/requests/:id/vote', 401, 200, 200],
   ['DELETE /api/requests/:id/vote', 401, 200, 200],
+  ['GET /api/admin/comments', 401, 403, 200],
+  ['POST /api/admin/comments/:id/approve', 401, 403, 200],
   ['PATCH /api/admin/requests/:id', 401, 403, 200],
   ['GET /api/admin/settings', 401, 403, 200],
   ['PATCH /api/admin/settings', 401, 403, 200],

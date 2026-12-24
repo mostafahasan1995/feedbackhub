@@ -44,6 +44,7 @@ describe('comments', () => {
       id: expect.any(String),
       body: 'First',
       author: { id: alice.sub, displayName: alice.name },
+      status: 'visible',
       createdAt: expect.any(String),
       edited: false,
     });
@@ -73,7 +74,7 @@ describe('comments', () => {
     await prisma.comment.create({
       data: { requestId, body: 'Waits', status: 'pending', authorId: bob.sub },
     });
-    expect(await list(admin)).toEqual([]);
+    expect(await list(alice)).toEqual([]);
   });
 
   it.each([
