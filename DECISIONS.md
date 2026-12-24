@@ -43,6 +43,24 @@ An entry is added by the ticket that makes the decision real. The reasons are th
 
 ## Identity and access
 
+**Context.** The brief asks for an open-source identity provider with password and social sign-in. The whole app needs a signed-in user, and the API must be able to check who is calling.
+
+**Options considered.** Keycloak, Authentik, Zitadel, or login code of our own.
+
+**Choice.** Keycloak 26.8.4, on the same origin as the app under `/auth`. Its realm is one file, `deploy/keycloak/realm-feedbackhub.json`, imported at the first start.
+- `feedbackhub-web` is a public client: authorization code flow with PKCE (S256) only. The implicit and password grants are off.
+- `feedbackhub-api` is a confidential client with no user sign-in. Its service account has one role, `manage-users`, for account deletion.
+- An audience mapper puts `feedbackhub-api` in the access token, so the API can refuse tokens made for something else.
+- New users must confirm their email. This includes users who come from GitHub: "Trust email" is off.
+- Secrets are `${NAME}` placeholders in the realm file. Keycloak accepts a missing one without an error, so Compose refuses to start when one is empty.
+
+**Why, in the owner's words** (translated from Arabic):
+> Because it is more widely used, and all of its settings are kept in one file.
+
+**Cost.** Keycloak is the largest container of the stack: a memory limit of 1 GB and up to two minutes for the first start. The realm file is read only when the realm does not exist yet: a later change needs a new database or the same change by hand in the console.
+
+**When to revisit.** When the realm has to change on a server whose users must be kept.
+
 ## Configuration
 
 ## Deployment
