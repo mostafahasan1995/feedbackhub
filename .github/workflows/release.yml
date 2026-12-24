@@ -1,0 +1,67 @@
+name: Release
+
+# A version tag builds both images once. The journeys run on exactly these images, pulled from
+# the registry. Only then do they get the version as their tag, so a version in the registry has passed.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+env:
+  IMAGES: ghcr.io/${{ github.repository }}
+  CANDIDATE: sha-${{ github.sha }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Sign in to the registry
+        env:
+          TOKEN: ${{ github.token }}
+        run: echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+      - name: Build and push the candidates
+        run: |
+          for app in api web; do
+            docker build --tag "$IMAGES-$app:$CANDIDATE" \
+              --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+              --label "org.opencontainers.image.revision=$GITHUB_SHA" "apps/$app"
+            docker push --quiet "$IMAGES-$app:$CANDIDATE"
+          done
+
+  stack:
+    needs: build
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/stack.yml
+    with:
+      version: sha-${{ github.sha }}
+
+  publish:
+    needs: stack
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      packages: write
+    steps:
+      - name: Sign in to the registry
+        env:
+          TOKEN: ${{ github.token }}
+        run: echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+      # The same image under a second name: nothing is built or uploaded again.
+      - name: Tag the candidates with the version
+        run: |
+          for app in api web; do
+            image="$IMAGES-$app"
+            docker buildx imagetools create --prefer-index=false --tag "$image:$GITHUB_REF_NAME" "$image:$CANDIDATE"
+            digest() { docker buildx imagetools inspect --format '{{.Manifest.Digest}}' "$image:$1"; }
+            echo "$image:$GITHUB_REF_NAME $(digest "$GITHUB_REF_NAME")"
+            [ "$(digest "$GITHUB_REF_NAME")" = "$(digest "$CANDIDATE")" ]
+          done

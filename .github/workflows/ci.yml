@@ -1,7 +1,9 @@
 name: CI
 
-# One job per app, and the browser journeys on main and on version tags. A push covers a pull request too: GitHub shows the result of the last commit there.
-on: push
+# One job per app, and the browser journeys on main. Version tags: release.yml. A push covers a pull request too: GitHub shows the result of the last commit there.
+on:
+  push:
+    branches: ['**']
 
 permissions:
   contents: read
@@ -80,26 +82,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run check
 
-  # The README, step by step, on a machine that has never seen the project. Takes minutes, so not on every push.
-  e2e:
-    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/g3-run-deploy'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: cp .env.example .env
-      - run: docker compose --profile full up -d --build --wait
-      - run: docker compose exec -T api node dist/seed/main.js
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: e2e/package-lock.json
-      - run: npm ci --ignore-scripts
-        working-directory: e2e
-      - run: npx playwright install --with-deps --only-shell chromium
-        working-directory: e2e
-      - run: npm run e2e
-        working-directory: e2e
-      - if: failure()
-        run: docker compose --profile full ps --all; docker compose --profile full logs --tail 200
+  # The browser journeys on the full stack. Takes minutes, so not on every push.
+  stack:
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/g3-run-deploy'
+    uses: ./.github/workflows/stack.yml
