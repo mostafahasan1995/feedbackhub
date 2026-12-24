@@ -44,7 +44,7 @@ test('journey 2: submit, find it in "My requests", edit, delete', async ({ page 
   await page.getByLabel('Title').fill(`${title}, edited`);
   await page.keyboard.press('Enter');
   await expect(heading).toHaveText(`${title}, edited`);
-  await expect(page.getByRole('button', { name: 'Edit' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeFocused();
 
   await tabTo(page, 'Delete');
   await page.keyboard.press('Enter');
@@ -53,7 +53,7 @@ test('journey 2: submit, find it in "My requests", edit, delete', async ({ page 
   await expectAccessible(page);
   await page.keyboard.press('Escape');
   await expect(question).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Delete' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Delete', exact: true })).toBeFocused();
   await page.keyboard.press('Enter');
   await page.keyboard.press('Shift+Tab');
   await expectVisibleFocusRing(page);
