@@ -11,6 +11,7 @@
       [attr.aria-describedby]="id + '-title-error ' + id + '-title-count'"
       [placeholder]="'form.needExample' | transloco"
       [attr.aria-invalid]="messages().title ? true : null"
+      [readOnly]="busy()"
       [value]="title()"
       (input)="write('title', titleField.value)"
       #titleField
@@ -36,6 +37,7 @@
       [attr.aria-describedby]="id + '-description-error'"
       [placeholder]="'form.whyExample' | transloco"
       [attr.aria-invalid]="messages().description ? true : null"
+      [readOnly]="busy()"
       [value]="description()"
       (input)="write('description', descriptionField.value)"
       #descriptionField
