@@ -23,6 +23,8 @@ const matrix: Row[] = [
   ['PUT /api/requests/:id/vote', 401, 200, 200],
   ['DELETE /api/requests/:id/vote', 401, 200, 200],
   ['PATCH /api/admin/requests/:id', 401, 403, 200],
+  ['GET /api/admin/settings', 401, 403, 200],
+  ['PATCH /api/admin/settings', 401, 403, 200],
   ['GET /api/requests/:id/comments', 401, 200, 200],
   ['POST /api/requests/:id/comments', 401, 201, 201],
   ['PATCH /api/comments/:id', 401, 403, 403],
@@ -48,6 +50,7 @@ const bodies: Record<string, object> = {
   'POST /api/requests/:id/comments': { body: 'Hello' },
   'PATCH /api/comments/:id': { body: 'Changed' },
   'PATCH /api/admin/requests/:id': { pinned: true },
+  'PATCH /api/admin/settings': { 'ui.theme': 'dark' },
   'PATCH /api/requests/:id': { title: 'Changed by the matrix' },
 };
 
@@ -81,6 +84,7 @@ describe('role matrix', () => {
     prisma = app.get(PrismaService);
   });
   afterAll(async () => {
+    await prisma.appSetting.deleteMany();
     await prisma.request.deleteMany();
     await prisma.user.deleteMany();
     await app.close();

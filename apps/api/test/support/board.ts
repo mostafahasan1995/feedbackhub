@@ -19,8 +19,9 @@ interface Sample {
   comments?: ('visible' | 'pending')[];
 }
 
-/** Removes every request and user, and writes our three people. */
+/** Removes every request, user and setting, and writes our three people. */
 export async function emptyBoard(prisma: PrismaService) {
+  await prisma.appSetting.deleteMany();
   await prisma.request.deleteMany();
   await prisma.user.deleteMany();
   await prisma.user.createMany({

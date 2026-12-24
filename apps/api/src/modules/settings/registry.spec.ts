@@ -14,6 +14,7 @@ describe('settings registry', () => {
     ['registration.allowedDomains', ['@example.com']],
     ['comments.requireApproval', 'true'],
     ['submissions.maxPerDay', 0],
+    ['submissions.maxPerDay', 51],
     ['submissions.maxPerDay', 1.5],
     ['submissions.maxPerDay', '10'],
     ['features.similarRequests', null],
