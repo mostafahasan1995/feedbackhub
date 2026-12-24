@@ -37,7 +37,6 @@ interface Task {
   id?: string;
   change?: ItemChange;
   order?: string[];
-  removes?: boolean;
   then?: (error?: ApiError) => void;
 }
 
@@ -129,11 +128,9 @@ export class ListStore extends Loader<Kind, AdminItem[]> {
     });
   }
 
-  remove(id: string): void {
-    if (this.waiting().some((task) => task.removes && task.id === id)) return;
+  remove(id: string, then: () => void): void {
     this.run({
-      id,
-      removes: true,
+      then,
       saved: 'lists.deleted',
       send: () => this.http.delete(this.url(id), { context: showsItsOwnErrors() }),
     });

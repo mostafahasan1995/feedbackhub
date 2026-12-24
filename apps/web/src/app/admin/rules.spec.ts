@@ -208,6 +208,13 @@ describe('Rules and features', () => {
       expect(await saved({ 'submissions.maxPerDay': 7 })).toEqual({ 'submissions.maxPerDay': 7 });
     });
 
+    it('refuses text that is no number', async () => {
+      await open();
+      await app.fillWithNoNumber('#limit');
+      expect(errorOf('limit')).toBe('Use a whole number from 1 to 50.');
+      await app.expectNoCall();
+    });
+
     it('keeps what was written when the call fails, and Enter sends it again', async () => {
       await open();
       await app.fill('#limit', '7', 'change');

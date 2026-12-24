@@ -61,7 +61,7 @@ describe('Categories and statuses', () => {
     expect(app.control('Categories and statuses', '.tabs').getAttribute('aria-current')).toBe(
       'page',
     );
-    expect(app.texts('main h2')).toEqual(['Categories', 'Statuses']);
+    expect(app.texts('.set > div h2')).toEqual(['Categories', 'Statuses']);
     expect(names()).toEqual(['Bug', 'Idea', 'Old']);
     expect(app.texts(`${list} .n`)).toEqual(['2 requests', '0 requests', '1 request']);
   });
@@ -216,26 +216,74 @@ describe('Categories and statuses', () => {
     });
   });
 
-  it('offers "Delete" only for one that no request uses', async () => {
-    await open([bug, idea, old], [{ ...fresh, requestCount: 0 }]);
-    expect(app.texts('main .link.red')).toEqual(['Delete']);
-    await app.press('Delete Idea');
-    await app.press('Delete Idea');
-    await saved('DELETE /api/admin/categories/c2', [bug, old]);
-    // The second press did not wait in the queue.
-    await app.expectNoCall();
-    expect(names()).toEqual(['Bug', 'Old']);
-    // The row is gone with its button.
-    expect(app.focused).toBe('Categories');
-  });
+  describe('delete', () => {
+    const DELETE = 'DELETE /api/admin/categories/c2';
+    const question = () => app.find<HTMLDialogElement>(`${list} dialog`)!;
 
-  it('shows the new number when a request came in between', async () => {
-    await open();
-    await app.press('Delete Idea');
-    await app.fail('DELETE /api/admin/categories/c2', 409, 'in_use');
-    await app.answer(CATEGORIES, [bug, { ...idea, requestCount: 1 }, old]);
-    expect(app.texts(`${list} .n`)).toEqual(['2 requests', '1 request', '1 request']);
-    expect(app.toasts).toContain('Someone changed the list in the meantime. Here is the new one.');
+    it('is offered only for one that no request uses, and asks first', async () => {
+      await open([bug, idea, old], [{ ...fresh, requestCount: 0 }]);
+      expect(app.texts('main .link.red')).toEqual(['Delete']);
+      await app.press('Delete Idea');
+      expect(question().open).toBe(true);
+      expect(textOf(question().querySelector('h2'))).toBe('Delete this category?');
+      expect(app.focused).toBe('Cancel');
+      await app.press('Cancel', list);
+      expect(question().open).toBe(false);
+      expect(document.activeElement).toBe(app.control('Delete Idea'));
+      await app.expectNoCall();
+    });
+
+    it('is sent once, and the question stays until the answer', async () => {
+      await open();
+      await app.press('Delete Idea');
+      app.control('Delete category').click();
+      expect(app.escape()).toBe(true);
+      await app.press('Delete category');
+      await app.press('Cancel', list);
+      expect(question().open).toBe(true);
+      await saved(DELETE, [bug, old]);
+      expect(question().open).toBe(false);
+      expect(names()).toEqual(['Bug', 'Old']);
+      expect(app.toasts).toEqual(['Deleted']);
+      // The row is gone with its button.
+      expect(app.focused).toBe('Categories');
+      // The second press did not wait in the queue.
+      await app.expectNoCall();
+    });
+
+    it('closes the question when it fails, and can be tried again', async () => {
+      await open();
+      await app.press('Delete Idea');
+      await app.press('Delete category');
+      await app.fail(DELETE, 500);
+      expect(question().open).toBe(false);
+      expect(app.toasts).toEqual(['Something went wrong on our side. Try again in a moment.']);
+      expect(document.activeElement).toBe(app.control('Delete Idea'));
+      await app.press('Delete Idea');
+      await app.press('Delete category');
+      await saved(DELETE, [bug, old]);
+    });
+
+    it('shows the new number when a request came in between', async () => {
+      await open();
+      await app.press('Delete Idea');
+      await app.press('Delete category');
+      await app.fail(DELETE, 409, 'in_use');
+      await app.answer(CATEGORIES, [bug, { ...idea, requestCount: 1 }, old]);
+      expect(question().open).toBe(false);
+      expect(app.texts(`${list} .n`)).toEqual(['2 requests', '1 request', '1 request']);
+      expect(app.toasts).toContain(
+        'Someone changed the list in the meantime. Here is the new one.',
+      );
+    });
+
+    it('asks about a status in its own words', async () => {
+      await open([bug], [fresh, { ...planned, requestCount: 0 }]);
+      await app.press('Delete Planned');
+      await app.press('Delete status');
+      await saved('DELETE /api/admin/statuses/s2', [fresh], STATUSES);
+      expect(names('app-admin-list:last-child')).toEqual(['New']);
+    });
   });
 
   it('moves the default, which has no "Retire"', async () => {
@@ -277,6 +325,18 @@ describe('Categories and statuses', () => {
     await app.fill('#color-s2', 'teal', 'change');
     await app.fail(patch, 500);
     expect(input('color-s2').value).toBe('pink');
+  });
+
+  // An empty field means "closed without work", so this must not look like one.
+  it('refuses a progress that is no number, and says why', async () => {
+    await open();
+    await app.fillWithNoNumber('#progress-s2');
+    expect(errorOf('progress-s2')).toBe('Use 0 to 100, or nothing.');
+    await app.expectNoCall();
+    await app.fill('#progress-s2', '60', 'change');
+    expect(errorOf('progress-s2')).toBe('');
+    const now = { ...planned, progress: 60 };
+    expect(await saved('PATCH /api/admin/statuses/s2', [now], STATUSES)).toEqual({ progress: 60 });
   });
 
   it('says so when the new list does not arrive', async () => {
