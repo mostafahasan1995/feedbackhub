@@ -96,6 +96,25 @@ An entry is added by the ticket that makes the decision real. The reasons are di
 
 ## Configuration
 
+**Context.** Three kinds of values change at different times and by different people: addresses and secrets per machine, rules set by an admin, and preferences of one user.
+
+**Options considered.** Everything in environment variables, everything in the database, or each kind in its own place. For the web app: one request at the start, or one request per topic.
+
+**Choice.** Each kind in its own place.
+- Infrastructure is in environment variables. They are checked at the start: the API stops and names the wrong key.
+- App settings and user preferences are in one typed registry, `apps/api/src/modules/settings/registry.ts`: key, default, validator, who may override it, and whether the web app may see it.
+- The server resolves the values, and the web app gets the result from one `GET /api/bootstrap`, with the user, the feature flags and the lists. App-only keys, for example the registration policy, are never sent.
+- For now every setting has its default from the code. T-17 adds the values in the database.
+
+**Why.**
+- A wrong address or a missing secret is found at the start, not by the first user.
+- One registry means that a new setting is one line, and nobody has to search for its default or its rules.
+- Resolution in one place: the web app cannot disagree with the API about which value wins.
+
+**Cost.** The answer of `/api/bootstrap` grows with every client setting. A setting changed on another device is seen after a reload.
+
+**When to revisit.** When the start becomes slow because of it, or a setting must reach open pages at once.
+
 ## Deployment
 
 ## Testing
