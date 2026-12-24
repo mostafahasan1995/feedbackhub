@@ -37,9 +37,46 @@ An entry is added by the ticket that makes the decision real. The reasons are di
 
 ## Architecture
 
+**Context.** One developer, one week, one product. The features are closely linked: a vote belongs to a request, a comment to a request and a user, and a settings change affects all of them.
+
+**Options considered.** A modular monolith, microservices, or one application without inner borders.
+
+**Choice.** A modular monolith: one NestJS application and one database. It has six modules: identity, requests (with votes), comments, taxonomy, settings and notifications. A module uses another one only through what its `index.ts` exports. A lint rule refuses every other import, and a test checks the rule.
+
+**Why.**
+- The data is closely linked, and one database transaction keeps it consistent. With separate services, the same step needs messages and a way to undo half of the work.
+- One developer and one week: one thing to build, test, deploy and debug.
+- Nothing in the brief calls for separate scaling or for separate teams, the two usual reasons for microservices.
+- The borders keep a later split possible.
+
+**Cost.** One crash stops everything, and a busy module cannot be scaled alone, only the whole API. The lint rule guards the code, not the tables: a query can still join tables of two modules, and a split would have to undo that.
+
+**When to revisit.** When one part needs its own scaling or release rhythm, or a second team takes over a module.
+
 ## Frontend
 
 ## Database
+
+**Context.** The data is relational: users, requests, votes, comments, categories and statuses. The list needs filters, two sorts, search and counts.
+
+**Options considered.** PostgreSQL with Prisma, TypeORM or Drizzle as the way to reach it.
+
+**Choice.** PostgreSQL 17 with Prisma 7.10.1. The schema has one file per module in `apps/api/prisma`, and every change is a migration in Git. `prisma migrate deploy` runs them from the same image as the API.
+
+**Why.** The owner's point: the two are widely used together and integrate well. Further:
+- The database itself enforces the rules, for example one vote per user. A check in the code alone fails when two requests arrive at the same moment.
+- Trigram search is built into PostgreSQL (`pg_trgm`), so search needs no second system.
+- Prisma generates the TypeScript types from the schema: a renamed column is a compile error.
+- Prisma writes each change as an SQL file that can be read and reviewed.
+
+The rules in the database:
+- One vote per user is the primary key of `votes`. A partial unique index allows only one default status. Lengths and ranges are check constraints.
+- Deleting a user removes their votes and keeps their requests and comments without an author (`SET NULL`). Deleting a request removes its votes and comments (`CASCADE`). A category or status that is in use cannot be deleted (`RESTRICT`).
+- Counts are computed on read. A stored counter would be faster, and wrong after the first missed update.
+
+**Cost.** Some queries and constraints need hand-written SQL. `prisma migrate dev` needs an empty shadow database to compare with. We gave it its own, `feedbackhub_shadow`: the other way is the right to create databases, which the running app never needs. The Prisma CLI is in the API image, because the image runs the migrations: together with what it installs, it is the largest part of the image.
+
+**When to revisit.** When more queries are written by hand than through Prisma.
 
 ## Identity and access
 
@@ -63,6 +100,25 @@ An entry is added by the ticket that makes the decision real. The reasons are di
 **When to revisit.** When the realm has to change on a server whose users must be kept.
 
 ## Configuration
+
+**Context.** Three kinds of values change at different times and by different people: addresses and secrets per machine, rules set by an admin, and preferences of one user.
+
+**Options considered.** Everything in environment variables, everything in the database, or each kind in its own place. For the web app: one request at the start, or one request per topic.
+
+**Choice.** Each kind in its own place.
+- Infrastructure is in environment variables. They are checked at the start: the API stops and names the wrong key.
+- App settings and user preferences are in one typed registry, `apps/api/src/modules/settings/registry.ts`: key, default, validator, who may override it, and whether the web app may see it.
+- The server resolves the values, and the web app gets the result from one `GET /api/bootstrap`, with the user, the feature flags and the lists. App-only keys, for example the registration policy, are never sent.
+- For now every setting has its default from the code. T-17 adds the values in the database.
+
+**Why.**
+- A wrong address or a missing secret is found at the start, not by the first user.
+- One registry means that a new setting is one line, and nobody has to search for its default or its rules.
+- Resolution in one place: the web app cannot disagree with the API about which value wins.
+
+**Cost.** The answer of `/api/bootstrap` grows with every client setting. A setting changed on another device is seen after a reload.
+
+**When to revisit.** When the start becomes slow because of it, or a setting must reach open pages at once.
 
 ## Deployment
 

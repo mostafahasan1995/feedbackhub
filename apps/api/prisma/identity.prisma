@@ -1,0 +1,12 @@
+model User {
+  /// The Keycloak "sub".
+  id          String    @id @db.Uuid
+  email       String
+  displayName String    @map("display_name")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  requests    Request[]
+  votes       Vote[]
+  comments    Comment[]
+
+  @@map("users")
+}
