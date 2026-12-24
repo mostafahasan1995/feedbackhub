@@ -33,7 +33,14 @@ spec:
       containers:
         - name: keycloak
           image: quay.io/keycloak/keycloak:26.8.4
-          args: [start, --import-realm]
+          # Keycloak and the realm file accept an empty or blank value in silence. Everybody would then know that secret.
+          command: [bash, -c]
+          args:
+            - |
+              for key in KC_DB_PASSWORD KC_BOOTSTRAP_ADMIN_PASSWORD KEYCLOAK_ADMIN_CLIENT_SECRET SEED_ADMIN_PASSWORD SEED_USER_PASSWORD; do
+                [[ ${!key} =~ ^[A-Za-z0-9_-]+$ ]] || { echo "$key: needs letters, digits, - or _, and nothing else. See secrets.env."; exit 1; }
+              done
+              exec /opt/keycloak/bin/kc.sh start --import-realm
           env:
             - name: PUBLIC_URL
               valueFrom:
@@ -70,7 +77,7 @@ spec:
                 secretKeyRef:
                   name: app-secrets
                   key: KEYCLOAK_BOOTSTRAP_ADMIN_PASSWORD
-            # Read by the placeholders in the realm file. A missing key keeps the pod from starting.
+            # Read by the placeholders in the realm file.
             - name: KEYCLOAK_ADMIN_CLIENT_SECRET
               valueFrom:
                 secretKeyRef:
