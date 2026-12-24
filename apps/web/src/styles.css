@@ -1,1 +1,12 @@
-/* You can add global styles to this file, and also import other style files */
+/*
+ * Copied from docs/design/prototype.html, see docs/design/README.md.
+ * A ticket that builds a screen adds that screen's block as a file, above motion.css.
+ */
+@import './styles/fonts.css';
+@import './styles/tokens.css';
+@import './styles/base.css';
+@import './styles/buttons.css';
+@import './styles/fields.css';
+@import './styles/header.css';
+@import './styles/hero.css';
+@import './styles/motion.css';

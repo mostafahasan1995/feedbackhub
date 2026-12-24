@@ -1,0 +1,32 @@
+/* ---------- Tokens: copy this block into the Angular app ---------- */
+:root{
+  color-scheme:light dark;
+  --paper:light-dark(#ffffff,#0e1026);
+  --raised:light-dark(#ffffff,#1a1d3d);
+  --wash:light-dark(#f1f2ff,#191c3b);
+  --ink:light-dark(#12143a,#f2f3ff);
+  --soft:light-dark(#525780,#b0b5dc);
+  --line:light-dark(#dcdff6,#30355f);
+  --edge:light-dark(#8287b3,#6c72a6);
+  --band:light-dark(#2a3cff,#2432d4);
+  --blue:light-dark(#2a3cff,#93a0ff);
+  --blue-ink:light-dark(#ffffff,#0e1026);
+  --pink:#ffb3dc;
+  --pink-wash:light-dark(#ffeef8,#33203f);
+  --on-pink:#12143a;
+  --danger:light-dark(#c3122f,#ff8d98);
+  --st-blue:light-dark(#2a3cff,#93a0ff);
+  --st-amber:light-dark(#9a5b00,#ffc163);
+  --st-violet:light-dark(#7430cf,#c79bff);
+  --st-pink:light-dark(#c4146f,#ff8cc8);
+  --st-green:light-dark(#08754a,#5fdba4);
+  --st-teal:light-dark(#00717f,#5ad3e2);
+  --st-grey:light-dark(#5d6285,#a5aacd);
+  --display:Gabarito,"Trebuchet MS",system-ui,sans-serif;
+  --body:Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r-s:10px; --r-m:14px; --r-l:22px;
+  --spring:cubic-bezier(.34,1.56,.64,1);
+  --glide:cubic-bezier(.2,.8,.2,1);
+  --fast:160ms; --base:260ms; --slow:520ms;
+  --shadow:0 18px 50px light-dark(#12143a2e,#00000080);
+}
