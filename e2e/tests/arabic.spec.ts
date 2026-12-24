@@ -39,7 +39,8 @@ test('Arabic: the page is mirrored and usable, also after a reload', async ({ pa
     expect(await middle(page, '.rail')).toBeGreaterThan(await middle(page, '.item h3'));
     expect(await middle(page, '.item .vote')).toBeGreaterThan(await middle(page, '.item h3'));
     await expectAccessible(page);
-    await page.locator('.find input').fill('nothing has this text');
+    // The search goes into the form as its title. This one is too short for it.
+    await page.locator('.find input').fill('zzzz');
     await expect(page.getByText('لا توجد نتائج')).toBeVisible();
 
     // The form.
