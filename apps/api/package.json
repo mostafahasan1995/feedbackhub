@@ -10,14 +10,15 @@
   "scripts": {
     "generate": "prisma generate",
     "build": "prisma generate && nest build",
-    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
-    "start:dev": "prisma generate && nest start --watch",
+    "format": "prettier --write .",
+    "start:dev": "prisma generate && nest start --watch --env-file ../../.env",
     "start:prod": "node dist/main.js",
-    "lint": "oxlint --type-aware src/ test/",
+    "lint": "oxlint --type-aware --deny-warnings src/ test/",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
-    "check": "prisma generate && npm run lint && npm run typecheck && npm test && npm run test:e2e"
+    "check": "prisma generate && npm run lint && npm run typecheck && npm test && npm run test:e2e",
+    "openapi": "npm run build && node dist/openapi.js"
   },
   "dependencies": {
     "@nestjs/common": "12.7.6",
