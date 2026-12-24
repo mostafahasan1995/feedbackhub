@@ -91,8 +91,9 @@ Data model (ids are UUID, times are `timestamptz`):
 - `app_settings`: key, value (jsonb), updated_by, updated_at. `user_settings`: primary key (user_id, key), value (jsonb).
 - Added only by their tickets: `outbox` (T-23), `invitations` (T-25).
 
-API (all under `/api`; everything except health needs a valid token):
+API (all under `/api`; everything except health and the docs page needs a valid token):
 - `GET /health/live`, `GET /health/ready`: public.
+- `GET /docs` (the OpenAPI page, its files, `/docs-json` and `/docs-yaml`): public. It shows the shape of the API and no data. The owner approved this on 24 Dec 2026.
 - `GET /bootstrap` → `{ user, settings, features, categories, statuses }`.
 - `GET /requests?sort=new|top&status=&category=&q=&mine=&open=&page=&pageSize=` → `{ items, page, pageSize, total }`. Order: pinned, then the sort, then id. `open=true` keeps only open requests.
 - `POST /requests`; `GET /requests/:id`; `PATCH /requests/:id` (author); `DELETE /requests/:id` (author or admin).
@@ -111,7 +112,7 @@ Settings registry (one typed file: key, default, validator, `overridable`, `clie
 - List page state: URL query → user default → global default.
 
 Authorization:
-- Deny by default: a global guard needs a valid token on every route; `@Public()` is used for health only.
+- Deny by default: a global guard needs a valid token on every route; `@Public()` is used for health only. The docs page is not a route of ours, so the guard does not see it; the role matrix lists its paths.
 - Admin routes check the role. Ownership is checked in the service against the token's user.
 - The web hides what you may not do, but only the API decides.
 
