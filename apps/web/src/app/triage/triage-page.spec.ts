@@ -125,6 +125,17 @@ describe('Triage page', () => {
       expect(bodies()).toEqual(['A comment']);
     });
 
+    it('shows a comment again that was changed after its approval', async () => {
+      await open();
+      await app.press('Approve', row(1));
+      await app.answer(approval('k1'), comment());
+      await app.press('Approve', row(1));
+      await app.fail(approval('k2'), 409, 'comment_changed');
+      const again = queued({ body: 'Once more', updatedAt: '2026-12-24T11:00:00.000Z' });
+      await app.answer(QUEUE, [again, queued({ id: 'k2', author: ALICE, body: 'Another' })]);
+      expect(bodies()).toEqual(['Once more', 'Another']);
+    });
+
     it('takes the row away when the comment is gone', async () => {
       await open();
       await app.press('Approve', row(1));
