@@ -114,6 +114,8 @@ export class Comments {
   }
 
   protected edit(id: string): void {
+    // The answer of the running call closes the form, so it must still be the same one.
+    if (this.saving()) return;
     this.editError.set('');
     this.editing.set(id);
     this.focus('comment-edit');

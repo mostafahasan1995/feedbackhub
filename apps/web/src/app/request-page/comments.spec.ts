@@ -185,6 +185,21 @@ describe('Comments', () => {
     });
   });
 
+  it('does not close the form of a second comment when the first one is saved', async () => {
+    const mine = (id: string, body: string) => comment({ id, author: ALICE, body });
+    await open([mine('k2', 'First'), mine('k3', 'Second')]);
+    field('comment-edit-k2').click();
+    await app.settled();
+    await app.fill('#comment-edit', 'First, better');
+    await app.press('Save');
+    field('comment-edit-k3').click();
+    await app.settled();
+    expect(field('comment-edit').value).toBe('First, better');
+    await app.answer('PATCH /api/comments/k2', mine('k2', 'First, better'));
+    expect(bodies()).toEqual(['First, better', 'Second']);
+    expect(app.focused).toBe('Edit this comment');
+  });
+
   it('names the author of a comment for the user, whoever it is', async () => {
     await open([comment({ author: BOB })]);
     expect(app.texts('app-comments article .av')).toEqual(['BM']);
