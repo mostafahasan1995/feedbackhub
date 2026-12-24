@@ -96,15 +96,18 @@ jobs:
           apply() { # tree, sed on the secrets
             kubectl delete namespace feedbackhub --ignore-not-found --timeout 3m
             o=$1/deploy/k8s/overlays/local; sed -E "$2" $o/secrets.env.example > $o/secrets.env; kubectl apply -k $o; }
-          four='s/^(KEYCLOAK_BOOTSTRAP_ADMIN_PASSWORD|KEYCLOAK_ADMIN_CLIENT_SECRET|SEED_ADMIN_PASSWORD|SEED_USER_PASSWORD)=.*/\1='
+          realm='s/^(KEYCLOAK_ADMIN_CLIENT_SECRET|SEED_ADMIN_PASSWORD|SEED_USER_PASSWORD)=.*/\1='
+          console='s/^(KEYCLOAK_BOOTSTRAP_ADMIN_PASSWORD)=.*/\1='
+          look() { # title, wait
+            { kubectl -n feedbackhub rollout status --timeout "$2" deployment/keycloak 2>&1 | tail -1 || true
+              kubectl -n feedbackhub get pods -l app=keycloak; sleep 5
+              if kubectl -n feedbackhub get pods -l app=keycloak | grep -q 1/1; then node .github/tmp/probe.mjs || true
+              else (kubectl -n feedbackhub logs -l app=keycloak --tail 40; kubectl -n feedbackhub logs -l app=keycloak --previous --tail 40) 2>&1 | grep -iE 'needs|error|password' | cut -c1-250 | sort -u | tail -6; fi; } 2>&1 | note "$1"; }
           for v in '' '   '; do
-            apply old "$four$v/"
-            { kubectl -n feedbackhub rollout status --timeout 5m deployment/keycloak | tail -1; sleep 5; node .github/tmp/probe.mjs; } 2>&1 | note "before, four secrets are '$v'"
-          done
-          for v in '' '   '; do
-            apply . "$four$v/"
-            sleep 60
-            { kubectl -n feedbackhub get pods -l app=keycloak; kubectl -n feedbackhub logs -l app=keycloak --tail 3; curl -s -o /dev/null -w 'keycloak through the ingress: %{http_code}\n' http://localhost:8091/auth/realms/feedbackhub; } 2>&1 | note "after, four secrets are '$v'"
+            apply old "$realm$v/"; look "before, realm secrets '$v'" 3m
+            apply old "$console$v/"; look "before, console password '$v'" 3m
+            apply . "$realm$v/"; look "after, realm secrets '$v'" 40s
+            apply . "$console$v/"; look "after, console password '$v'" 40s
           done
           for key in POSTGRES_PASSWORD APP_DB_PASSWORD KEYCLOAK_DB_PASSWORD; do
             apply . "s/^$key=.*/$key=   /"; sleep 25; kubectl -n feedbackhub logs postgres-0 --tail 2
@@ -118,3 +121,25 @@ jobs:
           kubectl -n feedbackhub rollout status --timeout 5m statefulset/postgres deployment/keycloak deployment/mailpit
           kubectl port-forward --namespace feedbackhub service/mailpit 8026:8025 & sleep 3
           { kubectl -n feedbackhub get pods -l 'app in (postgres,keycloak,mailpit)'; curl -s -o /dev/null -w 'mailpit on 8026: %{http_code}\n' http://localhost:8026/; sleep 3; node .github/tmp/probe.mjs; } 2>&1 | note "after, good secrets"
+
+  race:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - run: |
+          note() { printf '::notice title=%s::%s\n' "$1" "$(sed -e 's/%/%25/g' | sed -z 's/\n/%0A/g')"; }
+          echo '{"features":{"containerd-snapshotter":true}}' | sudo tee /etc/docker/daemon.json; sudo systemctl restart docker
+          docker info --format 'engine {{.ServerVersion}}, {{.Driver}}, {{.DriverStatus}}' > race.txt; docker compose version >> race.txt
+          cp .env.example .env; cp compose.yaml new.yaml; git show $OLD:compose.yaml > old.yaml
+          for v in old new old new; do
+            ok=0; bad=0; cp $v.yaml compose.yaml
+            for i in 1 2 3 4 5 6; do
+              docker image ls --quiet 'feedbackhub-*' | sort -u | xargs -r docker image rm --force > /dev/null
+              if docker compose --profile full build > log.txt 2>&1; then ok=$((ok+1)); else bad=$((bad+1)); grep -h 'already exists' log.txt | tail -1 >> race.txt || tail -2 log.txt >> race.txt; fi
+            done
+            echo "$v compose.yaml: $ok good, $bad failed" >> race.txt
+          done
+          note race < race.txt
