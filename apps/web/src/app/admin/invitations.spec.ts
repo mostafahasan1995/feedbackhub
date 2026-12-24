@@ -51,6 +51,16 @@ describe('Invitations', () => {
     await app.expectNoCall();
   });
 
+  it('brings its tab into sight on a narrow screen', async () => {
+    const seen: string[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      seen.push(textOf(this as HTMLElement));
+    };
+    await open();
+    expect(seen).toEqual(['Invitations']);
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+  });
+
   describe('add', () => {
     it('sends one call for two presses, shows it first and empties the field', async () => {
       await open();

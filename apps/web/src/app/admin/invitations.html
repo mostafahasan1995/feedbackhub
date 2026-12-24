@@ -18,33 +18,35 @@
         (retry)="store.retry()"
       />
     } @else if (store.value(); as invitations) {
-      <form class="bar" novalidate (submit)="add($event, field)">
-        <div class="f">
-          <label for="invite-email">{{ 'invite.email' | transloco }}</label>
-          <!-- Not type="email": the browser would change some addresses before the page sees them. -->
-          <input
-            class="in"
-            id="invite-email"
-            type="text"
-            inputmode="email"
-            autocomplete="off"
-            autocapitalize="none"
-            spellcheck="false"
-            dir="ltr"
-            aria-describedby="invite-email-error"
-            [attr.aria-invalid]="problem() ? true : null"
-            (input)="problem.set('')"
-            #field
-          />
-          <span class="err" id="invite-email-error" role="alert">
-            @if (problem(); as message) {
-              <app-icon name="warn" />{{ message | transloco }}
-            }
-          </span>
+      <form class="f" novalidate (submit)="add($event, field)">
+        <label for="invite-email">{{ 'invite.email' | transloco }}</label>
+        <div class="bar">
+          <div class="f">
+            <!-- Not type="email": the browser would change some addresses before the page sees them. -->
+            <input
+              class="in"
+              id="invite-email"
+              type="text"
+              inputmode="email"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+              dir="ltr"
+              aria-describedby="invite-email-error"
+              [attr.aria-invalid]="problem() ? true : null"
+              (input)="problem.set('')"
+              #field
+            />
+            <span class="err" id="invite-email-error" role="alert">
+              @if (problem(); as message) {
+                <app-icon name="warn" />{{ message | transloco }}
+              }
+            </span>
+          </div>
+          <button class="btn" [class.busy]="adding()" [attr.aria-disabled]="adding() || null">
+            <app-icon [name]="adding() ? 'load' : 'plus'" />{{ 'invite.add' | transloco }}
+          </button>
         </div>
-        <button class="btn" [class.busy]="adding()" [attr.aria-disabled]="adding() || null">
-          <app-icon [name]="adding() ? 'load' : 'plus'" />{{ 'invite.add' | transloco }}
-        </button>
       </form>
       @if (invitations.length === 0) {
         <p class="soft">{{ 'invite.empty' | transloco }}</p>
