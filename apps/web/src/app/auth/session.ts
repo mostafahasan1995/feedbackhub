@@ -6,6 +6,11 @@ import Keycloak from 'keycloak-js';
 export class Session {
   private readonly keycloak = inject(Keycloak);
 
+  /** False when Keycloak could not be reached at the start. */
+  get signedIn(): boolean {
+    return this.keycloak.authenticated;
+  }
+
   get userId(): string {
     return this.keycloak.subject ?? '';
   }
@@ -17,6 +22,10 @@ export class Session {
   /** Decides only what the screen shows. The API checks the role again on every request. */
   get isAdmin(): boolean {
     return this.keycloak.hasRealmRole('admin');
+  }
+
+  signIn(): void {
+    void this.keycloak.login();
   }
 
   /** Ends the session in Keycloak. The app needs a sign-in, so `/` leads to the login page. */

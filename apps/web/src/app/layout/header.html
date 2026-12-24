@@ -1,28 +1,35 @@
 <header class="top">
   <div class="wrap">
     <a class="logo" routerLink="/"><app-mark />FeedbackHub</a>
-    <nav aria-label="Main">
+    <nav [attr.aria-label]="'shell.mainNav' | transloco">
       <a
         routerLink="/"
         routerLinkActive
         ariaCurrentWhenActive="page"
         [routerLinkActiveOptions]="samePath"
-        >Board</a
+        >{{ 'board.title' | transloco }}</a
       >
     </nav>
-    <button type="button" class="me push" popovertarget="menu" aria-label="Account menu">
-      <app-avatar [userId]="session.userId" [name]="session.name" />
+    <button
+      type="button"
+      class="me push"
+      popovertarget="menu"
+      [attr.aria-label]="'shell.accountMenu' | transloco"
+    >
+      <app-avatar [userId]="session.userId" [name]="name()" />
     </button>
     <div class="menu" id="menu" popover>
       <div class="who">
-        <app-avatar [userId]="session.userId" [name]="session.name" />
+        <app-avatar [userId]="session.userId" [name]="name()" />
         <div>
-          <b>{{ session.name }}</b>
-          <div class="small soft">{{ session.isAdmin ? 'Admin' : 'Employee' }}</div>
+          <b>{{ name() }}</b>
+          <div class="small soft">
+            {{ (session.isAdmin ? 'shell.admin' : 'shell.employee') | transloco }}
+          </div>
         </div>
       </div>
       <button type="button" class="mi" (click)="session.signOut()">
-        <app-icon name="out" />Sign out
+        <app-icon name="out" />{{ 'shell.signOut' | transloco }}
       </button>
     </div>
   </div>

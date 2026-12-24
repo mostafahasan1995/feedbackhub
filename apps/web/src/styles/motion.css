@@ -1,5 +1,6 @@
 /* Motion. Keep this file last: the last rule turns everything off. */
 @keyframes spin{to{rotate:360deg}}
+@keyframes shine{from{background-position:100% 0}to{background-position:-50% 0}}
 @keyframes drop{from{opacity:0;transform:translateY(-10px) scale(.97)}}
 @keyframes rise{from{opacity:0;transform:translateY(28px) scale(.96)}}
 @keyframes enter{from{transform:translateY(14px);opacity:.3}}

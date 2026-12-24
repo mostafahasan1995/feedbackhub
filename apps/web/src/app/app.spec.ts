@@ -1,11 +1,18 @@
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import Keycloak from 'keycloak-js';
+import { TranslocoService } from '@jsverse/transloco';
+import { bootstrapData } from '../testing/bootstrap-data';
 import { fakeKeycloak } from '../testing/fake-keycloak';
+import { provideTestTranslations } from '../testing/translations';
+import { errorInterceptor } from './api/error-interceptor';
 import { App } from './app';
 import { providePageTitles } from './layout/page-title';
+import { Refused } from './pages/refused';
 
 @Component({ selector: 'app-first', template: '<h1 tabindex="-1">First</h1>' })
 class First {}
@@ -23,10 +30,14 @@ describe('App', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
-          { path: '', component: First, title: 'First' },
-          { path: 'second', component: Second, title: 'Second' },
+          { path: '', component: First, title: 'board.title' },
+          { path: 'second', component: Second, title: 'admin.title' },
+          { path: 'refused', component: Refused, title: 'refused.title' },
         ]),
         providePageTitles(),
+        provideTestTranslations(),
+        provideHttpClient(withInterceptors([errorInterceptor])),
+        provideHttpClientTesting(),
         { provide: Keycloak, useValue: keycloak },
       ],
     });
@@ -63,14 +74,14 @@ describe('App', () => {
 
   it('leaves the focus alone on the first page', () => {
     expect(document.activeElement).toBe(document.body);
-    expect(TestBed.inject(Title).getTitle()).toBe('First · FeedbackHub');
+    expect(TestBed.inject(Title).getTitle()).toBe('Board · FeedbackHub');
   });
 
   it('moves the focus to the heading and sets the title after a navigation', async () => {
     await router.navigateByUrl('/second');
     await fixture.whenStable();
     expect(document.activeElement?.textContent).toBe('Second');
-    expect(TestBed.inject(Title).getTitle()).toBe('Second · FeedbackHub');
+    expect(TestBed.inject(Title).getTitle()).toBe('Admin · FeedbackHub');
   });
 
   it('keeps the focus when only the query changes', async () => {
@@ -79,5 +90,37 @@ describe('App', () => {
     await router.navigateByUrl('/?page=2');
     await fixture.whenStable();
     expect(document.activeElement).toBe(button);
+  });
+
+  it('asks for the bootstrap data once and takes the display name from it', async () => {
+    TestBed.inject(HttpTestingController).expectOne('/api/bootstrap').flush(bootstrapData());
+    await router.navigateByUrl('/second');
+    await fixture.whenStable();
+    TestBed.inject(HttpTestingController).verify();
+    expect(page.querySelector('.menu')?.textContent).toContain('Alice H.');
+  });
+
+  it('shows a refused user the reason and a way out, on the address they opened', async () => {
+    await router.navigateByUrl('/second');
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/bootstrap')
+      .flush(
+        { status: 403, code: 'registration_refused', detail: 'The domain is not allowed.' },
+        { status: 403, statusText: 'Forbidden' },
+      );
+    await vi.waitFor(() => expect(page.querySelector('app-refused')).not.toBeNull());
+    await fixture.whenStable();
+    expect(page.querySelector('main')?.textContent).toContain('The domain is not allowed.');
+    expect(page.querySelector('header')).toBeNull();
+    expect(document.activeElement?.localName).toBe('h1');
+    expect(location.pathname).not.toContain('refused');
+    keycloak.logout.mockClear();
+    page.querySelector<HTMLButtonElement>('main button')?.click();
+    expect(keycloak.logout).toHaveBeenCalled();
+  });
+
+  it('changes the title with the language', async () => {
+    TestBed.inject(TranslocoService).setActiveLang('ar');
+    await vi.waitFor(() => expect(TestBed.inject(Title).getTitle()).toBe('اللوحة · FeedbackHub'));
   });
 });

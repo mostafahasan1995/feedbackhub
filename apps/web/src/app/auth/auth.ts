@@ -7,6 +7,7 @@ import {
   includeBearerTokenInterceptor,
   provideKeycloak,
 } from 'keycloak-angular';
+import { errorInterceptor } from '../api/error-interceptor';
 
 /**
  * Signs the user in before the app starts. The tokens stay in memory, never in the browser's
@@ -25,7 +26,7 @@ export function provideSignIn(): EnvironmentProviders {
   });
 }
 
-/** The HTTP client. It adds the token to our own API only. */
+/** The HTTP client. It adds the token to our own API only, and turns failures into `ApiError`. */
 export function provideApiClient(): EnvironmentProviders {
   return makeEnvironmentProviders([
     {
@@ -35,6 +36,6 @@ export function provideApiClient(): EnvironmentProviders {
         createInterceptorCondition<IncludeBearerTokenCondition>({ urlPattern: /^\/api\// }),
       ],
     },
-    provideHttpClient(withInterceptors([includeBearerTokenInterceptor])),
+    provideHttpClient(withInterceptors([errorInterceptor, includeBearerTokenInterceptor])),
   ]);
 }

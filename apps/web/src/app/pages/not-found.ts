@@ -1,7 +1,15 @@
 import { Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { State } from '../layout/state';
 
 @Component({
   selector: 'app-not-found',
-  template: `<div class="wrap"><h1 tabindex="-1">Page not found</h1></div>`,
+  imports: [RouterLink, State, TranslocoPipe],
+  template: `<div class="wrap page">
+    <app-state kind="empty" heading="notFound.title" text="notFound.text" [wholePage]="true">
+      <a class="btn" routerLink="/">{{ 'notFound.back' | transloco }}</a>
+    </app-state>
+  </div>`,
 })
 export class NotFound {}
