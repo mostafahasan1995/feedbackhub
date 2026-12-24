@@ -54,6 +54,11 @@ describe('App', () => {
     expect(page.querySelector('.menu')?.textContent).toContain('Alice Haddad');
   });
 
+  it('names the account button with the initials that it shows', () => {
+    // Voice control: the user says what is on the button (WCAG 2.5.3).
+    expect(page.querySelector('.me')?.getAttribute('aria-label')).toBe('AH, account menu');
+  });
+
   it('signs out through Keycloak and comes back to our own address', () => {
     const button = [...page.querySelectorAll<HTMLButtonElement>('.menu button')].find((b) =>
       b.textContent.includes('Sign out'),

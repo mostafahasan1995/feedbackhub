@@ -1,0 +1,102 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+spec:
+  selector:
+    app: api
+  ports:
+    - port: 3000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # The new code never meets the old tables. While the database is not there yet, this fails and runs again.
+        - name: migrate
+          image: feedbackhub-api
+          command: [npx, prisma, migrate, deploy]
+          env:
+            - name: APP_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: app-secrets
+                  key: APP_DB_PASSWORD
+            - name: DATABASE_URL
+              value: postgresql://feedbackhub:$(APP_DB_PASSWORD)@postgres:5432/feedbackhub
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+      containers:
+        - name: api
+          image: feedbackhub-api
+          envFrom:
+            - configMapRef:
+                name: app-config
+          env:
+            - name: APP_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: app-secrets
+                  key: APP_DB_PASSWORD
+            - name: DATABASE_URL
+              value: postgresql://feedbackhub:$(APP_DB_PASSWORD)@postgres:5432/feedbackhub
+            - name: PUBLIC_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: app-config
+                  key: PUBLIC_URL
+            - name: OIDC_ISSUER
+              value: $(PUBLIC_URL)/auth/realms/feedbackhub
+          ports:
+            - containerPort: 3000
+          startupProbe:
+            httpGet: &live
+              path: /api/health/live
+              port: 3000
+            periodSeconds: 2
+            failureThreshold: 60
+          # Fails while the database does not answer: no traffic, but no restart either.
+          readinessProbe:
+            httpGet:
+              path: /api/health/ready
+              port: 3000
+            # The API gives up on the database after 2 s and then answers 503. The default here is 1 s.
+            timeoutSeconds: 4
+          livenessProbe:
+            httpGet: *live
+            timeoutSeconds: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 384Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]

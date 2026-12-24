@@ -2,7 +2,7 @@
 
 An internal product feedback board. People submit requests, vote and comment; admins set the status, pin and moderate.
 
-Status: project setup. The sign-in service, the database, the API skeleton and the web app's shell run. The first runnable version is v0.1.
+Status: the whole stack runs: sign-in, database, API and the web app's shell. The request board is being built.
 
 ## Documents
 - `DECISIONS.md`: what was chosen, the options, and why.
@@ -15,35 +15,79 @@ Status: project setup. The sign-in service, the database, the API skeleton and t
 - `docs/ai-log/`: one log per ticket: the prompt, what went wrong, what the owner changed.
 
 ## How to run
-Needs Docker with Compose. For now this starts PostgreSQL, Keycloak, a mail catcher and the gateway.
+Needs Docker with Compose, nothing else.
 
 ```
 cp .env.example .env
-docker compose up -d --wait
+docker compose --profile full up -d --build --wait
+docker compose exec api node dist/seed/main.js
 ```
 
-The first start takes about two minutes: Keycloak creates its tables and imports `deploy/keycloak/realm-feedbackhub.json`.
+Then open `http://localhost:8090` and sign in as `alice@feedbackhub.test`, password `local-only-user`. The third command adds demo data: 22 requests with votes and comments. It never changes a row that is there, so it can run again.
+
+The first start takes some minutes: Docker builds both images, and Keycloak creates its tables and imports `deploy/keycloak/realm-feedbackhub.json`.
 
 | Address | What |
 | --- | --- |
+| `http://localhost:8090` | the app; `/api/docs` shows the routes of the API |
 | `http://localhost:8090/auth/realms/feedbackhub/account/` | account page: sign in or register |
 | `http://localhost:8090/auth/admin/` | Keycloak console, user `admin`, password `KEYCLOAK_BOOTSTRAP_ADMIN_PASSWORD` |
 | `http://localhost:8025` | Mailpit: every email the stack sends |
 | `localhost:5432` | PostgreSQL: databases `feedbackhub`, `feedbackhub_test` (tests) and `feedbackhub_shadow` (`prisma migrate dev`), user `feedbackhub`, password `APP_DB_PASSWORD` |
 
-`http://localhost:8090/` and `/api` answer 502 until the web app and the API run.
-
 - Sign in as `admin@feedbackhub.test` (password `SEED_ADMIN_PASSWORD`), `alice@feedbackhub.test` or `bob@feedbackhub.test` (password `SEED_USER_PASSWORD`).
 - A new user first confirms the email from Mailpit, then chooses a password.
 - The values in `.env.example` are public. They are for a machine where only you can reach the ports.
-- Passwords, the list of databases, `PUBLIC_URL` and the realm file are read only when the database is empty. After changing them, or the GitHub keys: `docker compose down -v`, then start again. This deletes all local data.
+- Passwords, the list of databases, `PUBLIC_URL` and the realm file are read only when the database is empty. After changing them, or the GitHub keys: `docker compose --profile full down -v`, then start again. This deletes all local data.
 - A database volume from before 24 December 2026 has no `feedbackhub_shadow`, which `prisma migrate dev` needs. Add it without losing data:
 
 ```
 docker compose exec postgres psql -U postgres -c "CREATE DATABASE feedbackhub_shadow OWNER feedbackhub" -c "REVOKE CONNECT ON DATABASE feedbackhub_shadow FROM PUBLIC"
 ```
 
-  Or start again with `docker compose down -v`, which deletes all local data.
+  Or start again with `docker compose --profile full down -v`, which deletes all local data.
+
+### A released version
+Each version tag has its images in GitHub's registry. To run them instead of building, check out that tag, set `VERSION` in `.env` to it, for example `VERSION=v0.1.0`, and add the release file:
+
+```
+docker compose -f compose.yaml -f deploy/compose/compose.release.yaml --profile full up -d --wait
+```
+
+Another version: change `VERSION`, check out its tag and run the same command. The database moves forward only: an older version runs on the newer tables. The images are for amd64 processors only; on another one, for example an Apple M-series, build them as above.
+
+### On Kubernetes
+Needs Docker, `kubectl` and k3d 5.9.0, and about 3 GB of free memory. Stop the Compose stack first (`docker compose --profile full down`). In the root of the repository (skip the first line if you have a `.env`):
+
+```
+cp .env.example .env
+docker compose --profile full build
+cp deploy/k8s/overlays/local/secrets.env.example deploy/k8s/overlays/local/secrets.env
+k3d cluster create fh --port "127.0.0.1:8091:80@loadbalancer"
+k3d image import --cluster fh feedbackhub-api:local feedbackhub-web:local
+kubectl apply -k deploy/k8s/overlays/local
+kubectl get pods --namespace feedbackhub --watch
+```
+
+Open `http://localhost:8091` when all pods are ready, after a few minutes. The demo data is there. The pods `api` and `seed` fail a few times at first: they try again until the database is ready. `k3d cluster delete fh` removes everything. After a change in `secrets.env`, run `kubectl delete namespace feedbackhub` (it deletes the data), then apply again: Kubernetes does not replace a database pod that never became ready.
+
+A new user confirms the email in Mailpit, which has no address of its own here. `kubectl port-forward --namespace feedbackhub service/mailpit 8026:8025` opens it on `http://localhost:8026`.
+
+### A part of it on your own machine
+Without `--profile full`, only PostgreSQL, Keycloak, Mailpit and the gateway start, and `/` and `/api` answer 502. The gateway asks the addresses `WEB_UPSTREAM` and `API_UPSTREAM` in `.env`. To run the web app or the API yourself, set its line to `host.docker.internal:4200` or `host.docker.internal:3000`, then run `docker compose up -d --wait` again.
+
+### The browser tests
+Needs Node 24.22.2 (`.nvmrc`) and the full stack with the demo data. In `e2e`:
+
+```
+npm ci --ignore-scripts
+npx playwright install chromium
+npm run e2e
+```
+
+- On Windows leave out the second line: the tests use Edge.
+- On Linux the browser may need system packages: `npx playwright install --with-deps chromium`.
+- One journey only: `npm run e2e -- journey-0`. The address of the stack is `PUBLIC_URL` in `.env`.
 
 ### The API
 Needs Node 24.22.2 (`.nvmrc`) and the stack above. In `apps/api`:

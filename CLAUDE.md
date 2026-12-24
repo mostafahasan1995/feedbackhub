@@ -86,8 +86,8 @@ When there is nothing, say "no findings".
 
 ## Deployment
 - A ticket is done when its group is merged. Deployment happens per version, not per ticket.
-- The owner tags `vX.Y.Z` when a stage is merged and `main` is green. CI then builds both images once, runs the browser journeys and the Kubernetes proof, and pushes the images.
-- VPS demo: pull that tag, `docker compose up -d`, wait for health, then check `/`, `/api/health/ready` and one sign-in.
+- The owner tags `vX.Y.Z` when a stage is merged and `main` is green. CI then builds both images once and pushes them as `sha-<commit>`, runs the browser journeys and the Kubernetes proof on them, and only then gives them the tag `vX.Y.Z`.
+- VPS demo: check out that tag, set `VERSION` in `.env`, `docker compose -f compose.yaml -f deploy/compose/compose.release.yaml --profile full up -d`, wait for health, then check `/`, `/api/health/ready` and one sign-in.
 - The check fails: put the previous tag back first, look for the cause second.
 - Migrations only go forward. To undo one, write a new migration.
 
@@ -101,8 +101,9 @@ Facts only. Never invent an entry.
 - `npm run check` in `apps/api` and in `apps/web`: lint, type check and tests. Added by T-03 and T-05.
 - In `apps/api`: `npm run openapi` after a route changed (writes `docs/openapi.json`); `npx prisma migrate dev --name <what>` after the schema changed; `sh test/image.sh <image> <network> <DATABASE_URL>` checks a built image. Added by T-03. `npm run seed` adds the demo data, in the image `node dist/seed/main.js`. Added by T-10.
 - In `apps/web`: `npm start` serves the app for the gateway; `sh test/image.sh <image>` checks a built image. Added by T-05.
-- `npm run e2e` in `e2e`: the browser journeys against the running stack. Added by T-07.
-- `docker compose --profile full up -d --build`: the whole stack on port 8090. Added by T-07.
+- `docker compose --profile full up -d --build --wait`: the whole stack on port 8090; then `docker compose exec api node dist/seed/main.js` for the demo data. Added by T-07.
+- `kubectl apply -k deploy/k8s/overlays/local`: the stack on a k3d cluster, port 8091. Needs `secrets.env` there and the imported images (README, "On Kubernetes"). Added by T-16.
+- `npm run e2e` in `e2e`: the browser journeys against the running stack; `npm run check` there: type check. A new journey is one file `e2e/tests/journey-N-<name>.spec.ts`; the sign-in and the axe check are in `e2e/support`. Added by T-07.
 
 A ticket that adds or changes a command updates this list in the same PR.
 

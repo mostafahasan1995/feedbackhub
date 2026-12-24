@@ -1,0 +1,4 @@
+# Kustomize reads no file outside a kustomization's own folder. So the realm file, which Compose mounts, gets its own.
+configMapGenerator:
+  - name: keycloak-realm
+    files: [realm-feedbackhub.json]
