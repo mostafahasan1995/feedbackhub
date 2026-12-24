@@ -36,6 +36,9 @@ const matrix: Row[] = [
   ['DELETE /api/requests/:id/vote', 401, 200, 200],
   ['GET /api/admin/comments', 401, 403, 200],
   ['POST /api/admin/comments/:id/approve', 401, 403, 200],
+  ['GET /api/admin/invitations', 401, 403, 200],
+  ['POST /api/admin/invitations', 401, 403, 201],
+  ['DELETE /api/admin/invitations/:id', 401, 403, 204],
   ['PATCH /api/admin/requests/:id', 401, 403, 200],
   ['GET /api/admin/settings', 401, 403, 200],
   ['PATCH /api/admin/settings', 401, 403, 200],
@@ -74,6 +77,7 @@ const bodies: Record<string, object> = {
   'POST /api/requests/:id/comments': { body: 'Hello' },
   'PATCH /api/comments/:id': { body: 'Changed' },
   'PATCH /api/admin/requests/:id': { pinned: true },
+  'POST /api/admin/invitations': { email: 'dave@example.com' },
   'PATCH /api/admin/settings': { 'ui.theme': 'dark' },
   'POST /api/admin/categories': { name: 'From the matrix' },
   'PUT /api/admin/categories/order': { ids: Object.values(categories) },
@@ -154,10 +158,14 @@ describe('role matrix', () => {
         comments: ['visible'],
       });
       const comment = await prisma.comment.findFirstOrThrow();
+      const invitation = await prisma.invitation.create({
+        data: { email: 'carol@example.com' },
+      });
       // Not used by bob's request, so that it can be deleted.
       const idOf: Record<string, string> = {
         requests: id,
         comments: comment.id,
+        invitations: invitation.id,
         categories: categories.question,
         statuses: statuses.planned,
       };
