@@ -189,6 +189,15 @@ await admin.context.close();
 
 // Refused.
 alice.bootstrap = (route) => problem(route, 403, 'registration_refused', 'Only some email domains may register.');
+const refused = alice.bootstrap;
+alice.bootstrap = (route) => problem(route, 500, 'internal_server_error');
+await page.goto(`${BASE}/`);
+await page.getByRole('button', { name: 'Try again' }).waitFor();
+alice.bootstrap = refused;
+await page.getByRole('button', { name: 'Try again' }).press('Enter');
+await page.locator('app-refused').waitFor();
+await page.waitForTimeout(500);
+check('"Try again" ends in a refusal: no message on top of the page', (await page.locator('.toast').count()) === 0);
 await page.goto(`${BASE}/refused`);
 await page.locator('app-refused').waitFor();
 check('also on the address /refused', page.url() === `${BASE}/refused`);

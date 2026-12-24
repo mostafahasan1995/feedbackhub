@@ -13,6 +13,10 @@ const TEXTS: Record<number, string> = {
   429: 'errors.tooMany',
 };
 
+/** The translation key of the message for a failed call. */
+export const messageFor = ({ status }: ApiError): string =>
+  TEXTS[status] ?? (status >= 500 ? 'errors.server' : 'errors.unknown');
+
 /**
  * Turns a failed call into an `ApiError` and tells the user, once. Two kinds stay silent:
  * field errors, which the form shows, and requests marked with `showsItsOwnErrors()`.
@@ -24,10 +28,7 @@ export const errorInterceptor: HttpInterceptorFn = (request, next) => {
       if (!(response instanceof HttpErrorResponse)) return throwError(() => response);
       const error = ApiError.from(response);
       const hasFields = Object.keys(error.fields).length > 0;
-      if (!hasFields && !request.context.get(OWN_ERRORS))
-        messages.show(
-          TEXTS[error.status] ?? (error.status >= 500 ? 'errors.server' : 'errors.unknown'),
-        );
+      if (!hasFields && !request.context.get(OWN_ERRORS)) messages.show(messageFor(error));
       return throwError(() => error);
     }),
   );

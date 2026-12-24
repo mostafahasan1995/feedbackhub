@@ -134,6 +134,15 @@ describe('the app with its real configuration', () => {
     expect(toasts()).toBe(0);
   });
 
+  it('shows only the refusal page when "Try again" ends in a refusal', async () => {
+    await open();
+    await answer(500);
+    retryButton()?.click();
+    await refuse();
+    expect(heading()).toBe('You cannot use this board');
+    expect(toasts()).toBe(0);
+  });
+
   it('leaves the focus alone when the user has moved on before "Try again" works', async () => {
     await open();
     await answer(500);

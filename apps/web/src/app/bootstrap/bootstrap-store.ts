@@ -1,8 +1,10 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, inject, Service, signal } from '@angular/core';
 import { ApiError, showsItsOwnErrors } from '../api/api-error';
+import { messageFor } from '../api/error-interceptor';
 import { Appearance } from '../appearance/appearance';
 import { Session } from '../auth/session';
+import { Messages } from '../messages/messages';
 import { BootstrapData } from './bootstrap-data';
 
 type State =
@@ -16,6 +18,7 @@ export class BootstrapStore {
   private readonly http = inject(HttpClient);
   private readonly session = inject(Session);
   private readonly appearance = inject(Appearance);
+  private readonly messages = inject(Messages);
   private readonly state = signal<State>({ status: 'loading' });
   private running = false;
   private readonly again = signal(false);
@@ -41,22 +44,22 @@ export class BootstrapStore {
       return;
     }
     this.running = true;
-    // At the start the page itself shows a failure. After "Try again" it already does, so a
-    // message says that it failed once more.
-    const context = this.again() ? undefined : showsItsOwnErrors();
-    this.http.get<BootstrapData>('/api/bootstrap', { context }).subscribe({
+    this.http.get<BootstrapData>('/api/bootstrap', { context: showsItsOwnErrors() }).subscribe({
       next: (data) => {
         this.finish();
         this.appearance.apply(data.settings['ui.theme'], data.settings['ui.language']);
         this.state.set({ status: 'ready', data });
       },
       error: (error: unknown) => {
+        const again = this.again();
         this.finish();
-        this.state.set(
-          error instanceof ApiError && error.code === 'registration_refused'
-            ? { status: 'refused', reason: error.detail }
-            : { status: 'error' },
-        );
+        if (error instanceof ApiError && error.code === 'registration_refused') {
+          this.state.set({ status: 'refused', reason: error.detail });
+          return;
+        }
+        this.state.set({ status: 'error' });
+        // After "Try again" the page looks the same as before, so a message says that it failed.
+        if (again && error instanceof ApiError) this.messages.show(messageFor(error));
       },
     });
   }
