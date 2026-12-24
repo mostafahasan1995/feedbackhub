@@ -74,9 +74,15 @@ export class RealApp {
   /** Waits for exactly one such call. The chart's call is not one of them. */
   async call(call: string, matches = (r: HttpRequest<unknown>) => !isChart(r)) {
     // The token arrives asynchronously, so the call leaves a moment later.
-    return vi.waitFor(() =>
-      this.backend.expectOne((r) => `${r.method} ${r.url}` === call && matches(r), call),
-    );
+    const found = await vi.waitFor(() => {
+      const calls = this.backend.match((r) => `${r.method} ${r.url}` === call && matches(r));
+      if (calls.length === 0) throw new Error(`No call "${call}".`);
+      return calls;
+    });
+    // Outside of the waiting: `match` forgets what it has found, so a second look would find
+    // one call less, and a call that was sent twice would look right.
+    expect(found, `calls "${call}"`).toHaveLength(1);
+    return found[0];
   }
 
   async answer(
