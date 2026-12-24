@@ -15,6 +15,9 @@ const matrix: Row[] = [
   ['GET /api/health/live', 200, 200, 200],
   ['GET /api/health/ready', 200, 200, 200],
   ['GET /api/bootstrap', 401, 200, 200],
+  ['GET /api/me', 401, 200, 200],
+  ['PATCH /api/me', 401, 200, 200],
+  ['PATCH /api/me/settings', 401, 200, 200],
   ['GET /api/requests', 401, 200, 200],
   ['POST /api/requests', 401, 201, 201],
   ['GET /api/requests/:id', 401, 200, 200],
@@ -51,6 +54,8 @@ const bodies: Record<string, object> = {
   'PATCH /api/comments/:id': { body: 'Changed' },
   'PATCH /api/admin/requests/:id': { pinned: true },
   'PATCH /api/admin/settings': { 'ui.theme': 'dark' },
+  'PATCH /api/me': { displayName: 'Changed' },
+  'PATCH /api/me/settings': { 'ui.theme': 'dark' },
   'PATCH /api/requests/:id': { title: 'Changed by the matrix' },
 };
 
