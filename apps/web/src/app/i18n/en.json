@@ -91,6 +91,7 @@
     "edit": "Edit",
     "delete": "Delete",
     "saved": "Changes saved",
+    "notSaved": "Your changes to the request were not saved.",
     "deleted": "Request deleted",
     "deleteTitle": "Delete this request?",
     "deleteText": "Its votes and comments go with it. This cannot be undone.",

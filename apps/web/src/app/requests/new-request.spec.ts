@@ -186,6 +186,32 @@ describe('New request', () => {
     expect(document.activeElement).toBe(field('categoryId'));
   });
 
+  // A browser asks the page only once whether Escape may close a dialog. The key itself must stop.
+  it('does not let Escape close it while the call runs, wherever the focus is', async () => {
+    await open();
+    const escape = () => {
+      const event = new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      });
+      document.body.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(escape()).toBe(false);
+    expect(dialog()?.getAttribute('closedby')).toBeNull();
+    await fillIn();
+    await submit();
+    expect([escape(), escape()]).toEqual([true, true]);
+    // For ways to close that are not a key, for example "back" on Android.
+    expect(dialog()?.getAttribute('closedby')).toBe('none');
+    expect(field('title')?.readOnly).toBe(true);
+    await app.fail(CREATE, 500);
+    expect(escape()).toBe(false);
+    expect(dialog()?.getAttribute('closedby')).toBeNull();
+    expect(field('title')?.readOnly).toBe(false);
+  });
+
   it('stays open while the call runs, and starts empty the next time', async () => {
     await open();
     await fillIn();

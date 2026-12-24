@@ -1,22 +1,23 @@
 import { Component, ElementRef, input, output, viewChild } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { Hold } from './hold';
 import { Icon } from './icon';
 
 let dialogs = 0;
 
 /**
  * Asks before something is deleted. All texts are translation keys. The parent opens it, makes the
- * call after `confirmed`, which can come twice, and closes it when the call has ended, also after an error: the message
- * at the edge of the screen is behind the dialog.
+ * call after `confirmed`, which can come twice, and closes it when the call has ended, also after
+ * an error: the message at the edge of the screen is behind the dialog.
  */
 @Component({
   selector: 'app-confirm',
-  imports: [Icon, TranslocoPipe],
+  imports: [Hold, Icon, TranslocoPipe],
   template: `<dialog
     class="ask"
     [attr.aria-labelledby]="id"
     [attr.aria-describedby]="id + '-text'"
-    (cancel)="hold($event)"
+    [appHold]="busy()"
     #dialog
   >
     <h2 [id]="id">{{ heading() | transloco }}</h2>
@@ -60,10 +61,6 @@ export class Confirm {
 
   protected cancel(): void {
     if (!this.busy()) this.close();
-  }
-
-  protected hold(event: Event): void {
-    if (this.busy()) event.preventDefault();
   }
 
   protected confirm(): void {

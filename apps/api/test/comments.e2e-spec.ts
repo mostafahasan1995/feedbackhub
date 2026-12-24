@@ -2,7 +2,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { JWTPayload } from 'jose';
 import { PrismaService } from '../src/database/prisma.service.js';
 import { createTestApp } from './support/app.js';
-import { addRequest, emptyBoard } from './support/board.js';
+import { addRequest, emptyBoard, waitForBlocked } from './support/board.js';
 import { clientOf } from './support/client.js';
 import { admin, alice, bob } from './support/issuer.js';
 
@@ -161,6 +161,21 @@ describe('comments', () => {
     expect(await counts()).toEqual([2, 2]);
     await send('delete', `/api/comments/${id}`, alice);
     expect(await counts()).toEqual([1, 1]);
+  });
+
+  it('answers 404 when the request is deleted at the same moment', async () => {
+    const id = await addRequest(prisma, { title: 'Soon it is gone' });
+    let answer: ReturnType<typeof send> | undefined;
+    // The delete is done, but not yet visible for others: they still see the request.
+    await prisma.$transaction(async (transaction) => {
+      await transaction.request.delete({ where: { id } });
+      answer = send('post', `/api/requests/${id}/comments`, bob, {
+        body: 'Too late',
+      });
+      await waitForBlocked(transaction, 1);
+    });
+    const { status, body } = await answer!;
+    expect([status, body.code]).toEqual([404, 'not_found']);
   });
 
   it('answers 404 for a request or a comment that does not exist', async () => {

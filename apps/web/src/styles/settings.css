@@ -47,8 +47,7 @@ app-admin-list+app-admin-list .set{border-top:1px solid var(--line);padding-top:
 
 /* Not in the prototype: a name can be 24 or 40 letters without a space. */
 .stat,.opt{white-space:normal;overflow-wrap:anywhere;min-width:0}
-.meta>*,.by b,.track li,.dl dd,.chips label,.menu .who>div{min-width:0;overflow-wrap:anywhere}
-.dl dt{flex:none}.chips label{padding-block:8px}
+.track li,.chips label{overflow-wrap:anywhere}.chips label{padding-block:8px}
 
 @media(max-width:960px){
   .opt,.opt .stat{white-space:nowrap}

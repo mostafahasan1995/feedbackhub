@@ -23,6 +23,7 @@
                 maxlength="600"
                 aria-describedby="comment-edit-error"
                 [attr.aria-invalid]="editError() ? true : null"
+                [readOnly]="saving()"
                 [value]="comment.body"
                 #field
               ></textarea>

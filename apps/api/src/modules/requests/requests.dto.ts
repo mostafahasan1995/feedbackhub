@@ -179,7 +179,7 @@ export class RequestDto {
 }
 
 export class VoteDto {
-  @ApiProperty()
+  @ApiProperty({ type: 'integer' })
   voteCount: number;
 
   @ApiProperty()

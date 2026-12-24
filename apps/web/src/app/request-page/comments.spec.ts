@@ -72,6 +72,18 @@ describe('Comments', () => {
       await app.expectNoCall();
     });
 
+    it.each([
+      ['Me too, and more', 'and more'],
+      ['Not me', 'Not me'],
+    ])('keeps what the user types meanwhile: %s', async (typed, left) => {
+      await open();
+      await app.fill('#comment-new', 'Me too,');
+      await app.press('Post comment');
+      await app.fill('#comment-new', typed);
+      await app.answer(POST, comment({ id: 'k3', author: ALICE, body: 'Me too,' }), 201);
+      expect(field('comment-new').value).toBe(left);
+    });
+
     it('asks for a text, and keeps it when the call fails', async () => {
       await open();
       await app.fill('#comment-new', '   ');
@@ -113,6 +125,16 @@ describe('Comments', () => {
       expect(app.focused).toBe('Edit this comment');
       expect(app.toasts).toEqual(['Changes saved']);
       await app.expectNoCall();
+    });
+
+    it('holds the text while it is being saved, also when the user leaves', async () => {
+      await app.fill('#comment-edit', 'Better');
+      await app.press('Save');
+      expect(field('comment-edit').readOnly).toBe(true);
+      await app.press('Board');
+      await app.answerBoard();
+      await app.answer(PATCH, comment({ id: 'k2', author: ALICE, body: 'Better', edited: true }));
+      expect(app.toasts).toEqual(['Changes saved']);
     });
 
     it('can be left without a change', async () => {

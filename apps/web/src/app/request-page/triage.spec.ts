@@ -113,6 +113,17 @@ describe('Triage', () => {
     expect(textOf(app.find('.track [aria-current="step"]'))).toBe('Planned');
   });
 
+  it('does not take over a vote that is newer than the change', async () => {
+    await open();
+    await togglePin();
+    app.find('.vote')!.click();
+    await app.answer('PUT /api/requests/r1/vote', { voteCount: 3, hasVoted: true });
+    await app.answer(PATCH, feedbackRequest({ pinned: true }));
+    expect(app.find('.lead .pinned')).not.toBeNull();
+    expect(app.find('.vote')?.getAttribute('aria-pressed')).toBe('true');
+    expect(app.texts('.dl dd')[2]).toBe('3');
+  });
+
   it('offers a retired status only while the request has it', async () => {
     const retired = { id: 's9', name: 'Old one', color: 'grey', progress: 10 } as const;
     await open(feedbackRequest({ status: retired }));

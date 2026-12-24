@@ -9,10 +9,12 @@ export class VotesService {
   constructor(private readonly prisma: PrismaService) {}
 
   async add(requestId: string, userId: string): Promise<VoteDto> {
-    // One statement. The primary key (request, user) lets one vote through.
+    // One statement. The primary key (request, user) lets one vote through, and the lock waits
+    // for somebody who deletes the request at this moment. Then there is nothing to vote for.
     await this.prisma.$executeRaw`
       INSERT INTO votes (request_id, user_id)
       SELECT id, ${userId}::uuid FROM requests WHERE id = ${requestId}::uuid
+      FOR KEY SHARE
       ON CONFLICT DO NOTHING`;
     return this.count(requestId, userId);
   }

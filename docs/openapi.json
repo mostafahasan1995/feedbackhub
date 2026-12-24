@@ -2040,7 +2040,7 @@
         "type": "object",
         "properties": {
           "status": {
-            "type": "number",
+            "type": "integer",
             "example": 400
           },
           "title": {
@@ -2691,7 +2691,7 @@
             ]
           },
           "progress": {
-            "type": "number",
+            "type": "integer",
             "nullable": true,
             "minimum": 0,
             "maximum": 100,
@@ -2766,7 +2766,7 @@
             ]
           },
           "progress": {
-            "type": "number",
+            "type": "integer",
             "nullable": true,
             "minimum": 0,
             "maximum": 100,
@@ -2961,7 +2961,7 @@
         "type": "object",
         "properties": {
           "voteCount": {
-            "type": "number"
+            "type": "integer"
           },
           "hasVoted": {
             "type": "boolean"

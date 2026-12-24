@@ -93,8 +93,46 @@ describe('Votes', () => {
     expect(shown()).toEqual(['3', 'true']);
     expect(app.texts('.dl dd')[2]).toBe('3');
     await app.press('Board');
-    const call = await app.call(PUT);
-    expect(call.cancelled).toBe(false);
+    // Both answers left the server before the vote was there.
+    const old = requestPage([feedbackRequest()]);
+    await app.answerBoard(old, old);
+    expect([shown(), app.texts('.col b')]).toEqual([['3', 'true'], ['3']]);
+    await app.answer(PUT, { voteCount: 5, hasVoted: true });
+    expect([shown(), app.texts('.col b')]).toEqual([['5', 'true'], ['5']]);
+  });
+
+  it.each(['before', 'after'])(
+    'stays when an older list arrives %s the vote is saved',
+    async (moment) => {
+      await openBoard();
+      const old = requestPage([feedbackRequest()]);
+      await app.press('Bug', '.rail');
+      await press();
+      if (moment === 'before') {
+        await app.answer('GET /api/requests', old);
+        expect(shown()).toEqual(['3', 'true']);
+      }
+      await app.answer(PUT, { voteCount: 3, hasVoted: true });
+      if (moment === 'after') await app.answer('GET /api/requests', old);
+      expect(shown()).toEqual(['3', 'true']);
+
+      // A list that was asked for later knows better.
+      await app.press('Any category', '.rail');
+      const now = feedbackRequest({ voteCount: 7, hasVoted: false });
+      await app.answer('GET /api/requests', requestPage([now]));
+      expect(shown()).toEqual(['7', 'false']);
+    },
+  );
+
+  it('is on the page that the user opens meanwhile, and goes back there when it fails', async () => {
+    await openBoard();
+    await press();
+    await app.press('Dark mode for the reports', '.item');
+    await app.answer('GET /api/requests/r1', feedbackRequest());
+    await app.answer('GET /api/requests/r1/comments', []);
+    expect(shown()).toEqual(['3', 'true']);
+    await app.fail(PUT, 503);
+    expect(shown()).toEqual(['2', 'false']);
   });
 
   it('hops and rolls the number, but not when the device asks for less motion', async () => {

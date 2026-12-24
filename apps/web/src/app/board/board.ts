@@ -118,10 +118,7 @@ export class Board {
 
   /** The rows keep their order, also in "Most voted": the user's place must not jump away. */
   protected toggleVote(request: FeedbackRequest): void {
-    this.votes.toggle(request, (id, votes) => {
-      this.list.change(id, votes);
-      this.open.change(id, votes);
-    });
+    this.votes.toggle(request);
   }
 
   protected type(text: string): void {
@@ -134,7 +131,6 @@ export class Board {
   protected change(change: Partial<View>, replace = false): void {
     const q = this.search();
     if (replace && q === this.searchInAddress) return;
-    this.searchInAddress = q;
     this.go({ q, page: '1', ...change }, replace);
   }
 
@@ -163,6 +159,12 @@ export class Board {
     const settings = this.settings();
     const view = this.view();
     if (!settings || !view) return;
+    // The user has just typed and something else was quicker. A page number was for the old list.
+    if (this.search() !== this.searchInAddress) change = { q: this.search(), ...change, page: '1' };
+    if (change.q !== undefined) {
+      this.searchInAddress = change.q;
+      this.search.set(change.q);
+    }
     const queryParams = toAddress({ ...view, ...change }, settings);
     void this.router.navigate([], { relativeTo: this.route, queryParams, replaceUrl });
   }

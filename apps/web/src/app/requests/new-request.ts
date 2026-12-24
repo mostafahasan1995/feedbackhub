@@ -14,6 +14,7 @@ import { Subject } from 'rxjs';
 import { ApiError } from '../api/api-error';
 import { NEWEST_FIRST, toAddress } from '../board/view';
 import { BootstrapStore } from '../bootstrap/bootstrap-store';
+import { Hold } from '../layout/hold';
 import { Icon } from '../layout/icon';
 import { Messages } from '../messages/messages';
 import { RequestForm } from './request-form';
@@ -33,13 +34,8 @@ export class NewRequest {
 /** The dialog for a new request. The app holds one, next to the page. */
 @Component({
   selector: 'app-new-request',
-  imports: [Icon, RequestForm, TranslocoPipe],
-  template: `<dialog
-    aria-labelledby="new-request"
-    (cancel)="hold($event)"
-    (close)="clear()"
-    #dialog
-  >
+  imports: [Hold, Icon, RequestForm, TranslocoPipe],
+  template: `<dialog aria-labelledby="new-request" [appHold]="busy()" (close)="clear()" #dialog>
     @if (start(); as start) {
       <app-request-form
         kind="new"
@@ -99,11 +95,6 @@ export class NewRequestDialog {
   /** The browser tells this a moment later, and the dialog can be open again by then. */
   protected clear(): void {
     if (!this.dialog().nativeElement.open) this.start.set(undefined);
-  }
-
-  /** Escape. While the call runs, the dialog stays: the user must see how it ends. */
-  protected hold(event: Event): void {
-    if (this.busy()) event.preventDefault();
   }
 
   protected submit(draft: RequestDraft): void {

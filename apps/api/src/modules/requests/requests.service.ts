@@ -100,6 +100,13 @@ export class RequestsService {
     await this.owned(id);
   }
 
+  /** The same, and nobody can delete the request until the transaction ends. */
+  async hold(transaction: Prisma.TransactionClient, id: string): Promise<void> {
+    const found = await transaction.$queryRaw<unknown[]>`
+      SELECT 1 FROM requests WHERE id = ${id}::uuid FOR KEY SHARE`;
+    if (found.length === 0) throw requestNotFound();
+  }
+
   async create(
     { title, description, categoryId }: CreateRequestDto,
     userId: string,

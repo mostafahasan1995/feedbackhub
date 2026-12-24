@@ -2,6 +2,7 @@ import {
   afterNextRender,
   Component,
   computed,
+  DestroyRef,
   effect,
   ElementRef,
   inject,
@@ -51,6 +52,7 @@ export class Comments {
   protected readonly session = inject(Session);
   protected readonly store = inject(CommentStore);
   private readonly bootstrap = inject(BootstrapStore);
+  private readonly destroyed = inject(DestroyRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
   private readonly messages = inject(Messages);
@@ -94,7 +96,8 @@ export class Comments {
   protected post(event: Event, field: HTMLElement): void {
     event.preventDefault();
     if (this.posting()) return;
-    const body = this.text().trim();
+    const written = this.text();
+    const body = written.trim();
     if (!body) {
       this.textError.set('comment.empty');
       field.focus();
@@ -106,7 +109,10 @@ export class Comments {
       .pipe(finalize(() => this.posting.set(false)))
       .subscribe({
         next: () => {
-          this.text.set('');
+          // What the user has typed meanwhile stays.
+          this.text.update((text) =>
+            text.startsWith(written) ? text.slice(written.length).trimStart() : text,
+          );
           this.messages.show('comment.posted');
         },
         error: (error: ApiError) => this.textError.set(refusal(error)),
@@ -185,6 +191,8 @@ export class Comments {
   }
 
   private focus(id: string): void {
+    // The user has left while the call was running.
+    if (this.destroyed.destroyed) return;
     afterNextRender(() => this.host.querySelector<HTMLElement>(`#${id}`)?.focus(), {
       injector: this.injector,
     });

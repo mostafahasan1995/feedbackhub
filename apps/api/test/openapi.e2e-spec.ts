@@ -31,6 +31,24 @@ describe('OpenAPI', () => {
     expect(file).toEqual(response.body);
   });
 
+  // No field has a fraction, and a generated client should know that.
+  it('has no plain "number"', async () => {
+    const { body } = await request(app.getHttpServer()).get('/api/docs-json');
+    const fields = Object.entries(
+      body.components.schemas as Record<
+        string,
+        { properties?: Record<string, { type?: string }> }
+      >,
+    ).flatMap(([schema, { properties = {} }]) =>
+      Object.entries(properties).map(([name, { type }]) => ({
+        field: `${schema}.${name}`,
+        type,
+      })),
+    );
+    expect(fields.length).toBeGreaterThan(10);
+    expect(fields.filter(({ type }) => type === 'number')).toEqual([]);
+  });
+
   it('documents every error as application/problem+json', async () => {
     const { body } = await request(app.getHttpServer()).get('/api/docs-json');
     const operations = Object.entries(
