@@ -2,9 +2,34 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "rules": {
     "typescript/no-explicit-any": "off",
-    "typescript/no-floating-promises": "error"
+    "typescript/no-floating-promises": "error",
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "group": [
+              "**/identity/**",
+              "!**/identity/index.js",
+              "**/requests/**",
+              "!**/requests/index.js",
+              "**/comments/**",
+              "!**/comments/index.js",
+              "**/taxonomy/**",
+              "!**/taxonomy/index.js",
+              "**/settings/**",
+              "!**/settings/index.js",
+              "**/notifications/**",
+              "!**/notifications/index.js"
+            ],
+            "message": "Another module's inside is private. Import from its index.js."
+          }
+        ]
+      }
+    ]
   },
   "env": {
     "node": true
-  }
+  },
+  "ignorePatterns": ["src/generated"]
 }

@@ -7,7 +7,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 const modules = [
   'identity',
@@ -18,42 +18,61 @@ const modules = [
   'notifications',
 ];
 
-/** Lints one line of code as if it were a file of the module "sample". */
-function lint(code: string) {
+/** One file per case, each written as if it belonged to the module "sample". */
+function lint(cases: Record<string, string>): string[] {
   const root = mkdtempSync(join('test', 'borders-'));
   try {
     const folder = join(root, 'modules', 'sample');
     mkdirSync(folder, { recursive: true });
-    writeFileSync(join(folder, 'sample.service.ts'), code);
-    const result = spawnSync(
-      'npx',
-      ['oxlint', '--config', '.oxlintrc.json', root],
+    for (const [name, code] of Object.entries(cases)) {
+      writeFileSync(join(folder, `${name}.ts`), code);
+    }
+    const { stdout } = spawnSync(
+      'node_modules/.bin/oxlint',
+      ['--config', '.oxlintrc.json', '--format', 'json', root],
       { encoding: 'utf8' },
     );
-    return { failed: result.status !== 0, output: result.stdout };
+    const { diagnostics } = JSON.parse(stdout) as {
+      diagnostics: { code: string; severity: string; filename: string }[];
+    };
+    return diagnostics
+      .filter(({ code, severity }) =>
+        `${severity} ${code}`.includes('error eslint(no-restricted-imports)'),
+      )
+      .map(({ filename }) => basename(filename, '.ts'))
+      .toSorted();
   } finally {
     rmSync(root, { recursive: true });
   }
 }
 
 describe('module borders', () => {
-  it.each(modules)('keeps the inside of %s private', (name) => {
-    const path = `../${name}/${name}.repository.js`;
-    for (const code of [
-      `import { x } from '${path}';\nexport const y = x;\n`,
-      `import type { X } from '${path}';\nexport type Y = X;\n`,
-      `export { x } from '${path}';\n`,
-      `export const load = () => import('${path}');\n`,
-    ]) {
-      const { failed, output } = lint(code);
-      expect(output).toContain('no-restricted-imports');
-      expect(failed).toBe(true);
-    }
+  it('keeps the inside of every module private', () => {
+    const cases = Object.fromEntries(
+      modules.flatMap((name) => {
+        const path = `../${name}/${name}.repository.js`;
+        return [
+          [`${name}-import`, `import { x } from '${path}'; void x;`],
+          [
+            `${name}-type`,
+            `import type { X } from '${path}'; export type Y = X;`,
+          ],
+          [`${name}-reexport`, `export { x } from '${path}';`],
+          [`${name}-dynamic`, `export const y = () => import('${path}');`],
+        ];
+      }),
+    );
+    expect(lint(cases)).toEqual(Object.keys(cases).toSorted());
   });
 
-  it.each(modules)('allows the index of %s', (name) => {
-    const code = `import { x } from '../${name}/index.js';\nexport const y = x;\n`;
-    expect(lint(code)).toMatchObject({ failed: false });
+  it('allows the index of every module', () => {
+    const cases = Object.fromEntries(
+      modules.map((name) => [
+        name,
+        `import { x } from '../${name}/index.js'; void x;`,
+      ]),
+    );
+    expect(lint(cases)).toEqual([]);
   });
 
   it('knows every module', () => {
