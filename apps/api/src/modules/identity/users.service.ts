@@ -9,8 +9,9 @@ import {
 import type { AuthenticatedUser } from '../../common/auth/index.js';
 import { PrismaService } from '../../database/prisma.service.js';
 import type { Prisma } from '../../generated/prisma/client.js';
-import { SettingsService } from '../settings/index.js';
+import { SettingsService, type SettingValue } from '../settings/index.js';
 import { IdentityAdmin } from './identity-admin.js';
+import { InvitationsService } from './invitations.service.js';
 import { InvalidTokenException, type TokenClaims } from './token.service.js';
 
 class RegistrationRefusedException extends ForbiddenException {
@@ -26,6 +27,7 @@ export class UsersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly identity: IdentityAdmin,
+    private readonly invitations: InvitationsService,
     private readonly settings: SettingsService,
   ) {}
 
@@ -97,9 +99,10 @@ export class UsersService {
   }
 
   private async register(claims: TokenClaims) {
-    const { sub: id } = claims;
+    const { sub: id, email } = claims;
     // Before the transaction: the settings would need a second connection inside of it.
-    const refusal = await this.refusal(claims);
+    const policy = await this.settings.get('registration.policy');
+    const refusal = await this.refusal(claims, policy);
     return this.alone(id, async (transaction) => {
       const existing = await transaction.user.findUnique({ where: { id } });
       if (existing) return existing;
@@ -107,13 +110,24 @@ export class UsersService {
         throw new InvalidTokenException();
       }
       if (refusal) throw refusal;
-      return transaction.user.create({
+      const user = await transaction.user.create({
         data: {
           id,
-          email: claims.email,
-          displayName: claims.name ?? claims.email.split('@')[0],
+          email,
+          displayName: claims.name ?? email.split('@')[0],
         },
       });
+      // Also when anyone may register: the admin's list says who has come.
+      const invited =
+        claims.emailVerified &&
+        (await this.invitations.accept(transaction, email, id));
+      if (policy === 'invite_only' && !invited && !isAdmin(claims)) {
+        // The user that was just written goes with the transaction.
+        throw new RegistrationRefusedException(
+          'Registration is by invitation only, and there is no open invitation for your email address.',
+        );
+      }
+      return user;
     });
   }
 
@@ -129,16 +143,20 @@ export class UsersService {
     }, options);
   }
 
-  /** Why the policy keeps this new person out, or nothing. */
-  private async refusal({ roles, email, emailVerified }: TokenClaims) {
-    if (roles.includes('admin')) return;
-    if ((await this.settings.get('registration.policy')) === 'open') return;
+  /** Why the policy keeps this new person out, or nothing. The invitation comes later. */
+  private async refusal(
+    claims: TokenClaims,
+    policy: SettingValue<'registration.policy'>,
+  ) {
+    if (policy === 'open' || isAdmin(claims)) return;
+    const { email, emailVerified } = claims;
 
     if (!emailVerified) {
       return new RegistrationRefusedException(
         'Your email address is not verified.',
       );
     }
+    if (policy === 'invite_only') return;
     const allowed = await this.settings.get('registration.allowedDomains');
     const domain = email.slice(email.lastIndexOf('@') + 1).toLowerCase();
     if (allowed.some((item) => item.toLowerCase() === domain)) return;
@@ -147,3 +165,6 @@ export class UsersService {
     );
   }
 }
+
+const isAdmin = ({ roles }: Pick<TokenClaims, 'roles'>) =>
+  roles.includes('admin');

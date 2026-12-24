@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { CanMatchFn, Routes } from '@angular/router';
 import { Admin } from './admin/admin';
+import { Invitations } from './admin/invitations';
 import { Lists } from './admin/lists';
 import { Rules } from './admin/rules';
 import { Session } from './auth/session';
@@ -27,6 +28,7 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'lists' },
       { path: 'lists', component: Lists, title: 'admin.lists' },
       { path: 'settings', component: Rules, title: 'admin.rules' },
+      { path: 'invitations', component: Invitations, title: 'invite.title' },
     ],
   },
   // Without this route, the router would drop an unknown address and show the board's.

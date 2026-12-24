@@ -63,7 +63,7 @@ const perUser = <T>(defaultValue: T, rule: Rule<T>): Setting<T> => ({
   clientVisible: true,
 });
 
-export const policies = ['open', 'domain_restricted'] as const;
+export const policies = ['open', 'domain_restricted', 'invite_only'] as const;
 export const themes = ['system', 'light', 'dark'] as const;
 export const languages = ['en', 'ar'] as const;
 export const sorts = ['new', 'top'] as const;

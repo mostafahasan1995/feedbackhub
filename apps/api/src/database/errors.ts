@@ -15,3 +15,8 @@ export const isStillReferenced = (error: unknown): boolean =>
 export const isWithoutUser = (error: unknown): boolean =>
   error instanceof Prisma.PrismaClientKnownRequestError &&
   /_(author_id|user_id|updated_by)_fkey"/.test(JSON.stringify(error.meta));
+
+/** A unique index refused the write: there is such a row already. */
+export const isTaken = (error: unknown): boolean =>
+  error instanceof Prisma.PrismaClientKnownRequestError &&
+  error.code === 'P2002';

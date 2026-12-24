@@ -98,9 +98,9 @@ describe('invitations', () => {
       const answers = await Promise.all(
         [1, 2, 3, 4].map((last) => comeIn(person(last))),
       );
-      expect(answers.map(({ status }) => status).toSorted()).toEqual([
-        200, 403, 403, 403,
-      ]);
+      expect(
+        answers.map(({ status }) => status).toSorted((a, b) => a - b),
+      ).toEqual([200, 403, 403, 403]);
     });
 
     it('answers every one of the parallel first requests of one account', async () => {
@@ -180,9 +180,9 @@ describe('invitations', () => {
         invite,
       ),
     );
-    expect(answers.map(({ status }) => status).toSorted()).toEqual([
-      201, 409, 409,
-    ]);
+    expect(
+      answers.map(({ status }) => status).toSorted((a, b) => a - b),
+    ).toEqual([201, 409, 409]);
     const refused = answers.find(({ status }) => status === 409)!;
     expect(refused.body.code).toBe('already_invited');
     expect(await list()).toHaveLength(1);

@@ -17,6 +17,9 @@ import { TranslocoPipe } from '@jsverse/transloco';
       <a routerLink="settings" routerLinkActive ariaCurrentWhenActive="page">{{
         'admin.rules' | transloco
       }}</a>
+      <a routerLink="invitations" routerLinkActive ariaCurrentWhenActive="page">{{
+        'invite.title' | transloco
+      }}</a>
     </nav>
     <router-outlet />
   </div>`,

@@ -15,31 +15,20 @@
     </div>
     <div class="fields">
       <div class="rad" role="radiogroup" [attr.aria-label]="'rules.policy' | transloco">
-        <label>
-          <input
-            type="radio"
-            name="policy"
-            id="policy-open"
-            [checked]="!wantsDomains()"
-            (change)="choosePolicy('open')"
-          />
-          <div>
-            {{ 'rules.open' | transloco }}<span>{{ 'rules.openText' | transloco }}</span>
-          </div>
-        </label>
-        <label>
-          <input
-            type="radio"
-            name="policy"
-            id="policy-domain_restricted"
-            [checked]="wantsDomains()"
-            (change)="choosePolicy('domain_restricted')"
-          />
-          <div>
-            {{ 'rules.domainsOnly' | transloco
-            }}<span>{{ 'rules.domainsOnlyText' | transloco }}</span>
-          </div>
-        </label>
+        @for (choice of policies; track choice.value) {
+          <label>
+            <input
+              type="radio"
+              name="policy"
+              [id]="'policy-' + choice.value"
+              [checked]="policy() === choice.value"
+              (change)="choosePolicy(choice.value)"
+            />
+            <div>
+              {{ choice.label | transloco }}<span>{{ choice.text | transloco }}</span>
+            </div>
+          </label>
+        }
       </div>
       <!-- Always there: a screen reader reads only what changes in it. -->
       <p role="status">

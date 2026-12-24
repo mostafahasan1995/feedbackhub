@@ -8,6 +8,13 @@ import { Switch } from '../settings/switch';
 import { Refusal, TextSetting } from '../settings/text-setting';
 import { AppSettings, AppSettingsStore } from './app-settings-store';
 
+/** Each with its translation keys. */
+const POLICIES = [
+  { value: 'open', label: 'rules.open', text: 'rules.openText' },
+  { value: 'domain_restricted', label: 'rules.domainsOnly', text: 'rules.domainsOnlyText' },
+  { value: 'invite_only', label: 'rules.invited', text: 'rules.invitedText' },
+] as const;
+
 /** The same rule as in the API. */
 const DOMAIN = /^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/;
 
@@ -22,6 +29,7 @@ export class Rules {
   protected readonly store = inject(AppSettingsStore);
   protected readonly bootstrap = inject(BootstrapStore);
 
+  protected readonly policies = POLICIES;
   protected readonly sorts = SORTS;
   protected readonly themes = THEMES;
   protected readonly languages = languageOptions(
@@ -40,6 +48,10 @@ export class Rules {
     () => this.store.shown()?.['registration.policy'] === 'domain_restricted',
   );
   protected readonly wantsDomains = computed(() => this.restricted() || this.waitsForDomain());
+  /** The one that is marked. */
+  protected readonly policy = computed(() =>
+    this.waitsForDomain() ? 'domain_restricted' : this.store.shown()?.['registration.policy'],
+  );
   protected readonly failed = computed(
     () => !!this.store.error() || this.bootstrap.status() === 'error',
   );
@@ -59,9 +71,10 @@ export class Rules {
 
   /** Without a domain, "domains only" would keep every new person out. */
   protected choosePolicy(policy: AppSettings['registration.policy']): void {
-    const { 'registration.allowedDomains': domains = [] } = this.store.shown() ?? {};
+    const { 'registration.allowedDomains': domains = [], 'registration.policy': now } =
+      this.store.shown() ?? {};
     this.waitsForDomain.set(policy === 'domain_restricted' && domains.length === 0);
-    if (this.waitsForDomain() || this.restricted() === (policy === 'domain_restricted')) return;
+    if (this.waitsForDomain() || now === policy) return;
     this.save('registration.policy', policy);
   }
 

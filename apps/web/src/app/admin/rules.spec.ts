@@ -332,6 +332,26 @@ describe('Rules and features', () => {
       await app.expectNoCall();
     });
 
+    it('can be for invited people only, and back', async () => {
+      await open(restricted);
+      await click('policy-invite_only');
+      expect(input('policy-invite_only').checked).toBe(true);
+      expect(app.find('#domains')).toBeNull();
+      const invited = { ...restricted, [policy]: 'invite_only' };
+      expect(await saved(invited)).toEqual({ [policy]: 'invite_only' });
+      await click('policy-domain_restricted');
+      expect(await saved(restricted)).toEqual({ [policy]: 'domain_restricted' });
+    });
+
+    it('goes back to "invited" when no domain was written', async () => {
+      await open({ [policy]: 'invite_only' });
+      await click('policy-domain_restricted');
+      await click('policy-invite_only');
+      expect(input('policy-invite_only').checked).toBe(true);
+      expect(app.find('#domains')).toBeNull();
+      await app.expectNoCall();
+    });
+
     it('puts the policy back when the call fails', async () => {
       await open({ [domains]: ['acme.example'] });
       await click('policy-domain_restricted');
