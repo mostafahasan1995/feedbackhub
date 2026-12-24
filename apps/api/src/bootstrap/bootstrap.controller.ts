@@ -21,7 +21,7 @@ export class BootstrapController {
   @ApiProblem(403, 'code "registration_refused": this person may not register')
   async get(@CurrentUser() user: AuthenticatedUser): Promise<BootstrapDto> {
     const [client, categories, statuses] = await Promise.all([
-      this.settings.forClient(),
+      this.settings.forClient(user.id),
       this.taxonomy.activeCategories(),
       this.taxonomy.activeStatuses(),
     ]);

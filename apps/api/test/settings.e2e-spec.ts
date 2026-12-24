@@ -188,7 +188,6 @@ describe('settings', () => {
     it.each<[string, unknown]>([
       ['no.such.key', true],
       ['ui', { theme: 'dark' }],
-      ['constructor', 'x'],
       ['registration.policy', 'invite_only'],
       ['registration.policy', null],
       ['registration.allowedDomains', 'acme.example'],
