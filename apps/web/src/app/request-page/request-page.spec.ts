@@ -129,11 +129,7 @@ describe('Request page', () => {
         updatedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
       });
       const { request } = await app.answer(SAVE, saved);
-      expect(request.body).toEqual({
-        title: 'Dark mode everywhere',
-        description: 'The reports are hard on the eyes in the evening.',
-        categoryId: 'c1',
-      });
+      expect(request.body).toEqual({ title: 'Dark mode everywhere' });
       expect(heading()).toBe('Dark mode everywhere');
       expect(textOf(app.find('.prose'))).toBe('In every report, please.');
       expect(app.texts('.dl dd')).toEqual(['New', 'Feature', '2', '5 days ago']);
@@ -183,9 +179,45 @@ describe('Request page', () => {
       },
     );
 
+    it('does not undo an earlier edit that is still being saved', async () => {
+      const old = feedbackRequest({ author: ALICE });
+      await openMine();
+      await app.press('Edit');
+      await app.fill('main [data-field="title"]', 'A better title');
+      await app.press('Save changes');
+      await app.press('Board');
+      await app.answerBoard(requestPage([old]));
+      await app.press('Dark mode for the reports', '.item');
+      await app.answer(ONE, old);
+      await app.answer(COMMENTS, []);
+      await app.press('Edit');
+      const description = 'A description that is better too.';
+      await app.fill('main [data-field="description"]', description);
+      await app.press('Save changes');
+      // One after the other, and the second one knows nothing about the title.
+      const first = await app.answer(SAVE, { ...old, title: 'A better title' });
+      expect(first.request.body).toEqual({ title: 'A better title' });
+      const second = await app.answer(SAVE, { ...old, title: 'A better title', description });
+      expect(second.request.body).toEqual({ description });
+      expect(heading()).toBe('A better title');
+      expect(textOf(app.find('.prose'))).toBe(description);
+      expect(app.focused).toBe('Edit');
+    });
+
+    it('sends nothing when nothing has changed', async () => {
+      await openMine();
+      await app.press('Edit');
+      await app.press('Save changes');
+      expect(field('title')).toBeNull();
+      expect(app.focused).toBe('Edit');
+      expect(app.toasts).toEqual([]);
+      await app.expectNoCall();
+    });
+
     it('says that it failed also when the user has left', async () => {
       await openMine();
       await app.press('Edit');
+      await app.fill('main [data-field="title"]', 'A better title');
       await app.press('Save changes');
       await app.press('Board');
       await app.answerBoard();
@@ -197,6 +229,7 @@ describe('Request page', () => {
     it('does not take over a vote that is newer than the save', async () => {
       await openMine();
       await app.press('Edit');
+      await app.fill('main [data-field="title"]', 'A better title');
       await app.press('Save changes');
       app.find('.vote')!.click();
       await app.answer('PUT /api/requests/r1/vote', { voteCount: 3, hasVoted: true });

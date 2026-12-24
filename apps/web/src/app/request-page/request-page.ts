@@ -111,10 +111,15 @@ export class RequestPage {
 
   protected save(id: string, draft: RequestDraft): void {
     if (this.saving()) return;
+    const before = this.editing();
+    const fields = Object.keys(draft) as (keyof RequestDraft)[];
+    const changed = fields.filter((field) => draft[field] !== before?.[field]);
+    if (changed.length === 0) return this.stopEditing();
     this.saving.set(true);
     this.saveError.set(undefined);
     // Goes on when the user leaves the page, and the message comes there.
-    this.api.update(id, draft).subscribe({
+    const change = Object.fromEntries(changed.map((field) => [field, draft[field]]));
+    this.api.update(id, change).subscribe({
       next: () => {
         this.saving.set(false);
         if (this.isOpen(id)) this.stopEditing();

@@ -113,6 +113,25 @@ describe('Triage', () => {
     expect(textOf(app.find('.track [aria-current="step"]'))).toBe('Planned');
   });
 
+  it('keeps the order also when the admin leaves and opens the page again', async () => {
+    await open();
+    await app.fill('#triage-status', 's3', 'change');
+    await app.press('Board', 'header');
+    await app.answerBoard(requestPage([feedbackRequest()]));
+    await app.press('Dark mode for the reports', '.item');
+    await app.answer('GET /api/requests/r1', feedbackRequest());
+    await app.answer('GET /api/requests/r1/comments', []);
+    await togglePin();
+    // Exactly one call: the second change waits for the first.
+    const status = { ...statuses[1] };
+    const first = await app.answer(PATCH, feedbackRequest({ status }));
+    expect(first.request.body).toEqual({ statusId: 's3' });
+    const second = await app.fail(PATCH, 500);
+    expect(second.request.body).toEqual({ pinned: true });
+    expect(pin().checked).toBe(false);
+    expect(textOf(app.find('.track [aria-current="step"]'))).toBe('Planned');
+  });
+
   it('is on the board also when the user leaves before the answer', async () => {
     await open();
     await togglePin();

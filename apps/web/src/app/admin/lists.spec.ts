@@ -236,6 +236,16 @@ describe('Categories and statuses', () => {
       expect(document.activeElement?.id).toBe('up-c2');
     });
 
+    it('that fails keeps the focus on a button that the admin went on to', async () => {
+      await open();
+      await app.press('Move Old up');
+      const restore = app.control('Restore Old');
+      restore.focus();
+      await app.fail(PUT, 500);
+      expect(names()).toEqual(['Bug', 'Idea', 'Old']);
+      expect(document.activeElement).toBe(restore);
+    });
+
     it('that fails does not take the focus from another place', async () => {
       await open();
       await app.press('Move Old up');
@@ -440,6 +450,17 @@ describe('Categories and statuses', () => {
     expect(errorOf('progress-s2')).toBe('');
     const now = { ...planned, progress: 60 };
     expect(await saved('PATCH /api/admin/statuses/s2', [now], STATUSES)).toEqual({ progress: 60 });
+  });
+
+  // The value of the field was "" before and is "" now, so the browser tells of no change.
+  it('refuses it also in a field that was empty', async () => {
+    await open(undefined, [{ ...planned, progress: null }]);
+    await app.fillWithNoNumber('#progress-s2', 'blur');
+    expect(errorOf('progress-s2')).toBe('Use 0 to 100, or nothing.');
+    // The user has cleared it. That is no change either.
+    await app.fill('#progress-s2', '', 'blur');
+    expect(errorOf('progress-s2')).toBe('');
+    await app.expectNoCall();
   });
 
   it('says so when the new list does not arrive', async () => {

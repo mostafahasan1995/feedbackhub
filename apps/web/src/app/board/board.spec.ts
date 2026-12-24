@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { reducedMotion } from '../../testing/browser';
 import { RealApp, textOf } from '../../testing/real-app';
 import { ALICE, feedbackRequest, manyRequests, requestPage } from '../../testing/requests';
+import { RequestsApi } from '../requests/requests-api';
 
 const LIST = 'GET /api/requests';
 
@@ -305,6 +306,31 @@ describe('Board', () => {
     expect(query(await app.answer(LIST, next))).toMatchObject({ page: '3' });
     expect(app.texts('app-request-row')).toHaveLength(3);
     expect(app.texts('.pager .soft')).toEqual(['21 to 23 of 23']);
+  });
+
+  it('keeps the focus on a title whose row moves when the board loads again', async () => {
+    app = await RealApp.open('/');
+    const [one, two, three] = manyRequests(3);
+    await app.answer(LIST, requestPage([one, two, three]));
+    for (const items of [
+      [three, one, two],
+      [two, three, one],
+    ]) {
+      const title = app.control(three.title, '.item');
+      title.focus();
+      TestBed.inject(RequestsApi).triage('r3', { pinned: true }).subscribe();
+      await app.answer('PATCH /api/admin/requests/r3', three);
+      await app.answerBoard(requestPage(items));
+      expect(app.texts('.item h3')).toEqual(items.map(({ title }) => title));
+      expect(document.activeElement).toBe(title);
+    }
+    // The user has gone on to another place meanwhile.
+    const box = app.find('#q')!;
+    box.focus();
+    TestBed.inject(RequestsApi).triage('r3', { pinned: false }).subscribe();
+    await app.answer('PATCH /api/admin/requests/r3', three);
+    await app.answerBoard(requestPage([one, two, three]));
+    expect(document.activeElement).toBe(box);
   });
 
   it('lets the rows slide to their new places', async () => {
