@@ -7,6 +7,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import type { Response } from 'express';
+import { LimitReachedException } from './limit-reached.exception.js';
 import type { ProblemDto } from './problem.dto.js';
 import { ValidationFailedException } from './validation.js';
 
@@ -26,6 +27,9 @@ export class ProblemFilter implements ExceptionFilter {
     }
     // HTTP asks for it on every 401.
     if (problem.status === 401) response.set('WWW-Authenticate', 'Bearer');
+    if (exception instanceof LimitReachedException) {
+      response.set('Retry-After', String(exception.retryAfter));
+    }
     response
       .status(problem.status)
       .type('application/problem+json')

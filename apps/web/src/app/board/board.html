@@ -1,0 +1,136 @@
+<section class="hero">
+  <div class="wrap">
+    <div class="pitch">
+      <h1 tabindex="-1">{{ 'board.heading' | transloco }}</h1>
+      @if (open.total(); as total) {
+        <p>{{ 'board.open' | plural: total }}</p>
+      }
+      @if (view()) {
+        <button type="button" class="btn" (click)="newRequest.open()">
+          <app-icon name="plus" />{{ 'form.new' | transloco }}
+        </button>
+      }
+    </div>
+    <app-chart [requests]="open.mostVoted()" />
+  </div>
+</section>
+<div class="wrap board">
+  <aside class="rail" [attr.aria-label]="'board.filters' | transloco">
+    @if (view(); as view) {
+      <app-filters [view]="view" (choose)="change($event)" />
+    }
+  </aside>
+  <section aria-labelledby="list-heading">
+    <h2 class="sr" id="list-heading" tabindex="-1" #heading>{{ 'board.list' | transloco }}</h2>
+    @if (view(); as view) {
+      <div class="tools" #tools>
+        <div class="find">
+          <app-icon name="search" />
+          <label class="sr" for="q">{{ 'board.search' | transloco }}</label>
+          <input
+            class="in"
+            id="q"
+            type="search"
+            maxlength="100"
+            autocomplete="off"
+            [placeholder]="'board.search' | transloco"
+            [value]="search()"
+            (input)="type(searchBox.value)"
+            #searchBox
+          />
+          <kbd aria-hidden="true">/</kbd>
+        </div>
+        <div>
+          <label class="sr" for="sort">{{ 'board.sort' | transloco }}</label>
+          <select class="in" id="sort" (change)="change({ sort: sort.value })" #sort>
+            <option value="new" [selected]="view.sort === 'new'">
+              {{ 'board.sortNew' | transloco }}
+            </option>
+            <option value="top" [selected]="view.sort === 'top'">
+              {{ 'board.sortTop' | transloco }}
+            </option>
+          </select>
+        </div>
+      </div>
+    }
+    <div [appKeepFocus]="heading">
+      @if (bootstrap.status() === 'error') {
+        <app-state
+          kind="error"
+          heading="board.errorTitle"
+          text="board.errorText"
+          [canRetry]="true"
+          [busy]="bootstrap.retrying()"
+          (retry)="bootstrap.retry()"
+        />
+      } @else if (list.error(); as error) {
+        @if (error.status === 400) {
+          <app-state kind="error" heading="board.badViewTitle" text="board.badViewText">
+            <button type="button" class="btn" (click)="reset()">
+              {{ 'board.showAll' | transloco }}
+            </button>
+          </app-state>
+        } @else {
+          <app-state
+            kind="error"
+            heading="board.errorTitle"
+            text="board.errorText"
+            [canRetry]="true"
+            [busy]="list.retrying()"
+            (retry)="list.retry()"
+          />
+        }
+      } @else if (list.value(); as page) {
+        @if (page.items.length > 0) {
+          <div [appSlide]="page" [attr.aria-busy]="list.busy()">
+            @for (request of page.items; track request.id) {
+              <app-request-row
+                [request]="request"
+                [search]="view()?.q ?? ''"
+                (voteToggled)="toggleVote(request)"
+              />
+            }
+          </div>
+          <app-pager [list]="page" (open)="turnTo($event)" />
+        } @else if (page.total === 0) {
+          @if (filtered()) {
+            <app-state
+              kind="empty"
+              heading="board.noMatchTitle"
+              [text]="view()?.q?.trim() ? 'board.noMatchSearch' : 'board.noMatchText'"
+            >
+              <div class="row">
+                <button type="button" class="btn line" (click)="clear()">
+                  {{ 'board.clear' | transloco }}
+                </button>
+                <button type="button" class="btn" (click)="newRequest.open()">
+                  {{ 'form.new' | transloco }}
+                </button>
+              </div>
+            </app-state>
+          } @else if (view()?.mine === 'true') {
+            <app-state kind="empty" heading="board.noneMineTitle" text="board.noneMineText">
+              <button type="button" class="btn line" (click)="clear()">
+                {{ 'board.clear' | transloco }}
+              </button>
+            </app-state>
+          } @else {
+            <app-state kind="empty" heading="board.emptyTitle" text="board.emptyText">
+              <button type="button" class="btn" (click)="newRequest.open()">
+                <app-icon name="plus" />{{ 'form.new' | transloco }}
+              </button>
+            </app-state>
+          }
+        }
+      } @else {
+        <app-state kind="loading" heading="board.loading" />
+      }
+    </div>
+    <!-- Always there: a screen reader reads only what changes in it. -->
+    <p class="sr" role="status">
+      @if (list.value(); as page) {
+        {{ 'board.found' | plural: page.total }}
+      }
+    </p>
+  </section>
+</div>

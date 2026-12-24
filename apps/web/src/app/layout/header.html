@@ -2,23 +2,30 @@
   <div class="wrap">
     <a class="logo" routerLink="/"><app-mark />FeedbackHub</a>
     <nav [attr.aria-label]="'shell.mainNav' | transloco">
-      <a
-        routerLink="/"
-        routerLinkActive
-        ariaCurrentWhenActive="page"
-        [routerLinkActiveOptions]="samePath"
-        >{{ 'board.title' | transloco }}</a
-      >
+      <a routerLink="/" [attr.aria-current]="onBoard()">{{ 'board.title' | transloco }}</a>
+      @if (recent(); as queryParams) {
+        <a routerLink="/" [queryParams]="queryParams">{{ 'board.recent' | transloco }}</a>
+      }
     </nav>
+    @if (bootstrap.data()) {
+      <button
+        type="button"
+        class="btn pink push new"
+        [attr.aria-label]="'form.new' | transloco"
+        (click)="newRequest.open()"
+      >
+        <app-icon name="plus" /><span>{{ 'form.new' | transloco }}</span>
+      </button>
+    }
     <button
       type="button"
-      class="me push"
+      class="me"
       popovertarget="menu"
       [attr.aria-label]="'shell.accountMenu' | transloco: { initials: initials() }"
     >
       <app-avatar [userId]="session.userId" [name]="name()" />
     </button>
-    <div class="menu" id="menu" popover>
+    <div class="menu" id="menu" popover #menu>
       <div class="who">
         <app-avatar [userId]="session.userId" [name]="name()" />
         <div>
@@ -28,6 +35,9 @@
           </div>
         </div>
       </div>
+      <a routerLink="/" [queryParams]="{ mine: true }" (click)="menu.hidePopover()">
+        <app-icon name="user" />{{ 'board.mine' | transloco }}
+      </a>
       <button type="button" class="mi" (click)="session.signOut()">
         <app-icon name="out" />{{ 'shell.signOut' | transloco }}
       </button>

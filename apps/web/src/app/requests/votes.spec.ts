@@ -1,0 +1,118 @@
+import { reducedMotion } from '../../testing/browser';
+import { RealApp } from '../../testing/real-app';
+import { feedbackRequest, requestPage } from '../../testing/requests';
+
+const PUT = 'PUT /api/requests/r1/vote';
+const DELETE = 'DELETE /api/requests/r1/vote';
+
+describe('Votes', () => {
+  let app: RealApp;
+
+  const button = () => app.find<HTMLButtonElement>('main .vote')!;
+  const shown = () => [app.texts('main .vote i')[0], button().getAttribute('aria-pressed')];
+  const press = async () => {
+    button().focus();
+    button().click();
+    await app.settled();
+  };
+
+  /** Bob's request with 2 votes, on the board and in the chart. */
+  async function openBoard(hasVoted = false) {
+    const items = [feedbackRequest({ hasVoted }), feedbackRequest({ id: 'r2', title: 'Second' })];
+    app = await RealApp.open('/?sort=top', { open: items });
+    await app.answer('GET /api/requests', requestPage(items));
+  }
+
+  it('shows the vote at once, on the row and in the chart, then what the API says', async () => {
+    await openBoard();
+    expect(shown()).toEqual(['2', 'false']);
+    expect(button().getAttribute('aria-label')).toBe('Upvote: Dark mode for the reports, 2 votes');
+    await press();
+    expect(shown()).toEqual(['3', 'true']);
+    expect(app.texts('.col b')).toEqual(['3', '2']);
+    expect(app.all('.col')[0].classList).toContain('mine');
+
+    await app.answer(PUT, { voteCount: 5, hasVoted: true });
+    expect(shown()).toEqual(['5', 'true']);
+    expect(app.texts('.col b')).toEqual(['5', '2']);
+    expect(app.texts('main .vote i')).toEqual(['5', '2']);
+    expect(document.activeElement).toBe(button());
+    // Not even in "Most voted" does the list load again.
+    await app.expectNoCall();
+  });
+
+  it('goes back and says why when the call fails', async () => {
+    await openBoard();
+    await press();
+    await app.fail(PUT, 500);
+    expect(shown()).toEqual(['2', 'false']);
+    expect(app.texts('.col b')).toEqual(['2', '2']);
+    expect(app.toasts).toEqual(['Something went wrong on our side. Try again in a moment.']);
+    expect(document.activeElement).toBe(button());
+    // The next press starts again.
+    await press();
+    await app.answer(PUT, { voteCount: 3, hasVoted: true });
+    expect(shown()).toEqual(['3', 'true']);
+  });
+
+  it('takes the vote back, also when that fails', async () => {
+    await openBoard(true);
+    await press();
+    expect(shown()).toEqual(['1', 'false']);
+    await app.fail(DELETE, 503);
+    expect(shown()).toEqual(['2', 'true']);
+    await press();
+    await app.answer(DELETE, { voteCount: 1, hasVoted: false });
+    expect(shown()).toEqual(['1', 'false']);
+  });
+
+  it('sends one call at a time, and ends with what the user pressed last', async () => {
+    await openBoard();
+    await press();
+    await press();
+    expect(shown()).toEqual(['2', 'false']);
+    await app.answer(PUT, { voteCount: 3, hasVoted: true });
+    // The answer is old already, so the screen does not flicker.
+    expect(shown()).toEqual(['2', 'false']);
+    await app.answer(DELETE, { voteCount: 2, hasVoted: false });
+    expect(shown()).toEqual(['2', 'false']);
+
+    await press();
+    await press();
+    await press();
+    await app.answer(PUT, { voteCount: 3, hasVoted: true });
+    expect(shown()).toEqual(['3', 'true']);
+    await app.expectNoCall();
+  });
+
+  it('works on the request page, and survives leaving it', async () => {
+    app = await RealApp.open('/requests/r1');
+    await app.answer('GET /api/requests/r1', feedbackRequest());
+    await app.answer('GET /api/requests/r1/comments', []);
+    await press();
+    expect(shown()).toEqual(['3', 'true']);
+    expect(app.texts('.dl dd')[2]).toBe('3');
+    await app.press('Board');
+    const call = await app.call(PUT);
+    expect(call.cancelled).toBe(false);
+  });
+
+  it('hops and rolls the number, but not when the device asks for less motion', async () => {
+    const animate = vi.spyOn(Element.prototype, 'animate').mockReturnValue({} as Animation);
+    const animated = () =>
+      animate.mock.contexts.map((element) => (element as Element).textContent.trim());
+    await openBoard();
+    await press();
+    expect(animated()).toEqual([]);
+    await app.answer(PUT, { voteCount: 3, hasVoted: true });
+
+    reducedMotion.on = false;
+    await press();
+    reducedMotion.on = true;
+    // The button with both numbers in it by now, the new number, the old one.
+    const own = animate.mock.contexts.filter((element) => button().contains(element as Node));
+    expect(own.map((element) => (element as Element).tagName)).toEqual(['BUTTON', 'I', 'I']);
+    expect(app.texts('main .vote:first-child i').slice(0, 2)).toEqual(['2', '3']);
+    animate.mockRestore();
+  });
+});

@@ -1,0 +1,149 @@
+<section aria-labelledby="comments" [appKeepFocus]="heading">
+  <h2 id="comments" tabindex="-1" #heading>
+    @if (count() > 0) {
+      {{ 'request.comments' | plural: count() }}
+    } @else {
+      {{ 'comment.none' | transloco }}
+    }
+  </h2>
+  @if (store.value(); as comments) {
+    <div class="cms" [appSlide]="comments">
+      @for (comment of comments; track comment.id) {
+        @if (editing() === comment.id) {
+          <form class="cm" novalidate (submit)="save($event, comment.id, field)">
+            <app-avatar
+              [userId]="comment.author?.id ?? ''"
+              [name]="comment.author?.displayName ?? ''"
+            />
+            <div class="f">
+              <label class="sr" for="comment-edit">{{ 'comment.editLabel' | transloco }}</label>
+              <textarea
+                class="in"
+                id="comment-edit"
+                maxlength="600"
+                aria-describedby="comment-edit-error"
+                [attr.aria-invalid]="editError() ? true : null"
+                [value]="comment.body"
+                #field
+              ></textarea>
+              <span class="err" id="comment-edit-error">
+                @if (editError(); as message) {
+                  <app-icon name="warn" />{{ message | transloco }}
+                }
+              </span>
+              <div class="row">
+                <button
+                  type="submit"
+                  class="btn"
+                  [class.busy]="saving()"
+                  [attr.aria-disabled]="saving() || null"
+                >
+                  @if (saving()) {
+                    <app-icon name="load" />
+                  }
+                  {{ 'comment.save' | transloco }}
+                </button>
+                <button type="button" class="btn line" (click)="stopEditing()">
+                  {{ 'form.cancel' | transloco }}
+                </button>
+              </div>
+            </div>
+          </form>
+        } @else {
+          <article class="cm" [attr.data-k]="comment.id">
+            <app-avatar
+              [userId]="comment.author?.id ?? ''"
+              [name]="comment.author?.displayName ?? ''"
+            />
+            <div>
+              <div class="row by">
+                <b>{{ comment.author | author }}</b>
+                <span class="soft small">
+                  @if (comment.edited) {
+                    {{ 'comment.edited' | transloco: { when: comment.createdAt | ago } }}
+                  } @else {
+                    {{ comment.createdAt | ago }}
+                  }
+                </span>
+              </div>
+              <p>{{ comment.body }}</p>
+              @if (isMine(comment) || session.isAdmin) {
+                <div class="row do">
+                  @if (isMine(comment)) {
+                    <button
+                      type="button"
+                      class="link"
+                      [id]="'comment-edit-' + comment.id"
+                      (click)="edit(comment.id)"
+                    >
+                      {{ 'request.edit' | transloco
+                      }}<span class="sr">{{ 'comment.this' | transloco }}</span>
+                    </button>
+                  }
+                  <button type="button" class="link red" (click)="ask(comment.id, confirmDelete)">
+                    {{ 'request.delete' | transloco
+                    }}<span class="sr">{{ 'comment.this' | transloco }}</span>
+                  </button>
+                </div>
+              }
+            </div>
+          </article>
+        }
+      }
+    </div>
+    <form class="cm" novalidate (submit)="post($event, body)">
+      <app-avatar [userId]="session.userId" [name]="myName()" />
+      <div class="f">
+        <label for="comment-new">{{ 'comment.add' | transloco }}</label>
+        <textarea
+          class="in"
+          id="comment-new"
+          maxlength="600"
+          aria-describedby="comment-new-error"
+          [placeholder]="'comment.example' | transloco"
+          [attr.aria-invalid]="textError() ? true : null"
+          [value]="text()"
+          (input)="write(body.value)"
+          #body
+        ></textarea>
+        <span class="err" id="comment-new-error">
+          @if (textError(); as message) {
+            <app-icon name="warn" />{{ message | transloco }}
+          }
+        </span>
+        <div class="row">
+          <button
+            type="submit"
+            class="btn"
+            [class.busy]="posting()"
+            [attr.aria-disabled]="posting() || null"
+          >
+            @if (posting()) {
+              <app-icon name="load" />
+            }
+            {{ 'comment.post' | transloco }}
+          </button>
+        </div>
+      </div>
+    </form>
+  } @else if (store.error()) {
+    <app-state
+      kind="error"
+      heading="comment.errorTitle"
+      text="comment.errorText"
+      [canRetry]="true"
+      [busy]="store.retrying()"
+      (retry)="store.retry()"
+    />
+  } @else {
+    <app-state kind="loading" heading="comment.loading" />
+  }
+  <app-confirm
+    heading="comment.deleteTitle"
+    text="comment.deleteText"
+    action="comment.deleteAction"
+    [busy]="deleting()"
+    (confirmed)="remove(confirmDelete)"
+    #confirmDelete
+  />
+</section>

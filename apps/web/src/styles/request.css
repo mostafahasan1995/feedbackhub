@@ -1,0 +1,36 @@
+/* Request */
+.two{display:grid;grid-template-columns:minmax(0,1fr) 312px;gap:clamp(28px,5vw,72px);align-items:start}
+.lead{display:grid;grid-template-columns:92px minmax(0,1fr);gap:24px;align-items:start}
+.lead h1{font-size:clamp(28px,3.6vw,42px)}
+.prose{font-size:17px;line-height:1.6;max-width:66ch;white-space:pre-line;overflow-wrap:anywhere}
+.track{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:0;padding:0;list-style:none}
+.track li{border-top:6px solid var(--line);padding-top:8px;font-size:14px;color:var(--soft);line-height:1.25}
+.track li.past{border-color:var(--band)}.track li.now{border-color:var(--band);color:var(--ink);font-weight:700}
+.track li.now::before{content:"";display:block;width:14px;height:14px;background:var(--band);transform:rotate(45deg);border-radius:4px 0 0 0;margin:-17px 0 3px 14px}
+.box{background:var(--wash);border-radius:var(--r-l);padding:20px;display:grid;gap:14px}
+.box+.box,app-triage+.box{margin-top:16px}
+.dl{display:grid;gap:10px;margin:0}.dl div{display:flex;justify-content:space-between;gap:12px}.dl dt{color:var(--soft)}.dl dd{margin:0;font-weight:600;text-align:end}
+.cm{display:grid;grid-template-columns:36px minmax(0,1fr);gap:14px;padding-block:18px;border-top:1px solid var(--line)}
+.cm p{overflow-wrap:anywhere;white-space:pre-line;margin-top:2px;max-width:66ch}
+
+.line2{display:flex;gap:20px;align-items:center;justify-content:space-between}
+.line2 label{font-weight:600}
+
+/* In the prototype, style attributes. */
+.cms{margin-top:16px}
+.cm .by{gap:4px 12px}
+.cm .do{gap:0 8px}
+.two{margin-top:12px}
+.lead h1{overflow-wrap:anywhere}
+.lead .meta{margin:14px 0 18px;font-size:15px}
+.lead .own{margin-top:10px}
+.lead form{display:grid;gap:14px}
+.track,app-progress .box{margin:32px 0 40px}
+
+@media(max-width:960px){
+  .two{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:600px){
+  .lead{grid-template-columns:minmax(0,1fr);gap:14px}
+  .track{grid-auto-flow:row}.track li{border-top:0;border-inline-start:6px solid var(--line);padding:4px 12px}.track li.now::before{display:none}
+}
