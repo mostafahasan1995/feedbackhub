@@ -111,7 +111,9 @@ jobs:
           PUBLIC_URL: http://localhost:8091
       - name: Delete the API's pod and wait for the next one
         run: |
-          kubectl delete pod --selector app=api
+          # With "--selector" alone, deleting nothing would also be a success.
+          pod=$(kubectl get pod --selector app=api --output jsonpath='{.items[0].metadata.name}')
+          kubectl delete pod "$pod"
           kubectl rollout status --timeout 5m deployment/api
           curl -fsS --max-time 5 --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8091/api/health/ready
       - name: Journey 0 after the restart

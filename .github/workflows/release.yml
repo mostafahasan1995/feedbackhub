@@ -58,10 +58,19 @@ jobs:
       # The same image under a second name: nothing is built or uploaded again.
       - name: Tag the candidates with the version
         run: |
+          digest() { docker buildx imagetools inspect --format '{{.Manifest.Digest}}' "$1"; }
           for app in api web; do
             image="$IMAGES-$app"
+            tested=$(digest "$image:$CANDIDATE")
+            # "Re-run all jobs" builds again, and the result is another image. A version never changes.
+            current=$(digest "$image:$GITHUB_REF_NAME") || current=
+            if [ -n "$current" ] && [ "$current" != "$tested" ]; then
+              echo "::error::$image:$GITHUB_REF_NAME exists already with other content. Release a new version instead."
+              exit 1
+            fi
             docker buildx imagetools create --prefer-index=false --tag "$image:$GITHUB_REF_NAME" "$image:$CANDIDATE"
-            digest() { docker buildx imagetools inspect --format '{{.Manifest.Digest}}' "$image:$1"; }
-            echo "$image:$GITHUB_REF_NAME $(digest "$GITHUB_REF_NAME")"
-            [ "$(digest "$GITHUB_REF_NAME")" = "$(digest "$CANDIDATE")" ]
+            published=$(digest "$image:$GITHUB_REF_NAME")
+            echo "tested $tested, $image:$GITHUB_REF_NAME ${published:-has no digest}"
+            [ -n "$tested" ]
+            [ "$published" = "$tested" ]
           done
