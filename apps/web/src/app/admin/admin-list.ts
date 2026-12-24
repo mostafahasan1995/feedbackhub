@@ -94,10 +94,13 @@ export class AdminList {
     );
   }
 
-  protected move(items: readonly AdminItem[], index: number, by: 1 | -1): void {
-    const order = items.map(({ id }) => id);
-    const [id] = order.splice(index, 1);
-    order.splice(index + by, 0, id);
+  protected move(id: string, by: 1 | -1): void {
+    // From the store and not from the page, which may not have drawn the last press yet.
+    const order = (this.store.shown() ?? []).map((item) => item.id);
+    const to = order.indexOf(id) + by;
+    if (to < 0 || to >= order.length) return;
+    order.splice(to - by, 1);
+    order.splice(to, 0, id);
     this.store.order(order);
     // The browser takes the focus away from a row that moves. At the end, one of the two
     // buttons is off.

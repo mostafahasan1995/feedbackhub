@@ -53,7 +53,7 @@
                 [id]="'up-' + item.id"
                 [disabled]="index === 0"
                 [attr.aria-label]="'lists.up' | transloco: { name: item.name }"
-                (click)="move(items, index, -1)"
+                (click)="move(item.id, -1)"
               >
                 <app-icon name="up" />
               </button>
@@ -63,7 +63,7 @@
                 [id]="'down-' + item.id"
                 [disabled]="index === items.length - 1"
                 [attr.aria-label]="'lists.down' | transloco: { name: item.name }"
-                (click)="move(items, index, 1)"
+                (click)="move(item.id, 1)"
               >
                 <app-icon name="down" />
               </button>

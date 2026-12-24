@@ -173,6 +173,21 @@ describe('Categories and statuses', () => {
     expect(names()).toEqual(['Old', 'Bug', 'Idea']);
   });
 
+  it('counts every press, also before the page has drawn the last one', async () => {
+    await open();
+    const up = app.control('Move Old up');
+    up.click();
+    up.click();
+    // The row is the first one now, also if the page does not show it yet.
+    up.click();
+    await app.settled();
+    expect(names()).toEqual(['Old', 'Bug', 'Idea']);
+    const put = 'PUT /api/admin/categories/order';
+    expect(await saved(put, [bug, old, idea])).toEqual({ ids: ['c1', 'c3', 'c2'] });
+    expect(await saved(put, [old, bug, idea])).toEqual({ ids: ['c3', 'c1', 'c2'] });
+    await app.expectNoCall();
+  });
+
   it('moves back when the call fails, and shows what somebody else has changed', async () => {
     await open();
     await app.press('Move Idea up');
