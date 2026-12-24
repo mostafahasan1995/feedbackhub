@@ -84,5 +84,5 @@ jobs:
 
   # The browser journeys on the full stack. Takes minutes, so not on every push.
   stack:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/g4-request-board'
+    if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/stack.yml
