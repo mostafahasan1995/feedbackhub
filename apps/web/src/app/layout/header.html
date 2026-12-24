@@ -1,0 +1,29 @@
+<header class="top">
+  <div class="wrap">
+    <a class="logo" routerLink="/"><app-mark />FeedbackHub</a>
+    <nav aria-label="Main">
+      <a
+        routerLink="/"
+        routerLinkActive
+        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="samePath"
+        >Board</a
+      >
+    </nav>
+    <button type="button" class="me push" popovertarget="menu" aria-label="Account menu">
+      <app-avatar [userId]="session.userId" [name]="session.name" />
+    </button>
+    <div class="menu" id="menu" popover>
+      <div class="who">
+        <app-avatar [userId]="session.userId" [name]="session.name" />
+        <div>
+          <b>{{ session.name }}</b>
+          <div class="small soft">{{ session.isAdmin ? 'Admin' : 'Employee' }}</div>
+        </div>
+      </div>
+      <button type="button" class="mi" (click)="session.signOut()">
+        <app-icon name="out" />Sign out
+      </button>
+    </div>
+  </div>
+</header>

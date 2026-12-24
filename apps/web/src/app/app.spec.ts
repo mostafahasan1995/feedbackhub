@@ -1,24 +1,83 @@
-import { TestBed } from '@angular/core/testing';
+import { Component } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Title } from '@angular/platform-browser';
+import { provideRouter, Router } from '@angular/router';
+import Keycloak from 'keycloak-js';
+import { fakeKeycloak } from '../testing/fake-keycloak';
 import { App } from './app';
+import { providePageTitles } from './layout/page-title';
+
+@Component({ selector: 'app-first', template: '<h1 tabindex="-1">First</h1>' })
+class First {}
+
+@Component({ selector: 'app-second', template: '<h1 tabindex="-1">Second</h1>' })
+class Second {}
 
 describe('App', () => {
+  let fixture: ComponentFixture<App>;
+  let page: HTMLElement;
+  let router: Router;
+  const keycloak = fakeKeycloak();
+
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [App],
-    })
-      .compileComponents();
-  });
-
-  it('should create the app', () => {
-    const fixture = TestBed.createComponent(App);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
-  });
-
-  it('should render title', async () => {
-    const fixture = TestBed.createComponent(App);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          { path: '', component: First, title: 'First' },
+          { path: 'second', component: Second, title: 'Second' },
+        ]),
+        providePageTitles(),
+        { provide: Keycloak, useValue: keycloak },
+      ],
+    });
+    window.scrollTo = vi.fn();
+    fixture = TestBed.createComponent(App);
+    page = fixture.nativeElement;
+    // Focus works only on elements that are in the document.
+    document.body.append(page);
+    router = TestBed.inject(Router);
+    await router.navigateByUrl('/');
     await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, web');
+  });
+
+  it('shows the name and the initials of the signed-in user', () => {
+    expect(page.querySelector('.me')?.textContent.trim()).toBe('AH');
+    expect(page.querySelector('.menu')?.textContent).toContain('Alice Haddad');
+  });
+
+  it('signs out through Keycloak and comes back to our own address', () => {
+    const button = [...page.querySelectorAll<HTMLButtonElement>('.menu button')].find((b) =>
+      b.textContent.includes('Sign out'),
+    );
+    button?.click();
+    expect(keycloak.logout).toHaveBeenCalledWith({ redirectUri: `${location.origin}/` });
+  });
+
+  it('moves the focus to the content with the skip link and stays on the page', () => {
+    const link = page.querySelector<HTMLAnchorElement>('a.skip');
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+    link?.dispatchEvent(click);
+    expect(document.activeElement).toBe(page.querySelector('main'));
+    expect(click.defaultPrevented).toBe(true);
+  });
+
+  it('leaves the focus alone on the first page', () => {
+    expect(document.activeElement).toBe(document.body);
+    expect(TestBed.inject(Title).getTitle()).toBe('First · FeedbackHub');
+  });
+
+  it('moves the focus to the heading and sets the title after a navigation', async () => {
+    await router.navigateByUrl('/second');
+    await fixture.whenStable();
+    expect(document.activeElement?.textContent).toBe('Second');
+    expect(TestBed.inject(Title).getTitle()).toBe('Second · FeedbackHub');
+  });
+
+  it('keeps the focus when only the query changes', async () => {
+    const button = page.querySelector<HTMLButtonElement>('.me');
+    button?.focus();
+    await router.navigateByUrl('/?page=2');
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(button);
   });
 });
