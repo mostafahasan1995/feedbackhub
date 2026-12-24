@@ -62,7 +62,8 @@
     "clear": "Clear search and filters",
     "badViewTitle": "This address does not work",
     "badViewText": "It holds a filter, a sort or a page that the board does not know.",
-    "showAll": "Show all requests"
+    "showAll": "Show all requests",
+    "recent": "Recent"
   },
   "request": {
     "status": "Status",
@@ -154,5 +155,12 @@
     "deleteTitle": "Delete this comment?",
     "deleteText": "This cannot be undone.",
     "deleteAction": "Delete comment"
+  },
+  "triage": {
+    "title": "Triage",
+    "pin": "Pin to the top",
+    "moved": "Status changed",
+    "pinned": "Pinned to the top of the board",
+    "unpinned": "Unpinned"
   }
 }

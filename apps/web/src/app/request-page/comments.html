@@ -67,17 +67,19 @@
                 </span>
               </div>
               <p>{{ comment.body }}</p>
-              @if (isMine(comment)) {
+              @if (isMine(comment) || session.isAdmin) {
                 <div class="row do">
-                  <button
-                    type="button"
-                    class="link"
-                    [id]="'comment-edit-' + comment.id"
-                    (click)="edit(comment.id)"
-                  >
-                    {{ 'request.edit' | transloco
-                    }}<span class="sr">{{ 'comment.this' | transloco }}</span>
-                  </button>
+                  @if (isMine(comment)) {
+                    <button
+                      type="button"
+                      class="link"
+                      [id]="'comment-edit-' + comment.id"
+                      (click)="edit(comment.id)"
+                    >
+                      {{ 'request.edit' | transloco
+                      }}<span class="sr">{{ 'comment.this' | transloco }}</span>
+                    </button>
+                  }
                   <button type="button" class="link red" (click)="ask(comment.id, confirmDelete)">
                     {{ 'request.delete' | transloco
                     }}<span class="sr">{{ 'comment.this' | transloco }}</span>

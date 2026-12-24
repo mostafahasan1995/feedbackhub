@@ -51,6 +51,9 @@
         <app-comments [request]="request" />
       </div>
       <aside [attr.aria-label]="'request.details' | transloco">
+        @if (session.isAdmin) {
+          <app-triage [request]="request" [canDelete]="!isMine()" (remove)="confirmDelete.open()" />
+        }
         <div class="box">
           <h2>{{ 'request.details' | transloco }}</h2>
           <dl class="dl">

@@ -34,6 +34,7 @@ import { Votes } from '../requests/votes';
 import { Comments } from './comments';
 import { Progress } from './progress';
 import { RequestStore } from './request-store';
+import { Triage } from './triage';
 
 @Component({
   selector: 'app-request-page',
@@ -51,6 +52,7 @@ import { RequestStore } from './request-store';
     State,
     StatusName,
     TranslocoPipe,
+    Triage,
     Vote,
   ],
   providers: [RequestStore],
@@ -63,7 +65,7 @@ export class RequestPage {
   private readonly injector = inject(Injector);
   private readonly messages = inject(Messages);
   private readonly router = inject(Router);
-  private readonly session = inject(Session);
+  protected readonly session = inject(Session);
 
   private readonly votes = inject(Votes);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap, { requireSync: true });

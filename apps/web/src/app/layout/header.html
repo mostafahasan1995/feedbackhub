@@ -3,6 +3,9 @@
     <a class="logo" routerLink="/"><app-mark />FeedbackHub</a>
     <nav [attr.aria-label]="'shell.mainNav' | transloco">
       <a routerLink="/" [attr.aria-current]="onBoard()">{{ 'board.title' | transloco }}</a>
+      @if (recent(); as queryParams) {
+        <a routerLink="/" [queryParams]="queryParams">{{ 'board.recent' | transloco }}</a>
+      }
     </nav>
     @if (bootstrap.data()) {
       <button

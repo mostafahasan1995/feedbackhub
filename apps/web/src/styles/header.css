@@ -26,5 +26,7 @@
 
 @media(max-width:600px){
   .top .wrap{padding-block:8px 6px}.top nav{order:9;width:100%;overflow-x:auto}.top nav a{flex:none}
+  /* Room for the focus ring, which the scrolling row cuts off. */
+  .top nav{padding:5px;margin:-5px;width:calc(100% + 10px)}
   .top .new span{display:none}.top .new{width:44px;padding:0}
 }

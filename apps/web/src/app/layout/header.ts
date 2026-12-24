@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { filter, map } from 'rxjs';
+import { NEWEST_FIRST, toAddress } from '../board/view';
 import { Session } from '../auth/session';
 import { BootstrapStore } from '../bootstrap/bootstrap-store';
 import { NewRequest } from '../requests/new-request';
@@ -36,6 +37,11 @@ export class Header {
     ),
     { initialValue: this.router.url },
   );
+  /** For an admin: the address of the newest requests, without the filters of the defaults. */
+  protected readonly recent = computed(() => {
+    const settings = this.bootstrap.data()?.settings;
+    return settings && this.session.isAdmin ? toAddress(NEWEST_FIRST, settings) : undefined;
+  });
   protected readonly onBoard = computed(() => {
     const [path] = this.address().split(/[?#]/);
     if (path === '/') return 'page';
