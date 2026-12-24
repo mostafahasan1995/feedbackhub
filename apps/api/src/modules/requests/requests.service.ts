@@ -63,7 +63,7 @@ export class RequestsService {
       userId,
       Prisma.sql`WHERE r.id = ${id}::uuid`,
     );
-    if (!request) throw notFound();
+    if (!request) throw requestNotFound();
     return request;
   }
 
@@ -105,7 +105,7 @@ export class RequestsService {
       where: { id },
       data: { title, description, categoryId },
     });
-    if (count === 0) throw notFound();
+    if (count === 0) throw requestNotFound();
     return this.one(id, user.id);
   }
 
@@ -125,7 +125,7 @@ export class RequestsService {
       where: { id },
       select: { authorId: true, categoryId: true },
     });
-    if (!request) throw notFound();
+    if (!request) throw requestNotFound();
     return request;
   }
 
@@ -188,7 +188,7 @@ export class RequestsService {
   }
 }
 
-const notFound = () =>
+export const requestNotFound = () =>
   new NotFoundException('There is no request with this id.');
 
 /** The filters of a query. Every value is a parameter, never a part of the SQL text. */

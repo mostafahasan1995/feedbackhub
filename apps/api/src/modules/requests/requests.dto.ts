@@ -155,6 +155,14 @@ export class RequestDto {
   commentCount: number;
 }
 
+export class VoteDto {
+  @ApiProperty()
+  voteCount: number;
+
+  @ApiProperty()
+  hasVoted: boolean;
+}
+
 export class RequestPageDto {
   @ApiProperty({ type: [RequestDto] })
   items: RequestDto[];

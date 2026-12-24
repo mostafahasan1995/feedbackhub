@@ -20,6 +20,8 @@ const matrix: Row[] = [
   ['GET /api/requests/:id', 401, 200, 200],
   ['PATCH /api/requests/:id', 401, 403, 403],
   ['DELETE /api/requests/:id', 401, 403, 204],
+  ['PUT /api/requests/:id/vote', 401, 200, 200],
+  ['DELETE /api/requests/:id/vote', 401, 200, 200],
   // The docs page and its files. They show the shape of the API and no data.
   ['GET /api/docs', 200, 200, 200],
   ['GET /api/docs/', 200, 200, 200],

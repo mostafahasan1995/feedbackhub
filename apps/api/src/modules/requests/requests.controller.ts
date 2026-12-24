@@ -6,6 +6,7 @@ import {
   HttpCode,
   Patch,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import {
@@ -27,15 +28,20 @@ import {
   RequestDto,
   RequestPageDto,
   UpdateRequestDto,
+  VoteDto,
 } from './requests.dto.js';
 import { RequestsService } from './requests.service.js';
+import { VotesService } from './votes.service.js';
 
 @ApiTags('requests')
 @ApiBearerAuth()
 @ApiProblem(401)
 @Controller('requests')
 export class RequestsController {
-  constructor(private readonly requests: RequestsService) {}
+  constructor(
+    private readonly requests: RequestsService,
+    private readonly votes: VotesService,
+  ) {}
 
   /** Pinned first, then the sort, then the id. */
   @Get()
@@ -92,5 +98,26 @@ export class RequestsController {
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<void> {
     return this.requests.remove(id, user);
+  }
+
+  /** The user's vote is there afterwards, also when it was there before. */
+  @Put(':id/vote')
+  @ApiOkResponse({ type: VoteDto })
+  @ApiProblem(404)
+  vote(
+    @IdParam() id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<VoteDto> {
+    return this.votes.add(id, user.id);
+  }
+
+  @Delete(':id/vote')
+  @ApiOkResponse({ type: VoteDto })
+  @ApiProblem(404)
+  withdrawVote(
+    @IdParam() id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<VoteDto> {
+    return this.votes.remove(id, user.id);
   }
 }
