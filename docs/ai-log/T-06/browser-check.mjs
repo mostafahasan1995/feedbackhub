@@ -25,6 +25,20 @@ const problem = (route, status, code, detail) =>
 const normal = (route) => (REAL ? route.continue() : json(route, answer()));
 
 const browser = await chromium.launch();
+/** Contrast between the focus ring of the focused element and what is behind it. 3 is the minimum. */
+const ring = (page) =>
+  page.evaluate(() => {
+    const e = document.activeElement;
+    const style = getComputedStyle(e);
+    let behind = e.parentElement;
+    while (getComputedStyle(behind).backgroundColor === 'rgba(0, 0, 0, 0)') behind = behind.parentElement;
+    const light = (colour) => {
+      const [r, g, b] = colour.match(/[\d.]+/g).map((v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const [a, b] = [light(style.outlineColor), light(getComputedStyle(behind).backgroundColor)].sort((x, y) => y - x);
+    return style.outlineStyle === 'none' ? 0 : Math.round(((a + 0.05) / (b + 0.05)) * 100) / 100;
+  });
 const width = (page) => page.evaluate(() => document.documentElement.scrollWidth);
 const focused = (page) => page.evaluate(() => document.activeElement.textContent.trim());
 const mode = (page) => page.evaluate(() => document.documentElement.dataset.mode ?? 'none');
@@ -94,13 +108,45 @@ await page.reload();
 await page.getByRole('heading', { name: 'The board did not load' }).waitFor();
 check('an error on the page gives no second message', (await page.locator('.toast').count()) === 0);
 await shoot('error');
-alice.bootstrap = normal;
 alice.calls.length = 0;
 for (let i = 0; i < 10 && (await focused(page)) !== 'Try again'; i++) await page.keyboard.press('Tab');
 check('Tab reaches "Try again"', (await focused(page)) === 'Try again');
+
+// It fails again: the button and its focus stay, and a message says so.
+for (const theme of ['light', 'dark'])
+  for (const size of [1280, 360]) {
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: size, height: 800 });
+    const name = `message, ${theme} ${size}`;
+    await page.keyboard.press('Enter');
+    await page.locator('.toast').waitFor();
+    check(`${name}: the focus is still on "Try again"`, (await focused(page)) === 'Try again');
+    check(`${name}: nothing scrolls sideways`, (await width(page)) <= size, await width(page));
+    await page.keyboard.press('Tab');
+    check(`${name}: the next Tab is "Close", with a visible ring`, (await focused(page)) === 'Close' && (await ring(page)) >= 3, `${await ring(page)}:1`);
+    check(`${name}: the ring goes around the whole word`, await page.evaluate(() => document.activeElement.scrollWidth <= document.activeElement.clientWidth));
+    await page.screenshot({ path: `${OUT}/message-${theme}${size === 360 ? '-360' : ''}.png` });
+    await page.keyboard.press('Enter');
+    // One second is less than the message's own time.
+    const closed = await page.locator('.toast').waitFor({ state: 'detached', timeout: 1000 }).then(() => true, () => false);
+    check(`${name}: Enter closes it`, closed);
+    await page.keyboard.press('Shift+Tab');
+    check(`${name}: Shift+Tab is back on "Try again"`, (await focused(page)) === 'Try again', await focused(page));
+  }
+await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+await page.setViewportSize({ width: 1280, height: 800 });
+
+// It works: the button stays while the app waits, then the focus moves to the heading.
+alice.bootstrap = (route) => new Promise((resolve) => (release = () => resolve(normal(route))));
+alice.calls.length = 0;
 await page.keyboard.press('Enter');
+await page.locator('.btn.busy').waitFor();
+check('while it tries again, the focus stays on the busy button', (await focused(page)) === 'Try again');
+release();
 await page.getByRole('heading', { name: 'No requests yet' }).waitFor();
 check('"Try again" brings the page back with one call', alice.calls.length === 1);
+check('then the focus is on the heading', (await focused(page)) === 'What should we build next?', await focused(page));
+alice.bootstrap = normal;
 
 // No light flash: hold back the app's code and look at the page that is there without it.
 await page.evaluate((key) => localStorage.setItem(key, '{"theme":"dark","language":"en"}'), KEY);
@@ -143,8 +189,19 @@ await admin.context.close();
 
 // Refused.
 alice.bootstrap = (route) => problem(route, 403, 'registration_refused', 'Only some email domains may register.');
+await page.goto(`${BASE}/refused`);
+await page.locator('app-refused').waitFor();
+check('also on the address /refused', page.url() === `${BASE}/refused`);
+await page.goto(`${BASE}/`);
+await page.locator('app-refused').waitFor();
+await page.evaluate(() => { history.pushState(null, '', '/requests/x'); history.pushState(null, '', '/admin'); });
+await page.goBack();
+await page.goBack();
+await page.waitForTimeout(500);
+check('Back stays on the refusal page', (await page.locator('main h1').innerText()) === 'You cannot use this board' && (await page.locator('.sk').count()) === 0, page.url());
 await page.goto(`${BASE}/requests/x`);
 await page.locator('app-refused').waitFor();
+check('its title', (await page.title()) === 'You cannot use this board · FeedbackHub', await page.title());
 check('a refused user sees the reason, on their address', (await page.locator('main').innerText()).includes('Only some email domains') && page.url() === `${BASE}/requests/x`, page.url());
 await shoot('refused');
 await page.getByRole('button', { name: 'Sign out' }).focus();

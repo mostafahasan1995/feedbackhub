@@ -33,6 +33,20 @@ const focused = () =>
     const e = document.activeElement;
     return `${e.localName} "${(e.getAttribute('aria-label') ?? e.textContent).trim()}"`;
   });
+/** Contrast between the focus ring of the focused element and what is behind it. 3 is the minimum. */
+const ring = (page) =>
+  page.evaluate(() => {
+    const e = document.activeElement;
+    const style = getComputedStyle(e);
+    let behind = e.parentElement;
+    while (getComputedStyle(behind).backgroundColor === 'rgba(0, 0, 0, 0)') behind = behind.parentElement;
+    const light = (colour) => {
+      const [r, g, b] = colour.match(/[\d.]+/g).map((v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const [a, b] = [light(style.outlineColor), light(getComputedStyle(behind).backgroundColor)].sort((x, y) => y - x);
+    return style.outlineStyle === 'none' ? 0 : Math.round(((a + 0.05) / (b + 0.05)) * 100) / 100;
+  });
 const width = () => page.evaluate(() => document.documentElement.scrollWidth);
 
 // Deep link, signed out.
@@ -86,6 +100,12 @@ check('Escape closes it, the focus stays on the button', !(await page.locator('#
 await page.keyboard.press('Enter');
 await page.keyboard.press('Tab');
 check('Tab reaches "Sign out"', /Sign out/.test(await focused()), await focused());
+for (const scheme of ['light', 'dark']) {
+  await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+  check(`the focus ring on "Sign out" is visible, ${scheme}`, (await ring(page)) >= 3, `${await ring(page)}:1`);
+  await page.screenshot({ path: `${OUT}/menu-focus-${scheme}.png` });
+}
+await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
 
 // Tokens and origins.
 const stored = await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }));

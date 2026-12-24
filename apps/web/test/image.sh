@@ -42,4 +42,9 @@ done
 
 echo "6. both themes are still in the built stylesheet"
 body "/$(body / | grep -o 'styles-[A-Z0-9]*\.css')" | grep -o -e '--paper:light-dark([^;]*'
+
+echo "7. the page loads the script that sets the theme before the first paint"
+body / | grep '<script src="theme-init.js"></script>'
+expect /theme-init.js "HTTP/1.1 200"
+body /theme-init.js | grep -o "feedbackhub.appearance" | head -1
 echo "image ok"
