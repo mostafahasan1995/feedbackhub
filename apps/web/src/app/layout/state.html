@@ -1,4 +1,7 @@
 @if (kind() === 'loading') {
+  @if (wholePage()) {
+    <h1 class="sr" tabindex="-1">{{ heading() | transloco }}</h1>
+  }
   <p class="sr" role="status">{{ (announced() ? heading() : '') | transloco }}</p>
   <div aria-hidden="true">
     @for (row of rows; track row) {

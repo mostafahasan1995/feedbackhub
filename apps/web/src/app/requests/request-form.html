@@ -1,0 +1,96 @@
+<form novalidate (submit)="submit($event)">
+  <ng-content />
+  <div class="f">
+    <label [attr.for]="id + '-title'">{{ texts().title | transloco }}</label>
+    <input
+      class="in"
+      [id]="id + '-title'"
+      data-field="title"
+      maxlength="90"
+      autocomplete="off"
+      [attr.aria-describedby]="id + '-title-error ' + id + '-title-count'"
+      [placeholder]="'form.needExample' | transloco"
+      [attr.aria-invalid]="messages().title ? true : null"
+      [readOnly]="busy()"
+      [value]="title()"
+      (input)="write('title', titleField.value)"
+      #titleField
+    />
+    <div class="row small">
+      <span class="err" [id]="id + '-title-error'">
+        @if (messages().title; as message) {
+          <app-icon name="warn" />{{ message | transloco }}
+        }
+      </span>
+      <span class="hint push" [id]="id + '-title-count'">{{
+        'form.count' | transloco: { count: title().length, most: 90 }
+      }}</span>
+    </div>
+  </div>
+  <div class="f">
+    <label [attr.for]="id + '-description'">{{ texts().description | transloco }}</label>
+    <textarea
+      class="in"
+      [id]="id + '-description'"
+      data-field="description"
+      maxlength="1200"
+      [attr.aria-describedby]="id + '-description-error'"
+      [placeholder]="'form.whyExample' | transloco"
+      [attr.aria-invalid]="messages().description ? true : null"
+      [readOnly]="busy()"
+      [value]="description()"
+      (input)="write('description', descriptionField.value)"
+      #descriptionField
+    ></textarea>
+    <span class="err" [id]="id + '-description-error'">
+      @if (messages().description; as message) {
+        <app-icon name="warn" />{{ message | transloco }}
+      }
+    </span>
+  </div>
+  <div
+    class="f"
+    role="radiogroup"
+    [attr.aria-labelledby]="id + '-category'"
+    [attr.aria-describedby]="id + '-category-error'"
+    [attr.aria-invalid]="messages().categoryId ? true : null"
+  >
+    <span class="lab" [id]="id + '-category'">{{ 'request.category' | transloco }}</span>
+    <div class="chips">
+      @for (category of categories(); track category.id; let first = $first) {
+        <label
+          ><input
+            type="radio"
+            name="category"
+            [attr.data-field]="first ? 'categoryId' : null"
+            [value]="category.id"
+            [checked]="category.id === categoryId()"
+            (change)="write('categoryId', category.id)"
+          />{{ category.name }}</label
+        >
+      }
+    </div>
+    <span class="err" [id]="id + '-category-error'">
+      @if (messages().categoryId; as message) {
+        <app-icon name="warn" />{{ message | transloco }}
+      }
+    </span>
+  </div>
+  <!-- Always there, so that a screen reader reads what comes into it. -->
+  <span class="err" role="alert">
+    @if (failure(); as failure) {
+      <app-icon name="warn" />{{ failure.text | transloco: { when: failure.when } }}
+    }
+  </span>
+  <div class="row">
+    <button type="submit" class="btn" [class.busy]="busy()" [attr.aria-disabled]="busy() || null">
+      @if (busy()) {
+        <app-icon name="load" />
+      }
+      {{ texts().save | transloco }}
+    </button>
+    <button type="button" class="btn line" (click)="closed.emit()">
+      {{ 'form.cancel' | transloco }}
+    </button>
+  </div>
+</form>

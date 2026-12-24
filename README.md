@@ -2,7 +2,7 @@
 
 An internal product feedback board. People submit requests, vote and comment; admins set the status, pin and moderate.
 
-Status: the whole stack runs: sign-in, database, API and the web app's shell. The request board is being built.
+Status: the board works. People find, submit, edit and delete requests, vote and comment; an admin sets the status, pins and moderates. The settings, the profile and the admin pages are being built.
 
 ## Documents
 - `DECISIONS.md`: what was chosen, the options, and why.

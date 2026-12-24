@@ -54,6 +54,14 @@ export const alice = {
   realm_access: { roles: ['user'] },
 };
 
+export const bob = {
+  sub: '00000000-0000-4000-8000-000000000003',
+  email: 'bob@feedbackhub.test',
+  email_verified: true,
+  name: 'Bob Miller',
+  realm_access: { roles: ['user'] },
+};
+
 /** The claims of a good token, with the shape that our realm sends. */
 export function claims(overrides: JWTPayload = {}): JWTPayload {
   const now = Math.floor(Date.now() / 1000);

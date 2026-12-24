@@ -1,0 +1,14 @@
+/* Dialog */
+dialog{border:0;border-radius:var(--r-l);padding:0;width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 32px);background:var(--raised);color:var(--ink);box-shadow:var(--shadow)}
+dialog[open]{animation:rise var(--slow) var(--spring)}
+dialog::backdrop{background:#0a0c22a6}
+dialog form{padding:24px;display:grid;gap:18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{font-weight:600;cursor:pointer;min-height:44px;display:flex;align-items:center;padding:0 16px;border-radius:var(--r-s);box-shadow:inset 0 0 0 1.5px var(--edge)}
+.chips label:has(:checked){background:var(--ink);color:var(--paper);box-shadow:none}
+.chips label:has(:focus-visible){outline:3px solid var(--blue);outline-offset:2px}
+.chips input{position:absolute;opacity:0;pointer-events:none}
+
+/* Not in the prototype: it has "Undo" where the app asks first. */
+.ask{width:min(440px,calc(100vw - 24px))}
+.ask[open]{padding:24px;display:grid;gap:18px}

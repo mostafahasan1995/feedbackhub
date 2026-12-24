@@ -59,6 +59,18 @@ describe('the app with its real configuration', () => {
     await fixture.whenStable();
   }
 
+  /** After the bootstrap answer the board asks for its list and for the chart above it. */
+  async function answerWithEmptyBoard() {
+    await answer(200, bootstrapData());
+    for (const chart of [true, false]) {
+      const call = await vi.waitFor(() =>
+        backend.expectOne((r) => r.url === '/api/requests' && r.params.has('open') === chart),
+      );
+      call.flush({ items: [], page: 1, pageSize: 10, total: 0 });
+    }
+    await fixture.whenStable();
+  }
+
   const retryButton = () => page.querySelector<HTMLButtonElement>('main .state button');
   const toasts = () => page.querySelectorAll('#toasts .toast').length;
   const heading = () => page.querySelector('main h1')?.textContent.trim();
@@ -91,16 +103,16 @@ describe('the app with its real configuration', () => {
 
   it('shows the empty state after the answer', async () => {
     await open();
-    await answer(200, bootstrapData());
-    expect(page.querySelector('main h2')?.textContent.trim()).toBe('No requests yet');
+    await answerWithEmptyBoard();
+    expect(page.querySelector('main .state h2')?.textContent.trim()).toBe('No requests yet');
     expect(page.querySelector('.sk')).toBeNull();
-    expect(retryButton()).toBeNull();
+    expect(retryButton()?.textContent.trim()).toBe('New request');
   });
 
   it('shows the error state, without a message on top of it', async () => {
     await open();
     await answer(500);
-    expect(page.querySelector('main h2')?.textContent.trim()).toBe('The board did not load');
+    expect(page.querySelector('main .state h2')?.textContent.trim()).toBe('The board did not load');
     expect(retryButton()?.textContent.trim()).toBe('Try again');
     expect(toasts()).toBe(0);
   });
@@ -128,8 +140,8 @@ describe('the app with its real configuration', () => {
     await answer(500);
     retryButton()?.focus();
     retryButton()?.click();
-    await answer(200, bootstrapData());
-    expect(page.querySelector('main h2')?.textContent.trim()).toBe('No requests yet');
+    await answerWithEmptyBoard();
+    expect(page.querySelector('main .state h2')?.textContent.trim()).toBe('No requests yet');
     expect(document.activeElement).toBe(page.querySelector('main h1'));
     expect(toasts()).toBe(0);
   });

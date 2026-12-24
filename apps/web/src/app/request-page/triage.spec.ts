@@ -1,0 +1,151 @@
+import { TestBed } from '@angular/core/testing';
+import { RealApp, textOf } from '../../testing/real-app';
+import { ALICE, comment, feedbackRequest } from '../../testing/requests';
+
+const PATCH = 'PATCH /api/admin/requests/r1';
+const statuses = [
+  { id: 's1', name: 'New', color: 'blue', progress: 0, isDefault: true },
+  { id: 's3', name: 'Planned', color: 'violet', progress: 40, isDefault: false },
+] as const;
+
+describe('Triage', () => {
+  let app: RealApp;
+
+  const status = () => app.find<HTMLSelectElement>('#triage-status')!;
+  const pin = () => app.find<HTMLInputElement>('#triage-pin')!;
+  const togglePin = async () => {
+    pin().focus();
+    pin().click();
+    await app.settled();
+  };
+
+  async function open(request = feedbackRequest(), roles: ('user' | 'admin')[] = ['admin']) {
+    app = await RealApp.open('/requests/r1', { roles, data: { statuses: [...statuses] } });
+    await app.answer('GET /api/requests/r1', request);
+    await app.answer('GET /api/requests/r1/comments', [
+      comment(),
+      comment({ id: 'k2', author: ALICE }),
+    ]);
+  }
+  const deleteButtons = () => app.texts('main .link.red, main .btn.danger');
+
+  it('is there for an admin only, and so is "Delete" on the comments of others', async () => {
+    await open(feedbackRequest(), ['user']);
+    expect(app.find('app-triage')).toBeNull();
+    expect(app.texts('app-comments article .link')).toEqual([
+      'Edit this comment',
+      'Delete this comment',
+    ]);
+  });
+
+  it('lets an admin delete everything, but edit only their own', async () => {
+    await open();
+    expect(app.texts('app-comments article .link')).toEqual([
+      'Delete this comment',
+      'Edit this comment',
+      'Delete this comment',
+    ]);
+    await app.press('Delete request', 'app-triage');
+    expect(app.find<HTMLDialogElement>('.page > app-confirm dialog')?.open).toBe(true);
+    await app.press('Delete request', '.page > app-confirm');
+    await app.answer('DELETE /api/requests/r1', null, 204);
+    expect(app.router.url).toBe('/');
+    await app.answerBoard();
+  });
+
+  it('has no second delete button on the own request of an admin', async () => {
+    await open(feedbackRequest({ author: ALICE }));
+    expect(app.find('app-triage .danger')).toBeNull();
+    expect(deleteButtons()).toContain('Delete');
+  });
+
+  it('saves a new status at once', async () => {
+    await open();
+    expect(status().value).toBe('s1');
+    expect(app.texts('#triage-status option')).toEqual(['New', 'Planned']);
+    await app.fill('#triage-status', 's3', 'change');
+    const { request } = await app.answer(PATCH, feedbackRequest({ status: { ...statuses[1] } }));
+    expect(request.body).toEqual({ statusId: 's3' });
+    expect(textOf(app.find('.track [aria-current="step"]'))).toBe('Planned');
+    expect(app.toasts).toEqual(['Status changed']);
+  });
+
+  it('pins and unpins', async () => {
+    await open();
+    await togglePin();
+    const { request } = await app.answer(PATCH, feedbackRequest({ pinned: true }));
+    expect(request.body).toEqual({ pinned: true });
+    expect(app.find('.lead .pinned')).not.toBeNull();
+    expect(app.toasts).toEqual(['Pinned to the top of the board']);
+    expect(document.activeElement).toBe(pin());
+    await togglePin();
+    const second = await app.answer(PATCH, feedbackRequest());
+    expect(second.request.body).toEqual({ pinned: false });
+    expect(app.toasts).toContain('Unpinned');
+  });
+
+  it('puts the control back when the call fails, and says why', async () => {
+    await open();
+    await app.fill('#triage-status', 's3', 'change');
+    await app.fail(PATCH, 500);
+    expect(status().value).toBe('s1');
+    await togglePin();
+    await app.fail(PATCH, 403);
+    expect(pin().checked).toBe(false);
+    expect(app.toasts).toHaveLength(2);
+    // A status that was retired meanwhile: a refused field, for which no form is there.
+    await app.fill('#triage-status', 's3', 'change');
+    await app.fail(PATCH, 400, 'validation_failed', { statusId: 'must be in use' });
+    expect(status().value).toBe('s1');
+    expect(app.toasts).toContain('That did not work. Try again.');
+  });
+
+  it('sends one change after the other, so that the last answer is the newest', async () => {
+    await open();
+    await app.fill('#triage-status', 's3', 'change');
+    await togglePin();
+    const status = { ...statuses[1] };
+    const first = await app.answer(PATCH, feedbackRequest({ status }));
+    expect(first.request.body).toEqual({ statusId: 's3' });
+    expect(pin().checked).toBe(true);
+    await app.answer(PATCH, feedbackRequest({ status, pinned: true }));
+    expect(pin().checked).toBe(true);
+    expect(textOf(app.find('.track [aria-current="step"]'))).toBe('Planned');
+  });
+
+  it('does not take over a vote that is newer than the change', async () => {
+    await open();
+    await togglePin();
+    app.find('.vote')!.click();
+    await app.answer('PUT /api/requests/r1/vote', { voteCount: 3, hasVoted: true });
+    await app.answer(PATCH, feedbackRequest({ pinned: true }));
+    expect(app.find('.lead .pinned')).not.toBeNull();
+    expect(app.find('.vote')?.getAttribute('aria-pressed')).toBe('true');
+    expect(app.texts('.dl dd')[2]).toBe('3');
+  });
+
+  it('offers a retired status only while the request has it', async () => {
+    const retired = { id: 's9', name: 'Old one', color: 'grey', progress: 10 } as const;
+    await open(feedbackRequest({ status: retired }));
+    expect(app.texts('#triage-status option')).toEqual(['New', 'Planned', 'Old one']);
+    expect(status().value).toBe('s9');
+  });
+
+  it('gives an admin the link "Recent", whatever their defaults are', async () => {
+    app = await RealApp.open('/', { roles: ['admin'], settings: { 'list.sort': 'top' } });
+    await app.answer('GET /api/requests', { items: [], page: 1, pageSize: 10, total: 0 });
+    await app.press('Recent');
+    expect(app.router.url).toBe('/?sort=new');
+    const { request } = await app.answer('GET /api/requests', {
+      items: [],
+      page: 1,
+      pageSize: 10,
+      total: 0,
+    });
+    expect(request.params.get('sort')).toBe('new');
+
+    TestBed.resetTestingModule();
+    app = await RealApp.open('/');
+    expect(app.texts('nav a')).toEqual(['Board']);
+  });
+});

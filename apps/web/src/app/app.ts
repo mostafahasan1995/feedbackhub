@@ -14,10 +14,11 @@ import { Header } from './layout/header';
 import { focusHeadingAfterNavigation } from './layout/page-focus';
 import { Toasts } from './messages/toasts';
 import { Refused } from './pages/refused';
+import { NewRequestDialog } from './requests/new-request';
 
 @Component({
   selector: 'app-root',
-  imports: [Header, Refused, RouterOutlet, Toasts, TranslocoPipe],
+  imports: [Header, NewRequestDialog, Refused, RouterOutlet, Toasts, TranslocoPipe],
   template: `
     <a class="skip" href="#main" (click)="skipToContent($event)">
       {{ 'shell.skip' | transloco }}
@@ -33,6 +34,7 @@ import { Refused } from './pages/refused';
         <router-outlet />
       }
     </main>
+    <app-new-request />
     <app-toasts />
   `,
 })
