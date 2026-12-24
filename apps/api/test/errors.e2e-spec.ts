@@ -5,6 +5,7 @@ import { IsInt, IsString, MinLength, ValidateNested } from 'class-validator';
 import { PARAMS_PROVIDER_TOKEN } from 'nestjs-pino';
 import request from 'supertest';
 import { loggerOptions } from '../src/config/logger.js';
+import { Public } from '../src/modules/identity/index.js';
 import { createTestApp } from './support/app.js';
 
 class InnerDto {
@@ -22,6 +23,7 @@ class SampleDto {
   inner: InnerDto;
 }
 
+@Public()
 @Controller('sample')
 class SampleController {
   @Post()
