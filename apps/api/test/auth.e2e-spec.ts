@@ -8,7 +8,6 @@ import {
   CurrentUser,
   Roles,
 } from '../src/common/auth/index.js';
-import { SettingsService } from '../src/modules/settings/index.js';
 import { createTestApp } from './support/app.js';
 import {
   admin,
@@ -218,15 +217,14 @@ describe('token check and first login', () => {
   });
 
   describe('registration.policy = domain_restricted', () => {
-    const allowDomains = (...domains: string[]) => {
-      const values: Record<string, unknown> = {
-        'registration.policy': 'domain_restricted',
-        'registration.allowedDomains': domains,
-      };
-      vi.spyOn(app.get(SettingsService), 'get').mockImplementation(
-        async (key) => values[key] as never,
-      );
-    };
+    const allowDomains = (...domains: string[]) =>
+      prisma.appSetting.createMany({
+        data: [
+          { key: 'registration.policy', value: 'domain_restricted' },
+          { key: 'registration.allowedDomains', value: domains },
+        ],
+      });
+    afterEach(() => prisma.appSetting.deleteMany());
 
     it.each([
       ['another domain', ['example.com'], {}, /domain/],
@@ -245,7 +243,7 @@ describe('token check and first login', () => {
         /verif/i,
       ],
     ])('refuses %s', async (_name, domains, overrides, reason) => {
-      allowDomains(...domains);
+      await allowDomains(...domains);
       const response = await get(
         '/api/sample',
         await tokenOf({ ...alice, ...overrides }),
@@ -256,13 +254,13 @@ describe('token check and first login', () => {
     });
 
     it('accepts an allowed domain in any case', async () => {
-      allowDomains('feedbackhub.test');
+      await allowDomains('feedbackhub.test');
       const email = 'Alice@FeedbackHub.Test';
       await get('/api/sample', await tokenOf({ ...alice, email })).expect(200);
     });
 
     it('always accepts an admin', async () => {
-      allowDomains('example.com');
+      await allowDomains('example.com');
       await get(
         '/api/sample',
         await tokenOf({ ...admin, email_verified: false }),
@@ -271,7 +269,7 @@ describe('token check and first login', () => {
 
     it('keeps a user who registered before the policy', async () => {
       await get('/api/sample', await tokenOf(alice)).expect(200);
-      allowDomains('example.com');
+      await allowDomains('example.com');
       await get('/api/sample', await tokenOf(alice)).expect(200);
     });
   });

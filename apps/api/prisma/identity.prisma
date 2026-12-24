@@ -1,12 +1,15 @@
 model User {
   /// The Keycloak "sub".
-  id          String    @id @db.Uuid
-  email       String
-  displayName String    @map("display_name")
-  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  requests    Request[]
-  votes       Vote[]
-  comments    Comment[]
+  id            String        @id @db.Uuid
+  email         String
+  displayName   String        @map("display_name")
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  requests      Request[]
+  votes         Vote[]
+  comments      Comment[]
+  settings      UserSetting[]
+  /// The app settings that this admin changed last.
+  savedSettings AppSetting[]
 
   @@map("users")
 }

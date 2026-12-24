@@ -1,50 +1,64 @@
 import { isUUID } from 'class-validator';
 
-interface Setting<T> {
-  default: T;
+interface Rule<T> {
   isValid: (value: unknown) => value is T;
+  /** The same in words, for the answer to a wrong value. */
+  rule: string;
+}
+
+interface Setting<T> extends Rule<T> {
+  default: T;
   /** A user may set an own value. */
   overridable: boolean;
   /** The web app gets it from /api/bootstrap. */
   clientVisible: boolean;
 }
 
-const oneOf =
-  <const T extends string>(...options: T[]) =>
-  (value: unknown): value is T =>
-    options.includes(value as T);
+const oneOf = <const T extends string>(...options: T[]): Rule<T> => ({
+  isValid: (value): value is T => options.includes(value as T),
+  rule: `must be one of: ${options.join(', ')}`,
+});
 
-const isBoolean = (value: unknown): value is boolean =>
-  typeof value === 'boolean';
+const yesOrNo: Rule<boolean> = {
+  isValid: (value) => typeof value === 'boolean',
+  rule: 'must be true or false',
+};
 
-const isLimit = (value: unknown): value is number =>
-  Number.isInteger(value) && (value as number) >= 1;
+const wholeNumber = (min: number, max: number): Rule<number> => ({
+  isValid: (value): value is number =>
+    Number.isInteger(value) &&
+    (value as number) >= min &&
+    (value as number) <= max,
+  rule: `must be a whole number from ${min} to ${max}`,
+});
 
-const isIdOrNull = (value: unknown): value is string | null =>
-  value === null || isUUID(value);
+const idOrNull: Rule<string | null> = {
+  isValid: (value): value is string | null => value === null || isUUID(value),
+  rule: 'must be an id, or null for no filter',
+};
 
 const domain = /^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/i;
-const isDomainList = (value: unknown): value is string[] =>
-  Array.isArray(value) &&
-  value.every((item) => typeof item === 'string' && domain.test(item));
+const domains: Rule<string[]> = {
+  isValid: (value): value is string[] =>
+    Array.isArray(value) &&
+    value.every((item) => typeof item === 'string' && domain.test(item)),
+  rule: 'must be a list of domains, for example acme.example',
+};
 
 const appOnly = <T>(
   defaultValue: T,
-  isValid: Setting<T>['isValid'],
+  rule: Rule<T>,
   clientVisible = false,
 ): Setting<T> => ({
   default: defaultValue,
-  isValid,
+  ...rule,
   overridable: false,
   clientVisible,
 });
 
-const perUser = <T>(
-  defaultValue: T,
-  isValid: Setting<T>['isValid'],
-): Setting<T> => ({
+const perUser = <T>(defaultValue: T, rule: Rule<T>): Setting<T> => ({
   default: defaultValue,
-  isValid,
+  ...rule,
   overridable: true,
   clientVisible: true,
 });
@@ -60,19 +74,21 @@ export const registry = {
     'open',
     oneOf(...policies),
   ),
-  'registration.allowedDomains': appOnly<string[]>([], isDomainList),
-  'comments.requireApproval': appOnly<boolean>(false, isBoolean),
-  'submissions.maxPerDay': appOnly<number>(10, isLimit),
-  'features.similarRequests': appOnly<boolean>(true, isBoolean, true),
+  'registration.allowedDomains': appOnly<string[]>([], domains),
+  'comments.requireApproval': appOnly<boolean>(false, yesOrNo),
+  'submissions.maxPerDay': appOnly<number>(10, wholeNumber(1, 50)),
+  'features.similarRequests': appOnly<boolean>(true, yesOrNo, true),
 
   'ui.theme': perUser<(typeof themes)[number]>('system', oneOf(...themes)),
   'ui.language': perUser<(typeof languages)[number]>('en', oneOf(...languages)),
   'list.sort': perUser<(typeof sorts)[number]>('new', oneOf(...sorts)),
-  'list.status': perUser<string | null>(null, isIdOrNull),
-  'list.category': perUser<string | null>(null, isIdOrNull),
-  'notifications.emailOnComment': perUser<boolean>(true, isBoolean),
+  'list.status': perUser<string | null>(null, idOrNull),
+  'list.category': perUser<string | null>(null, idOrNull),
+  'notifications.emailOnComment': perUser<boolean>(true, yesOrNo),
 };
 
 export type SettingKey = keyof typeof registry;
 export type SettingValue<K extends SettingKey> =
   (typeof registry)[K]['default'];
+export type SettingValues = { [K in SettingKey]: SettingValue<K> };
+export const settingKeys = Object.keys(registry) as SettingKey[];

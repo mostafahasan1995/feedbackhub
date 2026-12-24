@@ -1,7 +1,6 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { JWTPayload } from 'jose';
 import { PrismaService } from '../src/database/prisma.service.js';
-import { SettingsService } from '../src/modules/settings/index.js';
 import { createTestApp } from './support/app.js';
 import {
   addRequest,
@@ -179,11 +178,9 @@ describe('requests: submit, open, edit, delete', () => {
     });
 
     it('takes the limit from the settings', async () => {
-      const settings = app.get(SettingsService);
-      const get = settings.get.bind(settings);
-      vi.spyOn(settings, 'get').mockImplementation(async (key) =>
-        key === 'submissions.maxPerDay' ? (2 as never) : get(key),
-      );
+      await prisma.appSetting.create({
+        data: { key: 'submissions.maxPerDay', value: 2 },
+      });
       const statuses = [];
       for (let i = 0; i < 3; i++) statuses.push((await submit()).status);
       expect(statuses).toEqual([201, 201, 429]);

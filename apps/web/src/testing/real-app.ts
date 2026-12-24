@@ -20,6 +20,8 @@ interface Options {
   settings?: Partial<BootstrapData['settings']>;
   /** Other parts of the bootstrap answer. */
   data?: Partial<BootstrapData>;
+  /** Not 200: the start of the app fails. */
+  bootstrapStatus?: number;
   /** The requests of the chart. */
   open?: FeedbackRequest[];
 }
@@ -40,7 +42,10 @@ export class RealApp {
     readonly page: HTMLElement,
   ) {}
 
-  static async open(url: string, { roles = ['user'], settings, data, open = [] }: Options = {}) {
+  static async open(
+    url: string,
+    { roles = ['user'], settings, data, bootstrapStatus = 200, open = [] }: Options = {},
+  ) {
     // Before the import: Keycloak binds its methods when the configuration creates it.
     Keycloak.prototype.init = async () => true;
     const { appConfig } = await import('../app/app.config');
@@ -61,7 +66,11 @@ export class RealApp {
     // main.ts starts the app through the router, which then listens to "back".
     app.router.setUpLocationChangeListener();
     await app.router.navigateByUrl(url);
-    await app.answer('GET /api/bootstrap', { ...bootstrapData(settings), ...data });
+    await app.answer(
+      'GET /api/bootstrap',
+      { ...bootstrapData(settings), ...data },
+      bootstrapStatus,
+    );
     if (app.router.url.split('?')[0] === '/')
       await app.answer('GET /api/requests', requestPage(open), 200, isChart);
     return app;

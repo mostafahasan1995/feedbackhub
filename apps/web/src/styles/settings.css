@@ -1,0 +1,55 @@
+/* Admin and preferences */
+.tabs{display:flex;gap:4px;overflow-x:auto;margin-bottom:28px;border-bottom:1px solid var(--line)}
+.tabs a{flex:none;min-height:44px;display:flex;align-items:center;gap:8px;padding:0 14px;text-decoration:none;font-weight:600;color:var(--soft);border-bottom:3px solid transparent}
+.tabs a[aria-current]{color:var(--ink);border-color:var(--blue)}
+.set{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px clamp(24px,5vw,72px);padding-block:28px;border-top:1px solid var(--line)}
+.set:first-of-type{border-top:0;padding-top:0}
+.set h2{font-size:22px}.set>div:first-child p{color:var(--soft);margin-top:8px;font-size:15px}
+.fields{display:grid;gap:20px;max-width:620px}
+.line2 span{display:block;font-weight:400;color:var(--soft);font-size:15px}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.pick label{cursor:pointer;display:grid;gap:8px;border-radius:var(--r-m);padding:10px;box-shadow:inset 0 0 0 1.5px var(--line);transition:box-shadow var(--fast)}
+.pick label:hover{box-shadow:inset 0 0 0 1.5px var(--edge)}
+.pick label:has(:checked){box-shadow:inset 0 0 0 3px var(--blue)}
+.pick label:has(:focus-visible){outline:3px solid var(--blue);outline-offset:3px}
+.pick input{position:absolute;opacity:0;pointer-events:none}
+.thumb{height:72px;border-radius:9px;overflow:hidden;display:grid;grid-template-columns:1fr 1fr}
+.thumb i{display:grid;grid-template-rows:20px 1fr;background:var(--tp)}.thumb i::before{content:"";background:#2a3cff}
+.thumb i::after{content:"";margin:9px 10px;border-radius:4px;background:linear-gradient(var(--tl) 6px,transparent 6px 14px,var(--tl) 14px 20px,transparent 20px)}
+/* In the prototype, style attributes: each half in its own theme. */
+.thumb i{--tp:#fff;--tl:#dcdff6}.thumb.dark i,.thumb.system i:last-child{--tp:#0e1026;--tl:#30355f}
+.rad{display:grid;gap:10px}
+.rad label{display:flex;gap:12px;padding:12px 14px;border-radius:var(--r-m);box-shadow:inset 0 0 0 1.5px var(--line);cursor:pointer}
+.rad label:has(:checked){box-shadow:inset 0 0 0 2.5px var(--blue)}
+.rad input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--blue);flex:none}.rad span{display:block;font-weight:400;color:var(--soft);font-size:15px}
+.tx{display:grid;gap:0}
+.tx li{display:grid;gap:4px;padding:8px 0;border-top:1px solid var(--line);list-style:none}
+.tx{margin:0;padding:0}
+.tx .off{opacity:.62;text-decoration:line-through}.tx .n{color:var(--soft);font-size:15px;white-space:nowrap;margin-inline-start:auto}
+/* In the prototype, a style attribute. */
+.in[type=number]{max-width:140px}
+/* Not in the prototype: the scrolling row cuts the focus ring off, so the ring is inside. */
+.tabs a:focus-visible{outline-offset:-3px}
+.fields [role=status]:empty{display:none}
+/* Not in the prototype: where a value comes from, and the preview of the initials. */
+.pref{display:grid;gap:6px}
+.origin{color:var(--soft);font-size:15px}.origin .link{margin-inline-start:8px}
+.named{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start}.named .av{margin-top:32px}
+/* The prototype has one line for a status. Ours also has a colour, a progress and two more buttons. */
+.fields.wide{max-width:none}
+.bar{display:flex;align-items:start;gap:8px}
+.tx .bar{align-items:center}.tx .bar .pip,.tx .bar .n{flex:none}
+.tx app-text-setting,.bar .f{flex:1 1 150px;max-width:280px;min-width:0}
+.tx .off{min-width:0;overflow-wrap:anywhere}
+.tx .more{flex-wrap:wrap}.tx .more app-text-setting{flex:none;width:96px}
+app-admin-list+app-admin-list .set{border-top:1px solid var(--line);padding-top:28px}
+@media(min-width:761px){.tx.short li{grid-template-columns:minmax(0,1fr) 150px;align-items:center}}
+
+/* Not in the prototype: a name can be 24 or 40 letters without a space. */
+.stat,.opt{white-space:normal;overflow-wrap:anywhere;min-width:0}
+.track li,.chips label{overflow-wrap:anywhere}.chips label{padding-block:8px}
+
+@media(max-width:960px){
+  .opt,.opt .stat{white-space:nowrap}
+  .set{grid-template-columns:minmax(0,1fr)}
+}

@@ -2,7 +2,7 @@
 
 An internal product feedback board. People submit requests, vote and comment; admins set the status, pin and moderate.
 
-Status: the board works. People find, submit, edit and delete requests, vote and comment; an admin sets the status, pins and moderates. The settings, the profile and the admin pages are being built.
+Status: the board works. People find, submit, edit and delete requests, vote and comment, see similar requests while they write, and set their name, theme and defaults. An admin sets the status, pins, moderates, and changes the categories, the statuses and the rules of the board.
 
 ## Documents
 - `DECISIONS.md`: what was chosen, the options, and why.
@@ -101,7 +101,8 @@ npm run start:dev
 - `http://localhost:8090/api/docs` shows the routes; `/api/health/live` and `/api/health/ready` show the state.
 - `npm run seed` adds demo data: the three users, 22 requests, votes and comments. It never changes a row that is there, so it can run again.
 - `npm run check` runs lint, type check and tests. The tests empty `feedbackhub_test` at every start. They refuse a database whose name does not end in `_test`.
-- The settings are environment variables; `.env.example` lists them. The API stops at the start when one is missing or wrong, and names it.
+- Addresses and secrets are environment variables; `.env.example` lists them. The API stops at the start when one is missing or wrong, and names it.
+- The rules of the board, for example who can register and how many requests a person may submit in 24 hours, are in the database. An admin changes them in the app under "Admin", and they count from the next request on.
 
 ### The web app
 Needs Node 24.22.2 (`.nvmrc`) and the stack above. In `apps/web`:

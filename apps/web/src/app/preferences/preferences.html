@@ -1,0 +1,165 @@
+<div class="wrap page" appKeepFocus>
+  <div class="head">
+    <div>
+      <h1 tabindex="-1">{{ 'preferences.title' | transloco }}</h1>
+      <p>{{ 'preferences.text' | transloco }}</p>
+    </div>
+  </div>
+  @if (store.error()) {
+    <app-state
+      kind="error"
+      heading="settings.errorTitle"
+      text="settings.errorText"
+      [canRetry]="true"
+      [busy]="store.retrying()"
+      (retry)="store.retry()"
+    />
+  } @else if (store.shown(); as shown) {
+    @let own = store.own();
+    <section class="set" aria-labelledby="my-profile">
+      <div>
+        <h2 id="my-profile">{{ 'preferences.profile' | transloco }}</h2>
+        <p>{{ 'preferences.profileText' | transloco }}</p>
+      </div>
+      <div class="fields">
+        <div class="named">
+          <app-avatar [userId]="userId" [name]="name()" />
+          <app-text-setting
+            name="name"
+            label="preferences.name"
+            autocomplete="name"
+            [value]="store.value()?.displayName ?? ''"
+            [state]="store.saveState('displayName')"
+            [check]="checkName"
+            (typed)="name.set($event)"
+            (write)="store.save({ displayName: $event })"
+          />
+        </div>
+      </div>
+    </section>
+    <section class="set" aria-labelledby="my-appearance">
+      <div>
+        <h2 id="my-appearance">{{ 'preferences.appearance' | transloco }}</h2>
+        <p>{{ 'preferences.appearanceText' | transloco }}</p>
+      </div>
+      <div class="fields">
+        <div class="pref">
+          <div class="pick" role="radiogroup" [attr.aria-label]="'settings.theme' | transloco">
+            @for (theme of themes; track theme.value) {
+              <label>
+                <input
+                  type="radio"
+                  name="theme"
+                  [id]="'theme-' + theme.value"
+                  [checked]="shown['ui.theme'] === theme.value"
+                  (change)="store.save({ 'ui.theme': $any(theme.value) })"
+                />
+                <span class="thumb" aria-hidden="true" [class]="theme.value"><i></i><i></i></span>
+                {{ theme.text! | transloco }}
+              </label>
+            }
+          </div>
+          <app-origin
+            of="theme"
+            label="settings.theme"
+            [yours]="'ui.theme' in own"
+            (takeBack)="reset('ui.theme', 'theme-' + store.value()!.defaults['ui.theme'])"
+          />
+        </div>
+        <div class="pref">
+          <app-choice
+            name="language"
+            label="settings.language"
+            [options]="languages"
+            [value]="shown['ui.language']"
+            (chosen)="store.save({ 'ui.language': $any($event) })"
+          />
+          <app-origin
+            of="language"
+            label="settings.language"
+            [yours]="'ui.language' in own"
+            (takeBack)="reset('ui.language', 'language')"
+          />
+        </div>
+      </div>
+    </section>
+    <section class="set" aria-labelledby="my-board">
+      <div>
+        <h2 id="my-board">{{ 'preferences.board' | transloco }}</h2>
+        <p>{{ 'preferences.boardText' | transloco }}</p>
+      </div>
+      <div class="fields">
+        <div class="pref">
+          <app-choice
+            name="sort"
+            label="settings.sort"
+            [options]="sorts"
+            [value]="shown['list.sort']"
+            (chosen)="store.save({ 'list.sort': $any($event) })"
+          />
+          <app-origin
+            of="sort"
+            label="settings.sort"
+            [yours]="'list.sort' in own"
+            (takeBack)="reset('list.sort', 'sort')"
+          />
+        </div>
+        <div class="pref">
+          <app-choice
+            name="status"
+            label="settings.status"
+            [options]="statuses()"
+            [value]="shown['list.status'] ?? ''"
+            (chosen)="store.save({ 'list.status': $event || 'any' })"
+          />
+          <app-origin
+            of="status"
+            label="settings.status"
+            [yours]="'list.status' in own"
+            (takeBack)="reset('list.status', 'status')"
+          />
+        </div>
+        <div class="pref">
+          <app-choice
+            name="category"
+            label="settings.category"
+            [options]="categories()"
+            [value]="shown['list.category'] ?? ''"
+            (chosen)="store.save({ 'list.category': $event || 'any' })"
+          />
+          <app-origin
+            of="category"
+            label="settings.category"
+            [yours]="'list.category' in own"
+            (takeBack)="reset('list.category', 'category')"
+          />
+        </div>
+      </div>
+    </section>
+    <section class="set" aria-labelledby="my-email">
+      <div>
+        <h2 id="my-email">{{ 'preferences.email' | transloco }}</h2>
+        <p>{{ 'preferences.emailText' | transloco }}</p>
+      </div>
+      <div class="fields">
+        <div class="pref">
+          <app-switch
+            name="email"
+            label="preferences.comments"
+            text="preferences.commentsText"
+            [on]="shown['notifications.emailOnComment']"
+            (turned)="store.save({ 'notifications.emailOnComment': $event })"
+          />
+          <app-origin
+            of="email"
+            label="preferences.comments"
+            [yours]="'notifications.emailOnComment' in own"
+            (takeBack)="reset('notifications.emailOnComment', 'email')"
+          />
+        </div>
+      </div>
+    </section>
+  } @else {
+    <app-state kind="loading" heading="settings.loading" />
+  }
+</div>

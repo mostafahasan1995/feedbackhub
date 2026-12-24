@@ -27,6 +27,9 @@
       }}</span>
     </div>
   </div>
+  @if (kind() === 'new') {
+    <app-similar [title]="title()" />
+  }
   <div class="f">
     <label [attr.for]="id + '-description'">{{ texts().description | transloco }}</label>
     <textarea
