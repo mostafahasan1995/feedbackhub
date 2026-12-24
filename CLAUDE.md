@@ -99,6 +99,7 @@ Facts only. Never invent an entry.
 ## Commands
 - `docker compose up -d --wait`: PostgreSQL, Keycloak, Mailpit and the gateway. Needs `.env`, a copy of `.env.example`. Added by T-02.
 - `npm run check` in `apps/api` and in `apps/web`: lint, type check and tests. Added by T-03 and T-05.
+- In `apps/web`: `npm start` serves the app for the gateway; `sh test/image.sh <image>` checks a built image. Added by T-05.
 - `npm run e2e` in `e2e`: the browser journeys against the running stack. Added by T-07.
 - `docker compose --profile full up -d --build`: the whole stack on port 8090. Added by T-07.
 

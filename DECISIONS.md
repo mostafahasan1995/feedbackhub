@@ -39,6 +39,24 @@ An entry is added by the ticket that makes the decision real. The reasons are di
 
 ## Frontend
 
+The reasons in this entry are written by the agent. The owner has not discussed them yet.
+
+**Context.** A board, a few forms and an admin area, for signed-in users only. One developer with agents, and one week. The design is the owner's own prototype, in plain CSS.
+
+**Options considered.** NgRx, or signals in services. Angular Material, or our own stylesheet. Angular's build-time translation, or Transloco. An API address in the build, or one origin for everything.
+
+**Choice.** Angular 22.3 with standalone components and no zone.js.
+- **Signals, no NgRx.** A store is a service with a few signals. The app has little shared state: the user, the settings, the lists for the filters. The list itself lives in the URL and on the server. NgRx would add actions, reducers and effects to each of these and solve no problem we have.
+- **No component library.** The prototype already defines each control. Angular Material brings its own look, and we would spend the time on overriding it. Native `<dialog>`, `popover`, checkboxes and selects bring the keyboard behaviour with them.
+- **Transloco.** The language is a user setting and changes at runtime. Angular's own i18n builds one app per language, so a change means loading another app.
+- **No address in the build.** The gateway puts the app, `/api` and `/auth` on one origin. One image runs in every environment, and there is no CORS to configure.
+- **The access token stays in memory.** A script that gets into the page could read local storage at any time later. After a reload, Keycloak's session cookie gives a new token without a question.
+- **A strict Content-Security-Policy.** Only files from our origin run or load, and nothing inline. This is why the build does not put critical CSS into the page.
+
+**Cost.** We test the accessibility of our own controls ourselves. Each full page load goes through Keycloak once, which adds a redirect. A sign-out in another tab is noticed only at the next token refresh, up to five minutes later. A token in memory can still be used by a script while the page is open; a backend that keeps the tokens would prevent this and needs a server-side session.
+
+**When to revisit.** Signals: when several screens change the same data and must stay in step. No component library: when we need a date picker, a data table or a combobox with search. Token in the browser: when the app handles data that is more sensitive than feedback.
+
 ## Database
 
 ## Identity and access
