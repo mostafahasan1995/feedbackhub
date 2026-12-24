@@ -2,6 +2,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { createTestApp } from './support/app.js';
 import { PrismaService } from '../src/database/prisma.service.js';
+import { IdentityAdmin } from '../src/modules/identity/identity-admin.js';
 import {
   addRequest,
   categories,
@@ -24,6 +25,7 @@ const matrix: Row[] = [
   ['GET /api/me', 401, 200, 200],
   ['PATCH /api/me', 401, 200, 200],
   ['PATCH /api/me/settings', 401, 200, 200],
+  ['DELETE /api/me', 401, 204, 409],
   ['GET /api/requests', 401, 200, 200],
   ['POST /api/requests', 401, 201, 201],
   ['GET /api/requests/similar', 401, 200, 200],
@@ -117,7 +119,12 @@ describe('role matrix', () => {
   let prisma: PrismaService;
 
   beforeAll(async () => {
-    app = await createTestApp();
+    app = await createTestApp({
+      override: (builder) =>
+        builder
+          .overrideProvider(IdentityAdmin)
+          .useValue({ deleteUser: async () => undefined }),
+    });
     prisma = app.get(PrismaService);
   });
   afterAll(async () => {

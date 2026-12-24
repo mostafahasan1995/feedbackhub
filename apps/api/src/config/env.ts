@@ -39,6 +39,18 @@ export class Env {
   @IsNotEmpty({ message: 'must not be empty' })
   OIDC_AUDIENCE: string;
 
+  /** The admin API of our realm. Only for deleting an account. Usually an internal address. */
+  @Matches(/^https?:\/\/.+\/admin\/realms\/[^/]+$/, {
+    message: 'must be an http address that ends in /admin/realms/<realm>',
+  })
+  KEYCLOAK_ADMIN_URL: string;
+
+  @IsNotEmpty({ message: 'must not be empty' })
+  KEYCLOAK_ADMIN_CLIENT_ID: string;
+
+  @IsNotEmpty({ message: 'must not be empty' })
+  KEYCLOAK_ADMIN_CLIENT_SECRET: string;
+
   @Type(() => Number)
   @IsInt({ message: 'must be a port number' })
   @Min(1, { message: 'must be a port number' })

@@ -25,6 +25,7 @@ export async function emptyBoard(prisma: PrismaService) {
   await prisma.appSetting.deleteMany();
   await prisma.request.deleteMany();
   await prisma.user.deleteMany();
+  await prisma.deletedUser.deleteMany();
   await prisma.user.createMany({
     data: [admin, alice, bob].map(({ sub, email, name }) => ({
       id: sub,

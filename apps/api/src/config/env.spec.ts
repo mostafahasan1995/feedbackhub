@@ -5,6 +5,9 @@ const valid = {
   OIDC_ISSUER: 'http://localhost:8090/auth/realms/feedbackhub',
   OIDC_JWKS_URI: 'http://keycloak:8080/certs',
   OIDC_AUDIENCE: 'feedbackhub-api',
+  KEYCLOAK_ADMIN_URL: 'http://keycloak:8080/auth/admin/realms/feedbackhub',
+  KEYCLOAK_ADMIN_CLIENT_ID: 'feedbackhub-api',
+  KEYCLOAK_ADMIN_CLIENT_SECRET: 'secret-of-the-client',
 };
 
 describe('validateEnv', () => {
@@ -29,6 +32,13 @@ describe('validateEnv', () => {
     ['OIDC_JWKS_URI', undefined],
     ['OIDC_JWKS_URI', '/certs'],
     ['OIDC_AUDIENCE', ''],
+    ['KEYCLOAK_ADMIN_URL', undefined],
+    ['KEYCLOAK_ADMIN_URL', 'http://keycloak:8080/auth'],
+    ['KEYCLOAK_ADMIN_URL', 'http://keycloak:8080/auth/admin/realms/'],
+    ['KEYCLOAK_ADMIN_URL', 'keycloak/auth/admin/realms/feedbackhub'],
+    ['KEYCLOAK_ADMIN_CLIENT_ID', ''],
+    ['KEYCLOAK_ADMIN_CLIENT_SECRET', undefined],
+    ['KEYCLOAK_ADMIN_CLIENT_SECRET', ''],
     ['PORT', 'abc'],
     ['PORT', '70000'],
     ['LOG_LEVEL', 'loud'],

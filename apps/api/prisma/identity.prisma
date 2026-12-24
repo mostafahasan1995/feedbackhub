@@ -13,3 +13,12 @@ model User {
 
   @@map("users")
 }
+
+/// Accounts that were deleted. A token outlives its account by some minutes, and without this
+/// its next request would look like a first sign-in and create the user again.
+model DeletedUser {
+  id        String   @id @db.Uuid
+  deletedAt DateTime @default(now()) @map("deleted_at") @db.Timestamptz(3)
+
+  @@map("deleted_users")
+}
