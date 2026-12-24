@@ -286,6 +286,7 @@ Order: T-16 first (beside T-17 with a second lane) → T-17 → T-18 → T-19, T
 - Needs: T-17.
 - A: `/api/admin/categories` and `/api/admin/statuses`: add, rename, reorder, retire and restore, delete only when unused (409 with the count), set the default status; a status also takes a colour and a progress.
 - B: the prototype's "Categories and statuses" page with one shared list component; a status row also sets its colour and progress.
+- Rule (the owner, 24 Dec 2026): the last category in use can be neither retired nor deleted → 409, also when two admins act at the same moment.
 - Accept: duplicate name → 409; delete while used → 409; a retired category leaves the submit form and stays on old requests; the default status cannot be retired; switching the default is one transaction.
 - Learn: retire vs delete; referential integrity; 409 vs 400.
 

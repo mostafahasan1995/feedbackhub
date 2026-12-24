@@ -191,6 +191,18 @@ describe('Comments', () => {
       await app.expectNoCall();
     });
 
+    it('keeps the question open until the answer', async () => {
+      expect(app.escape()).toBe(false);
+      app.control('Delete comment').click();
+      expect(app.escape()).toBe(true);
+      await app.settled();
+      await app.press('Cancel', 'app-comments app-confirm');
+      expect(question()?.open).toBe(true);
+      await app.fail(DELETE, 503);
+      expect(question()?.open).toBe(false);
+      expect(app.escape()).toBe(false);
+    });
+
     it('keeps the comment when the call fails', async () => {
       await app.press('Delete comment');
       await app.fail(DELETE, 500);

@@ -12,7 +12,20 @@ export function loggerOptions(level: string): Options {
     },
     // No headers: they hold the access token.
     serializers: {
-      req: ({ id, method, url }) => ({ id, method, url }),
+      // No query: it holds what people search for and the title that they are writing.
+      req: ({
+        id,
+        method,
+        url,
+      }: {
+        id: string;
+        method: string;
+        url: string;
+      }) => ({
+        id,
+        method,
+        url: url.split('?', 1)[0],
+      }),
       res: ({ statusCode }) => ({ statusCode }),
     },
   };

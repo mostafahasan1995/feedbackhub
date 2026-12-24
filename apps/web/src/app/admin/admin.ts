@@ -1,16 +1,24 @@
 import { Component } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { State } from '../layout/state';
 
-/** The place of the admin pages. T-17 and T-19 build them. */
+/** What the admin pages share. Each page is one link. */
 @Component({
   selector: 'app-admin',
-  imports: [State, TranslocoPipe],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, TranslocoPipe],
   template: `<div class="wrap page">
     <div class="head">
       <h1 tabindex="-1">{{ 'admin.title' | transloco }}</h1>
     </div>
-    <app-state kind="empty" heading="admin.emptyTitle" text="admin.emptyText" />
+    <nav class="tabs" [attr.aria-label]="'admin.sections' | transloco">
+      <a routerLink="lists" routerLinkActive ariaCurrentWhenActive="page">{{
+        'admin.lists' | transloco
+      }}</a>
+      <a routerLink="settings" routerLinkActive ariaCurrentWhenActive="page">{{
+        'admin.rules' | transloco
+      }}</a>
+    </nav>
+    <router-outlet />
   </div>`,
 })
 export class Admin {}

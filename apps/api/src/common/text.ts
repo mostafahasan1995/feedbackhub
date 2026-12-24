@@ -10,6 +10,9 @@ interface Limits {
   optional?: boolean;
 }
 
+/** One sign that people can see. A name of zero-width spaces would look like no name at all. */
+const VISIBLE = /[^\p{Cc}\p{Cf}\p{Cs}\p{Z}\p{Default_Ignorable_Code_Point}]/u;
+
 /**
  * Text from outside: without the spaces around it, and with a length that the database accepts.
  * class-validator's own Length counts some signs differently than PostgreSQL does.
@@ -36,6 +39,7 @@ export const Text = (
         validate: (value) => {
           // PostgreSQL cannot store the character 0.
           if (typeof value !== 'string' || value.includes('\0')) return false;
+          if (min > 0 && !VISIBLE.test(value)) return false;
           // Whole characters: an emoji is two units in value.length.
           const length = Array.from(value).length;
           return length >= min && length <= max;

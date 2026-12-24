@@ -42,9 +42,10 @@ export class Header {
     const settings = this.bootstrap.data()?.settings;
     return settings && this.session.isAdmin ? toAddress(NEWEST_FIRST, settings) : undefined;
   });
+  private readonly path = computed(() => this.address().split(/[?#]/)[0]);
   protected readonly onBoard = computed(() => {
-    const [path] = this.address().split(/[?#]/);
-    if (path === '/') return 'page';
-    return path.startsWith('/requests/') ? 'true' : null;
+    if (this.path() === '/') return 'page';
+    return this.path().startsWith('/requests/') ? 'true' : null;
   });
+  protected readonly onAdmin = computed(() => (this.path().startsWith('/admin/') ? 'page' : null));
 }

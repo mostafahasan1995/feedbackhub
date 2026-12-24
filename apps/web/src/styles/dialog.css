@@ -12,3 +12,10 @@ dialog form{padding:24px;display:grid;gap:18px}
 /* Not in the prototype: it has "Undo" where the app asks first. */
 .ask{width:min(440px,calc(100vw - 24px))}
 .ask[open]{padding:24px;display:grid;gap:18px}
+
+/* Requests that look like the new one */
+.dupe{background:var(--pink);color:var(--on-pink);border-radius:var(--r-m);padding:14px 16px;display:grid;gap:4px;animation:drop var(--base) var(--spring)}
+.dupe div{display:flex;align-items:center;gap:12px;border-top:1px solid #12143a33;padding-top:6px;margin-top:4px}
+.dupe div a{font-weight:600;flex:1}
+/* Not in the prototype: the blue of a link and of its ring is too weak on pink, and long words. */
+.dupe a{color:inherit;min-width:0;overflow-wrap:anywhere}.dupe a:focus-visible{outline-color:currentColor}.dupe div span{white-space:nowrap}

@@ -27,6 +27,8 @@ import {
   ListRequestsQuery,
   RequestDto,
   RequestPageDto,
+  SimilarRequestDto,
+  SimilarRequestsQuery,
   UpdateRequestDto,
   VoteDto,
 } from './requests.dto.js';
@@ -63,6 +65,17 @@ export class RequestsController {
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<RequestDto> {
     return this.requests.create(body, user.id);
+  }
+
+  /** Before ":id", which would take the word for an id. */
+  @Get('similar')
+  @ApiOkResponse({ type: [SimilarRequestDto], description: 'Five at most' })
+  @ApiProblem(400)
+  @ApiProblem(404, 'feature_disabled: an admin has switched it off')
+  similar(
+    @Query() { title }: SimilarRequestsQuery,
+  ): Promise<SimilarRequestDto[]> {
+    return this.requests.similar(title);
   }
 
   @Get(':id')

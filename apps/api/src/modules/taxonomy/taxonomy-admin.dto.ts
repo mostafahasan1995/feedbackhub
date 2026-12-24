@@ -1,0 +1,97 @@
+import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
+import {
+  ArrayUnique,
+  Equals,
+  IsArray,
+  IsBoolean,
+  IsEnum,
+  IsInt,
+  IsUUID,
+  Max,
+  Min,
+  ValidateIf,
+} from 'class-validator';
+import { Text } from '../../common/text.js';
+import { StatusColor } from '../../generated/prisma/enums.js';
+import { CategoryDto, StatusDto } from './taxonomy.dto.js';
+
+export class AdminCategoryDto extends CategoryDto {
+  @ApiProperty({ description: 'false: retired, nobody can choose it' })
+  isActive: boolean;
+
+  @ApiProperty({ type: 'integer' })
+  requestCount: number;
+}
+
+export class AdminStatusDto extends StatusDto {
+  @ApiProperty({ description: 'false: retired, nobody can choose it' })
+  isActive: boolean;
+
+  @ApiProperty({ type: 'integer' })
+  requestCount: number;
+}
+
+export class CreateCategoryDto {
+  @Text({ min: 1, max: 24 }, { example: 'Bug' })
+  name: string;
+}
+
+export class CreateStatusDto extends CreateCategoryDto {
+  @ApiProperty({ enum: Object.values(StatusColor) })
+  @IsEnum(StatusColor)
+  color: StatusColor;
+
+  @ApiProperty({
+    type: 'integer',
+    nullable: true,
+    minimum: 0,
+    maximum: 100,
+    description: 'null means "closed without work"',
+  })
+  @ValidateIf((_body, value) => value !== null)
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  progress: number | null;
+}
+
+/** What is not sent stays as it is. Null is not "not sent". */
+export class UpdateCategoryDto extends PartialType(CreateCategoryDto, {
+  skipNullProperties: false,
+}) {
+  @ApiPropertyOptional({ description: 'false retires it, true restores it' })
+  @ValidateIf((_body, value) => value !== undefined)
+  @IsBoolean()
+  isActive?: boolean;
+}
+
+export class UpdateStatusDto extends PartialType(CreateStatusDto, {
+  skipNullProperties: false,
+}) {
+  @ApiPropertyOptional({ description: 'false retires it, true restores it' })
+  @ValidateIf((_body, value) => value !== undefined)
+  @IsBoolean()
+  isActive?: boolean;
+
+  @ApiPropertyOptional({
+    enum: [true],
+    type: Boolean,
+    description:
+      'New requests get this status. The one that had this loses it, so there is always one.',
+  })
+  @ValidateIf((_body, value) => value !== undefined)
+  @Equals(true)
+  isDefault?: true;
+}
+
+export class OrderDto {
+  @ApiProperty({
+    type: [String],
+    format: 'uuid',
+    description: 'All ids, also the retired ones, in the new order',
+  })
+  @IsArray()
+  @ArrayUnique()
+  @IsUUID(undefined, { each: true })
+  ids: string[];
+}

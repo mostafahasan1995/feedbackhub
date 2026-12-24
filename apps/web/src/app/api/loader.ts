@@ -17,7 +17,7 @@ export abstract class Loader<Query, Value> {
   private readonly state = signal<State<Value>>({ status: 'loading' });
   private readonly pending = signal<false | 'load' | 'retry'>(false);
   private readonly queries = new Subject<Query>();
-  private query?: Query;
+  protected query?: Query;
 
   readonly value = computed(() => {
     const state = this.state();

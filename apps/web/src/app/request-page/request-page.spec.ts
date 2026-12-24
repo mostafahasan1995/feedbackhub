@@ -120,7 +120,14 @@ describe('Request page', () => {
       await app.fill('main [data-field="title"]', 'Dark mode everywhere');
       app.control('Save changes').click();
       app.control('Save changes').click();
-      const saved = feedbackRequest({ author: ALICE, title: 'Dark mode everywhere' });
+      // Not what was sent: the page shows what the API has made of it.
+      const saved = feedbackRequest({
+        author: ALICE,
+        title: 'Dark mode everywhere',
+        description: 'In every report, please.',
+        category: { id: 'c2', name: 'Feature' },
+        updatedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
+      });
       const { request } = await app.answer(SAVE, saved);
       expect(request.body).toEqual({
         title: 'Dark mode everywhere',
@@ -128,6 +135,8 @@ describe('Request page', () => {
         categoryId: 'c1',
       });
       expect(heading()).toBe('Dark mode everywhere');
+      expect(textOf(app.find('.prose'))).toBe('In every report, please.');
+      expect(app.texts('.dl dd')).toEqual(['New', 'Feature', '2', '5 days ago']);
       expect(app.toasts).toEqual(['Changes saved']);
       expect(app.focused).toBe('Edit');
       await app.expectNoCall();
@@ -146,6 +155,33 @@ describe('Request page', () => {
       await app.answerBoard(requestPage([saved]));
       expect(app.texts('.item h3')).toEqual(['A better title']);
     });
+
+    it.each(['before', 'after'])(
+      'is on the page that the user opens again, with an old answer %s the save',
+      async (moment) => {
+        const old = feedbackRequest({ author: ALICE });
+        await openMine();
+        await app.press('Edit');
+        await app.fill('main [data-field="title"]', 'A better title');
+        await app.press('Save changes');
+        await app.press('Board');
+        await app.answerBoard(requestPage([old]));
+        await app.press('Dark mode for the reports', '.item');
+        const saved = { ...old, title: 'A better title' };
+        if (moment === 'before') {
+          await app.answer(ONE, old);
+          await app.answer(SAVE, saved);
+        } else {
+          const late = await app.call(ONE);
+          await app.answer(SAVE, saved);
+          expect(late.cancelled).toBe(true);
+          await app.answer(ONE, saved);
+        }
+        await app.answer(COMMENTS, []);
+        expect(heading()).toBe('A better title');
+        await app.expectNoCall();
+      },
+    );
 
     it('says that it failed also when the user has left', async () => {
       await openMine();

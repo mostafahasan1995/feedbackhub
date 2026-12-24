@@ -1,0 +1,24 @@
+// Only what differs from the code is stored. The keys, the defaults and the rules for the values
+// are in src/modules/settings/registry.ts.
+
+model AppSetting {
+  key       String   @id
+  value     Json
+  /// Null when the admin was deleted.
+  updatedBy String?  @map("updated_by") @db.Uuid
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  admin     User?    @relation(fields: [updatedBy], references: [id], onDelete: SetNull)
+
+  @@map("app_settings")
+}
+
+/// What a user has chosen instead of the app's value. No row: the app's value counts.
+model UserSetting {
+  userId String @map("user_id") @db.Uuid
+  key    String
+  value  Json
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, key])
+  @@map("user_settings")
+}

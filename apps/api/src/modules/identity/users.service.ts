@@ -1,4 +1,8 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type { AuthenticatedUser } from '../../common/auth/index.js';
 import { PrismaService } from '../../database/prisma.service.js';
 import { SettingsService } from '../settings/index.js';
@@ -28,6 +32,16 @@ export class UsersService {
       displayName: user.displayName,
       roles: claims.roles,
     };
+  }
+
+  async mustExist(id: string) {
+    const user = await this.prisma.user.findUnique({ where: { id } });
+    if (!user) throw new NotFoundException('This account does not exist.');
+    return user;
+  }
+
+  async rename(id: string, displayName: string): Promise<void> {
+    await this.prisma.user.updateMany({ where: { id }, data: { displayName } });
   }
 
   private async register(claims: TokenClaims) {

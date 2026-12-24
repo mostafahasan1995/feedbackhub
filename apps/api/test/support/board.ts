@@ -20,8 +20,9 @@ interface Sample {
   comments?: ('visible' | 'pending')[];
 }
 
-/** Removes every request and user, and writes our three people. */
+/** Removes every request, user and setting, and writes our three people. */
 export async function emptyBoard(prisma: PrismaService) {
+  await prisma.appSetting.deleteMany();
   await prisma.request.deleteMany();
   await prisma.user.deleteMany();
   await prisma.user.createMany({
@@ -29,6 +30,38 @@ export async function emptyBoard(prisma: PrismaService) {
       id: sub,
       email,
       displayName: name,
+    })),
+  });
+}
+
+/** The two lists as the migration writes them. Only for a board without requests. */
+export async function resetTaxonomy(prisma: PrismaService) {
+  const names = ['Bug', 'Feature', 'Improvement', 'Question'];
+  const steps = [
+    ['New', 'blue', 0],
+    ['Under review', 'amber', 25],
+    ['Planned', 'violet', 50],
+    ['In progress', 'pink', 75],
+    ['Done', 'green', 100],
+    ['Declined', 'grey', null],
+  ] as const;
+  await prisma.category.deleteMany();
+  await prisma.status.deleteMany();
+  await prisma.category.createMany({
+    data: Object.values(categories).map((id, index) => ({
+      id,
+      name: names[index],
+      sortOrder: index + 1,
+    })),
+  });
+  await prisma.status.createMany({
+    data: Object.values(statuses).map((id, index) => ({
+      id,
+      name: steps[index][0],
+      color: steps[index][1],
+      progress: steps[index][2],
+      sortOrder: index + 1,
+      isDefault: index === 0,
     })),
   });
 }
@@ -64,6 +97,9 @@ export async function waitForBlocked(
   count: number,
 ) {
   await vi.waitFor(async () => {
+    // Inside a transaction this view stays as it was at the first look, so a connection that
+    // is opened later would never be in it.
+    await transaction.$executeRaw`SELECT pg_stat_clear_snapshot()`;
     const [{ waiting }] = await transaction.$queryRaw<[{ waiting: number }]>`
       SELECT count(*)::int AS waiting
       FROM pg_stat_activity

@@ -151,4 +151,15 @@ describe('errors and logs', () => {
     expect(entries.every((entry) => entry.req.id === id)).toBe(true);
     expect(lines.join('')).not.toMatch(/secret-|chosen-by/);
   });
+
+  it('logs the path of a call, but not what the user searched or wrote', async () => {
+    const server = app.getHttpServer();
+    await request(server).get('/api/sample/crash?title=my%20secret&q=plan');
+    await request(server).get('/api/nothing?q=my%20secret');
+    const urls = lines.map((line) => JSON.parse(line).req.url);
+    expect(new Set(urls)).toEqual(
+      new Set(['/api/sample/crash', '/api/nothing']),
+    );
+    expect(lines.join('')).not.toMatch(/secret|plan/);
+  });
 });

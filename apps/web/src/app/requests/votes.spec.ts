@@ -135,6 +135,34 @@ describe('Votes', () => {
     expect(shown()).toEqual(['2', 'false']);
   });
 
+  it.each(['before', 'after'])(
+    'that fails does not hide a list that knows better and arrives %s the error',
+    async (moment) => {
+      await openBoard();
+      await app.press('Bug', '.rail');
+      await press();
+      // The gateway gave up, but the API saved the vote, and somebody else voted too.
+      const now = requestPage([feedbackRequest({ voteCount: 4, hasVoted: true })]);
+      if (moment === 'before') await app.answer('GET /api/requests', now);
+      await app.fail(PUT, 504);
+      if (moment === 'after') await app.answer('GET /api/requests', now);
+      expect(shown()).toEqual(['4', 'true']);
+    },
+  );
+
+  it('that fails goes back to the last saved one, not to an older list', async () => {
+    await openBoard();
+    const old = requestPage([feedbackRequest()]);
+    await app.press('Bug', '.rail');
+    await press();
+    await app.answer(PUT, { voteCount: 3, hasVoted: true });
+    await press();
+    await app.fail(DELETE, 503);
+    expect(shown()).toEqual(['3', 'true']);
+    await app.answer('GET /api/requests', old);
+    expect(shown()).toEqual(['3', 'true']);
+  });
+
   it('hops and rolls the number, but not when the device asks for less motion', async () => {
     const animate = vi.spyOn(Element.prototype, 'animate').mockReturnValue({} as Animation);
     const animated = () =>

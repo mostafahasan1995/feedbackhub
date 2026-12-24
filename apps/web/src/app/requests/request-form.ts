@@ -19,6 +19,7 @@ import { inTime } from '../i18n/pipes';
 import { Icon } from '../layout/icon';
 import { FeedbackRequest } from './request';
 import { RequestDraft } from './requests-api';
+import { Similar } from './similar';
 
 type Field = keyof RequestDraft;
 
@@ -37,7 +38,7 @@ let forms = 0;
 /** The fields of a request, for a new one and for an edit. The parent makes the call. */
 @Component({
   selector: 'app-request-form',
-  imports: [Icon, TranslocoPipe],
+  imports: [Icon, Similar, TranslocoPipe],
   templateUrl: './request-form.html',
 })
 export class RequestForm {
@@ -113,6 +114,11 @@ export class RequestForm {
     // The message goes as soon as the field is right, and comes only with the next submit.
     if (this.isGood(field))
       this.refused.update((refused) => new Set([...refused].filter((name) => name !== field)));
+  }
+
+  /** Radio buttons know no "readonly". An arrow key makes a click too, and the focus stays. */
+  protected holdChoice(event: Event): void {
+    if (this.busy()) event.preventDefault();
   }
 
   protected submit(event: Event): void {
