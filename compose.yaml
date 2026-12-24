@@ -73,6 +73,52 @@ services:
       start_period: 240s
     mem_limit: 1g
 
+  # The app itself, only with "--profile full". Without it, run the API and the web app on your own machine.
+  migrate:
+    profiles: [full]
+    image: feedbackhub-api:local
+    build: apps/api
+    command: [npx, prisma, migrate, deploy]
+    environment:
+      DATABASE_URL: &database-url postgresql://feedbackhub:${APP_DB_PASSWORD:?set it in .env}@postgres:5432/feedbackhub
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: 512m
+
+  api:
+    profiles: [full]
+    image: feedbackhub-api:local
+    build: apps/api
+    environment:
+      DATABASE_URL: *database-url
+      OIDC_ISSUER: ${PUBLIC_URL:?set it in .env}/auth/realms/feedbackhub
+      OIDC_JWKS_URI: http://keycloak:8080/auth/realms/feedbackhub/protocol/openid-connect/certs
+      OIDC_AUDIENCE: feedbackhub-api
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      # The image has no curl.
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/health/ready').then((r) => process.exit(r.ok ? 0 : 1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    mem_limit: 384m
+
+  web:
+    profiles: [full]
+    image: feedbackhub-web:local
+    build: apps/web
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8080/]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    mem_limit: 64m
+
   gateway:
     image: caddy:2.11.9-alpine
     environment:
