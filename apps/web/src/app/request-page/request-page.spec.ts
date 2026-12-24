@@ -133,6 +133,43 @@ describe('Request page', () => {
       await app.expectNoCall();
     });
 
+    it('is saved also when the user leaves meanwhile, and the board shows it', async () => {
+      await openMine();
+      await app.press('Edit');
+      await app.fill('main [data-field="title"]', 'A better title');
+      await app.press('Save changes');
+      await app.press('Board');
+      await app.answerBoard(requestPage([feedbackRequest({ author: ALICE })]));
+      const saved = feedbackRequest({ author: ALICE, title: 'A better title' });
+      await app.answer(SAVE, saved);
+      expect(app.toasts).toEqual(['Changes saved']);
+      await app.answerBoard(requestPage([saved]));
+      expect(app.texts('.item h3')).toEqual(['A better title']);
+    });
+
+    it('says that it failed also when the user has left', async () => {
+      await openMine();
+      await app.press('Edit');
+      await app.press('Save changes');
+      await app.press('Board');
+      await app.answerBoard();
+      await app.fail(SAVE, 503);
+      expect(app.toasts).toEqual(['Your changes to the request were not saved.']);
+      await app.expectNoCall();
+    });
+
+    it('does not take over a vote that is newer than the save', async () => {
+      await openMine();
+      await app.press('Edit');
+      await app.press('Save changes');
+      app.find('.vote')!.click();
+      await app.answer('PUT /api/requests/r1/vote', { voteCount: 3, hasVoted: true });
+      await app.answer(SAVE, feedbackRequest({ author: ALICE, title: 'A better title' }));
+      expect(heading()).toBe('A better title');
+      expect(app.find('.vote')?.getAttribute('aria-pressed')).toBe('true');
+      expect(app.texts('.dl dd')[2]).toBe('3');
+    });
+
     it('checks the fields as the dialog does, and shows an error in the form', async () => {
       await openMine();
       await app.press('Edit');
@@ -186,6 +223,19 @@ describe('Request page', () => {
       await app.answerBoard();
       expect(app.focused).toBe('What should we build next?');
       await app.expectNoCall();
+    });
+
+    it('goes on when the user leaves with "back" meanwhile', async () => {
+      await openMine();
+      await app.press('Delete');
+      await app.press('Delete request');
+      expect(app.find('.page > app-confirm dialog')?.getAttribute('closedby')).toBe('none');
+      await app.router.navigateByUrl('/?mine=true');
+      await app.answerBoard();
+      await app.answer(DELETE, null, 204);
+      expect(app.toasts).toEqual(['Request deleted']);
+      expect(app.router.url).toBe('/?mine=true');
+      await app.answerBoard();
     });
 
     it('closes the question and says why when it fails', async () => {

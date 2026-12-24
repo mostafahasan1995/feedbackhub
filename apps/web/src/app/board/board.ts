@@ -118,10 +118,7 @@ export class Board {
 
   /** The rows keep their order, also in "Most voted": the user's place must not jump away. */
   protected toggleVote(request: FeedbackRequest): void {
-    this.votes.toggle(request, (id, votes) => {
-      this.list.change(id, votes);
-      this.open.change(id, votes);
-    });
+    this.votes.toggle(request);
   }
 
   protected type(text: string): void {

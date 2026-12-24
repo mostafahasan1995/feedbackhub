@@ -73,14 +73,14 @@ export class Triage {
   });
 
   constructor() {
-    // One after the other: each answer is the whole request, so an older one must not come last.
+    // One after the other: an older answer must not come last.
     // It does not end with the page. What the admin changed is saved, also after leaving.
     this.changes
       .pipe(
         concatMap(({ id, body, done, undo }) =>
           this.http.patch<FeedbackRequest>(`/api/admin/requests/${id}`, body).pipe(
-            tap((saved) => {
-              this.store.update((shown) => (shown.id === id ? saved : shown));
+            tap(({ status, pinned, updatedAt }) => {
+              this.store.change(id, { status, pinned, updatedAt });
               this.messages.show(done);
             }),
             catchError((error: ApiError) => {
