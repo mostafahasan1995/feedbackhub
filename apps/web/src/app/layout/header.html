@@ -41,6 +41,9 @@
       <a routerLink="/" [queryParams]="{ mine: true }" (click)="menu.hidePopover()">
         <app-icon name="user" />{{ 'board.mine' | transloco }}
       </a>
+      <a routerLink="/preferences" (click)="menu.hidePopover()">
+        <app-icon name="edit" />{{ 'preferences.title' | transloco }}
+      </a>
       <button type="button" class="mi" (click)="session.signOut()">
         <app-icon name="out" />{{ 'shell.signOut' | transloco }}
       </button>

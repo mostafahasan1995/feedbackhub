@@ -104,7 +104,8 @@
   "admin": {
     "title": "Admin",
     "sections": "Admin sections",
-    "rules": "Rules and features"
+    "rules": "Rules and features",
+    "lists": "Categories and statuses"
   },
   "notFound": {
     "title": "Page not found",
@@ -132,7 +133,13 @@
     "titleShort": "Add a few more words so others can find it. At least 8 characters.",
     "descriptionShort": "Explain what you are trying to do, in at least 20 characters.",
     "categoryMissing": "Pick the category that fits best.",
-    "limitUntil": "You have reached the limit for one day. You can submit again {{when}}."
+    "limitUntil": "You have reached the limit for one day. You can submit again {{when}}.",
+    "similar": "Someone may have asked already",
+    "newTab": "(opens in a new tab)",
+    "votes": {
+      "one": "{{count}} vote",
+      "other": "{{count}} votes"
+    }
   },
   "comment": {
     "none": "No comments yet",
@@ -183,7 +190,7 @@
     "limit": "Requests per person per day",
     "limitWrong": "Use a whole number from 1 to 50.",
     "defaults": "Company defaults",
-    "defaultsText": "Used for everyone who has not chosen their own setting.",
+    "defaultsText": "Used for everyone who has not chosen their own setting in Preferences.",
     "features": "Features",
     "featuresText": "Switches take effect for everyone immediately.",
     "similar": "Duplicate suggestions",
@@ -203,5 +210,73 @@
     "themeLight": "Light",
     "themeDark": "Dark",
     "language": "Language"
+  },
+  "preferences": {
+    "title": "Preferences",
+    "text": "Changes are saved as you make them.",
+    "profile": "Profile",
+    "profileText": "How colleagues see you on requests and comments.",
+    "name": "Display name",
+    "nameWrong": "Use 2 to 40 characters.",
+    "appearance": "Appearance",
+    "appearanceText": "System follows the setting on your device.",
+    "board": "Board defaults",
+    "boardText": "What you see first when you open the board.",
+    "email": "Email",
+    "emailText": "Choose which updates reach your inbox.",
+    "comments": "Comments on my requests",
+    "commentsText": "One email per comment.",
+    "default": "Company default",
+    "yours": "Yours",
+    "reset": "Use the default",
+    "resetOf": "Use the default for: {{setting}}"
+  },
+  "lists": {
+    "loading": "Loading the list",
+    "errorTitle": "The list did not load",
+    "empty": "The list is empty.",
+    "categories": "Categories",
+    "categoriesText": "What people choose from when they submit. A retired category stays on old requests but can no longer be picked.",
+    "statuses": "Statuses",
+    "statusesText": "The steps a request goes through, in this order. The filled circle shows how far along it is, in percent. Without a number the request is closed without work.",
+    "new_categories": "New category",
+    "new_statuses": "New status",
+    "add": "Add",
+    "nameOf": "Name of {{name}}",
+    "colourOf": "Colour of {{name}}",
+    "progressOf": "Progress of {{name}} in percent",
+    "nameMissing": "Enter a name first.",
+    "nameLong": "Use up to 24 characters.",
+    "nameUsed": "That name is already used.",
+    "progressWrong": "Use 0 to 100, or nothing.",
+    "notAdded": "Not added yet. Try again.",
+    "requests": {
+      "one": "{{count}} request",
+      "other": "{{count}} requests"
+    },
+    "up": "Move {{name}} up",
+    "down": "Move {{name}} down",
+    "isRetired": "Retired",
+    "retire": "Retire",
+    "retireOf": "Retire {{name}}",
+    "restore": "Restore",
+    "restoreOf": "Restore {{name}}",
+    "isDefault": "Default",
+    "makeDefault": "Make default",
+    "makeDefaultOf": "Make {{name}} the default",
+    "delete": "Delete",
+    "deleteOf": "Delete {{name}}",
+    "added": "Added",
+    "retired": "Retired",
+    "restored": "Restored",
+    "deleted": "Deleted",
+    "changed": "Someone changed the list in the meantime. Here is the new one.",
+    "blue": "Blue",
+    "amber": "Amber",
+    "violet": "Violet",
+    "pink": "Pink",
+    "green": "Green",
+    "teal": "Teal",
+    "grey": "Grey"
   }
 }

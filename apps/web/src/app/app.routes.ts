@@ -5,6 +5,7 @@ import { Rules } from './admin/rules';
 import { Session } from './auth/session';
 import { Board } from './board/board';
 import { NotFound } from './pages/not-found';
+import { Preferences } from './preferences/preferences';
 import { RequestPage } from './request-page/request-page';
 
 /** Without the role the route does not match, so the address ends at "not found". */
@@ -14,6 +15,7 @@ const adminOnly: CanMatchFn = () => inject(Session).isAdmin;
 export const routes: Routes = [
   { path: '', component: Board, title: 'board.title' },
   { path: 'requests/:id', component: RequestPage, title: 'request.title' },
+  { path: 'preferences', component: Preferences, title: 'preferences.title' },
   {
     path: 'admin',
     component: Admin,
