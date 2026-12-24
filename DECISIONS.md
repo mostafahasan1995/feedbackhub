@@ -37,9 +37,41 @@ An entry is added by the ticket that makes the decision real. The reasons are di
 
 ## Architecture
 
+**Context.** One developer, one week, one product. The features are closely linked: a vote belongs to a request, a comment to a request and a user, and a settings change affects all of them.
+
+**Options considered.** A modular monolith, microservices, or one application without inner borders.
+
+**Choice.** A modular monolith: one NestJS application and one database. It has six modules: identity, requests (with votes), comments, taxonomy, settings and notifications. A module uses another one only through what its `index.ts` exports. A lint rule refuses every other import, and a test checks the rule.
+
+**Why.**
+- The data is closely linked, and one database transaction keeps it consistent. With separate services, the same step needs messages and a way to undo half of the work.
+- One developer and one week: one thing to build, test, deploy and debug.
+- Nothing in the brief calls for separate scaling or for separate teams, the two usual reasons for microservices.
+- The borders keep a later split possible.
+
+**Cost.** One crash stops everything, and a busy module cannot be scaled alone, only the whole API. The lint rule guards the code, not the tables: a query can still join tables of two modules, and a split would have to undo that.
+
+**When to revisit.** When one part needs its own scaling or release rhythm, or a second team takes over a module.
+
 ## Frontend
 
 ## Database
+
+**Context.** The data is relational: users, requests, votes, comments, categories and statuses. The list needs filters, two sorts, search and counts.
+
+**Options considered.** PostgreSQL with Prisma, TypeORM or Drizzle as the way to reach it.
+
+**Choice.** PostgreSQL 17 with Prisma 7.10.1. The schema has one file per module in `apps/api/prisma`, and every change is a migration in Git. `prisma migrate deploy` runs them from the same image as the API.
+
+**Why.** The owner's point: the two are widely used together and integrate well. Further:
+- The database itself enforces the rules, for example one vote per user. A check in the code alone fails when two requests arrive at the same moment.
+- Trigram search is built into PostgreSQL (`pg_trgm`), so search needs no second system.
+- Prisma generates the TypeScript types from the schema: a renamed column is a compile error.
+- Prisma writes each change as an SQL file that can be read and reviewed.
+
+**Cost.** Some queries and constraints need hand-written SQL. `prisma migrate dev` needs an empty shadow database to compare with. We gave it its own, `feedbackhub_shadow`: the other way is the right to create databases, which the running app never needs. The Prisma CLI is in the API image, because the image runs the migrations: together with what it installs, it is the largest part of the image.
+
+**When to revisit.** When more queries are written by hand than through Prisma.
 
 ## Identity and access
 
