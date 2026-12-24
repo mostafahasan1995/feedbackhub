@@ -1,0 +1,38 @@
+// The migration adds what Prisma cannot describe: the length and range checks,
+// and the rule that only one status is the default.
+
+model Category {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String    @unique
+  isActive  Boolean   @default(true) @map("is_active")
+  sortOrder Int       @map("sort_order")
+  requests  Request[]
+
+  @@map("categories")
+}
+
+model Status {
+  id        String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String      @unique
+  isActive  Boolean     @default(true) @map("is_active")
+  sortOrder Int         @map("sort_order")
+  isDefault Boolean     @default(false) @map("is_default")
+  color     StatusColor
+  /// 0 to 100. Null means "closed without work". Below 100 the request is open.
+  progress  Int?
+  requests  Request[]
+
+  @@map("statuses")
+}
+
+enum StatusColor {
+  blue
+  amber
+  violet
+  pink
+  green
+  teal
+  grey
+
+  @@map("status_color")
+}
