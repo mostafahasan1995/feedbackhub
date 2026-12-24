@@ -9,7 +9,7 @@ type Row = [route: string, anonymous: number, user: number, admin: number];
 
 /**
  * Every route and what each role gets. A new route needs a row here.
- * Before each row, bob writes a new request. The user is alice, and ":id" is bob's.
+ * Before each row, bob writes a new request with a comment. The user is alice, and ":id" is bob's.
  */
 const matrix: Row[] = [
   ['GET /api/health/live', 200, 200, 200],
@@ -22,6 +22,10 @@ const matrix: Row[] = [
   ['DELETE /api/requests/:id', 401, 403, 204],
   ['PUT /api/requests/:id/vote', 401, 200, 200],
   ['DELETE /api/requests/:id/vote', 401, 200, 200],
+  ['GET /api/requests/:id/comments', 401, 200, 200],
+  ['POST /api/requests/:id/comments', 401, 201, 201],
+  ['PATCH /api/comments/:id', 401, 403, 403],
+  ['DELETE /api/comments/:id', 401, 403, 204],
   // The docs page and its files. They show the shape of the API and no data.
   ['GET /api/docs', 200, 200, 200],
   ['GET /api/docs/', 200, 200, 200],
@@ -40,6 +44,8 @@ const bodies: Record<string, object> = {
     description: 'Long enough for the check of the API.',
     categoryId: categories.bug,
   },
+  'POST /api/requests/:id/comments': { body: 'Hello' },
+  'PATCH /api/comments/:id': { body: 'Changed' },
   'PATCH /api/requests/:id': { title: 'Changed by the matrix' },
 };
 
@@ -91,8 +97,12 @@ describe('role matrix', () => {
       const id = await addRequest(prisma, {
         title: 'Written by bob',
         author: bob.sub,
+        comments: ['visible'],
       });
-      const [method, path] = route.replace(':id', id).split(' ');
+      const comment = await prisma.comment.findFirstOrThrow();
+      const [method, path] = route
+        .replace(':id', route.includes('/comments/:id') ? comment.id : id)
+        .split(' ');
       const tokens = [undefined, await tokenOf(alice), await tokenOf(admin)];
       const statuses: number[] = [];
       for (const token of tokens) {

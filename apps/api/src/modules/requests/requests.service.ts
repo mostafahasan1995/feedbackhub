@@ -67,6 +67,11 @@ export class RequestsService {
     return request;
   }
 
+  /** For the other modules. Throws the 404. */
+  async mustExist(id: string): Promise<void> {
+    await this.owned(id);
+  }
+
   async create(
     { title, description, categoryId }: CreateRequestDto,
     userId: string,

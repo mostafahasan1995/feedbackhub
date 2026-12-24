@@ -9,5 +9,6 @@ import { VotesService } from './votes.service.js';
   imports: [SettingsModule, TaxonomyModule],
   controllers: [RequestsController],
   providers: [RequestsService, VotesService],
+  exports: [RequestsService],
 })
 export class RequestsModule {}
