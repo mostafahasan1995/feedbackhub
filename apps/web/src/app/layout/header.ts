@@ -3,7 +3,7 @@ import { IsActiveMatchOptions, RouterLink, RouterLinkActive } from '@angular/rou
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Session } from '../auth/session';
 import { BootstrapStore } from '../bootstrap/bootstrap-store';
-import { Avatar } from './avatar';
+import { Avatar, initials } from './avatar';
 import { Icon } from './icon';
 import { Mark } from './mark';
 
@@ -20,6 +20,8 @@ export class Header {
   protected readonly name = computed(
     () => this.bootstrap.data()?.user.displayName ?? this.session.name,
   );
+
+  protected readonly initials = computed(() => initials(this.name()));
 
   /** The board stays the current page when its filters change the query. */
   protected readonly samePath: IsActiveMatchOptions = {

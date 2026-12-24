@@ -2,7 +2,7 @@
   "shell": {
     "skip": "Skip to content",
     "mainNav": "Main",
-    "accountMenu": "Account menu",
+    "accountMenu": "{{initials}}, account menu",
     "admin": "Admin",
     "employee": "Employee",
     "signOut": "Sign out"
