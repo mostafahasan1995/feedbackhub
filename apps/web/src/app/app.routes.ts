@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { CanMatchFn, Routes } from '@angular/router';
 import { Admin } from './admin/admin';
+import { Lists } from './admin/lists';
 import { Rules } from './admin/rules';
 import { Session } from './auth/session';
 import { Board } from './board/board';
@@ -21,7 +22,8 @@ export const routes: Routes = [
     component: Admin,
     canMatch: [adminOnly],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'settings' },
+      { path: '', pathMatch: 'full', redirectTo: 'lists' },
+      { path: 'lists', component: Lists, title: 'admin.lists' },
       { path: 'settings', component: Rules, title: 'admin.rules' },
     ],
   },

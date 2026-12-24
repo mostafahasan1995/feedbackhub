@@ -11,6 +11,9 @@ import { TranslocoPipe } from '@jsverse/transloco';
       <h1 tabindex="-1">{{ 'admin.title' | transloco }}</h1>
     </div>
     <nav class="tabs" [attr.aria-label]="'admin.sections' | transloco">
+      <a routerLink="lists" routerLinkActive ariaCurrentWhenActive="page">{{
+        'admin.lists' | transloco
+      }}</a>
       <a routerLink="settings" routerLinkActive ariaCurrentWhenActive="page">{{
         'admin.rules' | transloco
       }}</a>

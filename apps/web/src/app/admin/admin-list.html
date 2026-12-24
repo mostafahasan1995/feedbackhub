@@ -1,0 +1,164 @@
+<section class="set" [attr.aria-labelledby]="kind() + '-title'" [appKeepFocus]="title">
+  <div>
+    <h2 [id]="kind() + '-title'" tabindex="-1" #title>
+      {{ 'lists.' + kind() | transloco }}
+    </h2>
+    <p>{{ 'lists.' + kind() + 'Text' | transloco }}</p>
+  </div>
+  <div class="fields wide">
+    @if (store.error()) {
+      <app-state
+        kind="error"
+        heading="lists.errorTitle"
+        text="settings.errorText"
+        [canRetry]="true"
+        [busy]="store.retrying()"
+        (retry)="store.retry()"
+      />
+    } @else if (store.shown(); as items) {
+      @if (items.length === 0) {
+        <p>{{ 'lists.empty' | transloco }}</p>
+      }
+      <ul class="tx" [appSlide]="items">
+        @for (item of items; track item.id; let index = $index) {
+          <li [attr.data-k]="item.id">
+            <div class="line">
+              @if (isStatus()) {
+                <i
+                  class="pip"
+                  [class.no]="item.progress === null"
+                  [style.--c]="'var(--st-' + item.color + ')'"
+                  [style.--p]="item.progress ?? 0"
+                ></i>
+              }
+              @if (item.isActive) {
+                <app-text-setting
+                  [name]="'name-' + item.id"
+                  label="lists.nameOf"
+                  [labelParams]="{ name: item.name }"
+                  [quiet]="true"
+                  [value]="item.name"
+                  [state]="store.saveState(item.id, 'name')"
+                  [check]="checkName(item.id)"
+                  (write)="store.change(item.id, { name: $event })"
+                />
+              } @else {
+                <span class="off">{{ item.name }}</span>
+                <span class="soft small">{{ 'lists.isRetired' | transloco }}</span>
+              }
+              <span class="n">{{ 'lists.requests' | plural: item.requestCount }}</span>
+              <button
+                type="button"
+                class="icon"
+                [id]="'up-' + item.id"
+                [disabled]="index === 0"
+                [attr.aria-label]="'lists.up' | transloco: { name: item.name }"
+                (click)="move(items, index, -1)"
+              >
+                <app-icon name="up" />
+              </button>
+              <button
+                type="button"
+                class="icon"
+                [id]="'down-' + item.id"
+                [disabled]="index === items.length - 1"
+                [attr.aria-label]="'lists.down' | transloco: { name: item.name }"
+                (click)="move(items, index, 1)"
+              >
+                <app-icon name="down" />
+              </button>
+            </div>
+            <div class="line more">
+              @if (isStatus() && item.isActive) {
+                <app-choice
+                  [name]="'color-' + item.id"
+                  label="lists.colourOf"
+                  [labelParams]="{ name: item.name }"
+                  [quiet]="true"
+                  [options]="colours"
+                  [value]="item.color!"
+                  (chosen)="store.change(item.id, { color: $any($event) })"
+                />
+                <app-text-setting
+                  [name]="'progress-' + item.id"
+                  label="lists.progressOf"
+                  [labelParams]="{ name: item.name }"
+                  [quiet]="true"
+                  type="number"
+                  [min]="0"
+                  [max]="100"
+                  [value]="'' + (item.progress ?? '')"
+                  [state]="store.saveState(item.id, 'progress')"
+                  [check]="checkProgress"
+                  (write)="store.change(item.id, { progress: $event === '' ? null : +$event })"
+                />
+              }
+              @if (item.isDefault) {
+                <span class="soft small">{{ 'lists.isDefault' | transloco }}</span>
+              } @else {
+                @if (isStatus() && item.isActive) {
+                  <button
+                    type="button"
+                    class="link"
+                    [attr.aria-label]="'lists.makeDefaultOf' | transloco: { name: item.name }"
+                    (click)="makeDefault(item.id)"
+                  >
+                    {{ 'lists.makeDefault' | transloco }}
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="link"
+                  [attr.aria-label]="
+                    (item.isActive ? 'lists.retireOf' : 'lists.restoreOf')
+                      | transloco: { name: item.name }
+                  "
+                  (click)="retire(item)"
+                >
+                  {{ (item.isActive ? 'lists.retire' : 'lists.restore') | transloco }}
+                </button>
+                @if (item.requestCount === 0) {
+                  <button
+                    type="button"
+                    class="link red"
+                    [attr.aria-label]="'lists.deleteOf' | transloco: { name: item.name }"
+                    (click)="store.remove(item.id)"
+                  >
+                    {{ 'lists.delete' | transloco }}
+                  </button>
+                }
+              }
+            </div>
+          </li>
+        }
+      </ul>
+      <form class="line" novalidate (submit)="add($event, field)">
+        <div class="f">
+          <label class="sr" [attr.for]="'add-' + kind()">{{
+            'lists.new_' + kind() | transloco
+          }}</label>
+          <input
+            class="in"
+            [id]="'add-' + kind()"
+            autocomplete="off"
+            [placeholder]="'lists.new_' + kind() | transloco"
+            [attr.aria-invalid]="addError() ? true : null"
+            [attr.aria-describedby]="'add-' + kind() + '-error'"
+            (input)="addError.set('')"
+            #field
+          />
+          <span class="err" [id]="'add-' + kind() + '-error'" role="alert">
+            @if (addError()) {
+              <app-icon name="warn" />{{ addError() | transloco }}
+            }
+          </span>
+        </div>
+        <button class="btn" [class.busy]="adding()" [attr.aria-disabled]="adding() || null">
+          <app-icon [name]="adding() ? 'load' : 'plus'" />{{ 'lists.add' | transloco }}
+        </button>
+      </form>
+    } @else {
+      <app-state kind="loading" heading="lists.loading" />
+    }
+  </div>
+</section>

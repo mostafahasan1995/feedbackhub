@@ -1,0 +1,271 @@
+import { bootstrapData } from '../../testing/bootstrap-data';
+import { RealApp, textOf } from '../../testing/real-app';
+import { AdminItem } from './list-store';
+
+const CATEGORIES = 'GET /api/admin/categories';
+const STATUSES = 'GET /api/admin/statuses';
+const BOOTSTRAP = 'GET /api/bootstrap';
+
+const bug: AdminItem = { id: 'c1', name: 'Bug', isActive: true, requestCount: 2 };
+const idea: AdminItem = { id: 'c2', name: 'Idea', isActive: true, requestCount: 0 };
+const old: AdminItem = { id: 'c3', name: 'Old', isActive: false, requestCount: 1 };
+const fresh: AdminItem = {
+  id: 's1',
+  name: 'New',
+  isActive: true,
+  requestCount: 1,
+  color: 'blue',
+  progress: 0,
+  isDefault: true,
+};
+const planned: AdminItem = {
+  ...fresh,
+  id: 's2',
+  name: 'Planned',
+  color: 'violet',
+  progress: 50,
+  isDefault: false,
+};
+const declined: AdminItem = { ...planned, id: 's3', name: 'Declined', progress: null };
+
+describe('Categories and statuses', () => {
+  let app: RealApp;
+
+  async function open(categories = [bug, idea, old], statuses = [fresh, planned, declined]) {
+    app = await RealApp.open('/admin', { roles: ['admin'] });
+    await app.answer(CATEGORIES, categories);
+    await app.answer(STATUSES, statuses);
+  }
+  const list = 'app-admin-list:first-child';
+  const names = (within = list) =>
+    app
+      .all(`${within} li`)
+      .map(
+        (row) =>
+          row.querySelector<HTMLInputElement>('input.in')?.value ??
+          textOf(row.querySelector('.off')),
+      );
+  const input = (id: string) => app.find<HTMLInputElement>(`#${id}`)!;
+  const errorOf = (id: string) => textOf(app.find(`#${id}-error`));
+  /** Answers the change, the new list, and the question of the app for its own new values. */
+  async function saved(call: string, items: AdminItem[], again = CATEGORIES) {
+    const { request } = await app.answer(call, call.startsWith('DELETE') ? null : {});
+    await app.answer(again, items);
+    await app.answer(BOOTSTRAP, bootstrapData());
+    return request.body;
+  }
+
+  it('is the first page of "Admin"', async () => {
+    await open();
+    expect(app.router.url).toBe('/admin/lists');
+    expect(app.control('Categories and statuses', '.tabs').getAttribute('aria-current')).toBe(
+      'page',
+    );
+    expect(app.texts('main h2')).toEqual(['Categories', 'Statuses']);
+    expect(names()).toEqual(['Bug', 'Idea', 'Old']);
+    expect(app.texts(`${list} .n`)).toEqual(['2 requests', '0 requests', '1 request']);
+  });
+
+  it('loads each list on its own, and tries again', async () => {
+    app = await RealApp.open('/admin/lists', { roles: ['admin'] });
+    expect(app.texts('main [role="status"]')).toEqual(['Loading the list', 'Loading the list']);
+    await app.answer(STATUSES, [fresh]);
+    await app.fail(CATEGORIES, 500);
+    expect(textOf(app.find(`${list} app-state h2, ${list} app-state h3`))).toBe(
+      'The list did not load',
+    );
+    expect(names('app-admin-list:last-child')).toEqual(['New']);
+    await app.press('Try again');
+    await app.answer(CATEGORIES, [bug]);
+    expect(names()).toEqual(['Bug']);
+    expect(app.focused).toBe('Admin');
+  });
+
+  it('adds one, and is ready for the next', async () => {
+    await open();
+    input('add-categories').focus();
+    await app.fill('#add-categories', ' Praise ');
+    await app.press('Add', list);
+    const praise = { ...idea, id: 'c4', name: 'Praise' };
+    expect(await saved('POST /api/admin/categories', [bug, idea, old, praise])).toEqual({
+      name: 'Praise',
+    });
+    expect(names()).toEqual(['Bug', 'Idea', 'Old', 'Praise']);
+    expect(input('add-categories').value).toBe('');
+    expect(app.toasts).toEqual(['Added']);
+  });
+
+  it('gives a new status a colour and a progress', async () => {
+    await open();
+    await app.fill('#add-statuses', 'Later');
+    await app.press('Add', 'app-admin-list:last-child');
+    const body = await saved('POST /api/admin/statuses', [fresh], STATUSES);
+    expect(body).toEqual({ name: 'Later', color: 'grey', progress: 0 });
+  });
+
+  it('keeps the next name that is written during the call, and a name that failed', async () => {
+    await open();
+    await app.fill('#add-categories', 'Praise');
+    await app.press('Add', list);
+    await app.press('Add', list);
+    await app.fill('#add-categories', 'Another');
+    await saved('POST /api/admin/categories', [bug]);
+    expect(input('add-categories').value).toBe('Another');
+    await app.press('Add', list);
+    await app.fail('POST /api/admin/categories', 500);
+    expect(input('add-categories').value).toBe('Another');
+    expect(errorOf('add-categories')).toBe('Not added yet. Try again.');
+  });
+
+  it.each([
+    [' ', 'Enter a name first.'],
+    ['bUG', 'That name is already used.'],
+    ['old', 'That name is already used.'],
+    ['x'.repeat(25), 'Use up to 24 characters.'],
+  ])('does not add or rename to "%s"', async (name, message) => {
+    await open();
+    await app.fill('#add-categories', name);
+    await app.press('Add', list);
+    expect(errorOf('add-categories')).toBe(message);
+    expect(document.activeElement).toBe(input('add-categories'));
+    await app.fill('#name-c2', name, 'change');
+    expect(errorOf('name-c2')).toBe(message);
+    await app.expectNoCall();
+  });
+
+  it.each(['{{name}}', '{{ title }}', '<b>x</b>', 'BUG'])('renames to "%s"', async (name) => {
+    await open();
+    await app.fill('#name-c1', name, 'change');
+    expect(await saved('PATCH /api/admin/categories/c1', [{ ...bug, name }])).toEqual({ name });
+    expect(input('name-c1').value).toBe(name);
+    expect(textOf(app.find('label[for="name-c1"]'))).toBe(`Name of ${name}`);
+  });
+
+  it('keeps a new name that did not arrive', async () => {
+    await open();
+    await app.fill('#name-c1', 'Fault', 'change');
+    await app.fail('PATCH /api/admin/categories/c1', 500);
+    expect(input('name-c1').value).toBe('Fault');
+    expect(errorOf('name-c1')).toBe('Not saved yet. Press Enter to try again.');
+    expect(errorOf('name-c2')).toBe('');
+    expect(app.toasts).toEqual(['Something went wrong on our side. Try again in a moment.']);
+  });
+
+  it('moves a row at once, and the focus stays on its button', async () => {
+    await open();
+    await app.press('Move Old up');
+    expect(names()).toEqual(['Bug', 'Old', 'Idea']);
+    expect(document.activeElement?.id).toBe('up-c3');
+    await app.press('Move Old up');
+    expect(names()).toEqual(['Old', 'Bug', 'Idea']);
+    // The first row cannot go higher.
+    expect(document.activeElement?.id).toBe('down-c3');
+    const put = 'PUT /api/admin/categories/order';
+    const first = await app.answer(put, {});
+    expect(first.request.body).toEqual({ ids: ['c1', 'c3', 'c2'] });
+    await app.answer(CATEGORIES, [bug, old, idea]);
+    expect(names()).toEqual(['Old', 'Bug', 'Idea']);
+    const second = await app.answer(put, {});
+    expect(second.request.body).toEqual({ ids: ['c3', 'c1', 'c2'] });
+    await app.answer(CATEGORIES, [old, bug, idea]);
+    expect(names()).toEqual(['Old', 'Bug', 'Idea']);
+  });
+
+  it('moves back when the call fails, and shows what somebody else has changed', async () => {
+    await open();
+    await app.press('Move Idea up');
+    await app.fail('PUT /api/admin/categories/order', 500);
+    expect(names()).toEqual(['Bug', 'Idea', 'Old']);
+    await app.press('Move Idea up');
+    await app.fail('PUT /api/admin/categories/order', 409);
+    await app.answer(CATEGORIES, [bug, idea]);
+    expect(names()).toEqual(['Bug', 'Idea']);
+    expect(app.toasts).toContain('Someone changed the list in the meantime. Here is the new one.');
+  });
+
+  it('retires and restores, and the button keeps the focus', async () => {
+    await open();
+    await app.press('Retire Bug');
+    expect(app.texts(`${list} .off`)).toEqual(['Bug', 'Old']);
+    expect(document.activeElement).toBe(app.control('Restore Bug'));
+    const retired = { ...bug, isActive: false };
+    expect(await saved('PATCH /api/admin/categories/c1', [retired, idea, old])).toEqual({
+      isActive: false,
+    });
+    expect(app.toasts).toEqual(['Retired']);
+    await app.press('Restore Bug');
+    expect(await saved('PATCH /api/admin/categories/c1', [bug, idea, old])).toEqual({
+      isActive: true,
+    });
+  });
+
+  it('offers "Delete" only for one that no request uses', async () => {
+    await open([bug, idea, old], [{ ...fresh, requestCount: 0 }]);
+    expect(app.texts('main .link.red')).toEqual(['Delete']);
+    await app.press('Delete Idea');
+    await app.press('Delete Idea');
+    await saved('DELETE /api/admin/categories/c2', [bug, old]);
+    expect(names()).toEqual(['Bug', 'Old']);
+    // The row is gone with its button.
+    expect(app.focused).toBe('Categories');
+  });
+
+  it('shows the new number when a request came in between', async () => {
+    await open();
+    await app.press('Delete Idea');
+    await app.fail('DELETE /api/admin/categories/c2', 409, 'in_use');
+    await app.answer(CATEGORIES, [bug, { ...idea, requestCount: 1 }, old]);
+    expect(app.texts(`${list} .n`)).toEqual(['2 requests', '1 request', '1 request']);
+    expect(app.toasts).toContain('Someone changed the list in the meantime. Here is the new one.');
+  });
+
+  it('moves the default, which has no "Retire"', async () => {
+    await open();
+    const row = (id: string) => app.find(`[data-k="${id}"]`)!;
+    expect(row('s1').textContent).toContain('Default');
+    expect(row('s1').textContent).not.toContain('Retire');
+    await app.press('Make Planned the default');
+    expect(document.activeElement?.id).toBe('name-s2');
+    const body = await saved(
+      'PATCH /api/admin/statuses/s2',
+      [
+        { ...fresh, isDefault: false },
+        { ...planned, isDefault: true },
+      ],
+      STATUSES,
+    );
+    expect(body).toEqual({ isDefault: true });
+    expect(row('s2').textContent).not.toContain('Retire');
+    expect(row('s1').textContent).toContain('Retire');
+  });
+
+  it('changes the colour and the progress of a status', async () => {
+    await open();
+    const patch = 'PATCH /api/admin/statuses/s2';
+    const pip = () => app.find('[data-k="s2"] .pip')!;
+    await app.fill('#color-s2', 'pink', 'change');
+    expect(pip().getAttribute('style')).toContain('--st-pink');
+    const pink = { ...planned, color: 'pink' as const };
+    expect(await saved(patch, [pink], STATUSES)).toEqual({ color: 'pink' });
+    await app.fill('#progress-s2', '', 'change');
+    expect(pip().classList.contains('no')).toBe(true);
+    expect(await saved(patch, [{ ...pink, progress: null }], STATUSES)).toEqual({ progress: null });
+    for (const wrong of ['101', '-1', '2.5']) {
+      await app.fill('#progress-s2', wrong, 'change');
+      expect(errorOf('progress-s2')).toBe('Use 0 to 100, or nothing.');
+    }
+    await app.expectNoCall();
+    await app.fill('#color-s2', 'teal', 'change');
+    await app.fail(patch, 500);
+    expect(input('color-s2').value).toBe('pink');
+  });
+
+  it('says so when the new list does not arrive', async () => {
+    await open();
+    await app.press('Retire Bug');
+    await app.answer('PATCH /api/admin/categories/c1', {});
+    await app.fail(CATEGORIES, 500);
+    await app.fail(CATEGORIES, 500);
+    expect(app.page.textContent).toContain('The list did not load');
+  });
+});
