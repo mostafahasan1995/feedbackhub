@@ -1,5 +1,6 @@
 import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
+import { reducedMotion } from '../../testing/browser';
 import { RealApp, textOf } from '../../testing/real-app';
 import { ALICE, feedbackRequest, manyRequests, requestPage } from '../../testing/requests';
 
@@ -277,6 +278,19 @@ describe('Board', () => {
     expect(query(await app.answer(LIST, next))).toMatchObject({ page: '3' });
     expect(app.texts('app-request-row')).toHaveLength(3);
     expect(app.texts('.pager .soft')).toEqual(['21 to 23 of 23']);
+  });
+
+  it('lets the rows slide to their new places', async () => {
+    app = await RealApp.open('/');
+    await app.answer(LIST, requestPage(manyRequests(2)));
+    const animate = vi.spyOn(Element.prototype, 'animate');
+    reducedMotion.on = false;
+    await app.fill('#sort', 'top', 'change');
+    await app.answer(LIST, requestPage(manyRequests(3)));
+    reducedMotion.on = true;
+    // jsdom has no layout, so the two old rows do not move. The third one is new.
+    expect(animate.mock.contexts).toEqual([app.all('app-request-row')[2]]);
+    animate.mockRestore();
   });
 
   it('shows the number of open requests and the five most voted, whatever is pinned', async () => {
