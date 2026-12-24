@@ -53,7 +53,7 @@ describe('Preferences', () => {
     expect(textOf(app.find('main h2'))).toBe('The settings did not load');
     await app.press('Try again');
     await app.answer(GET, me());
-    expect(app.all('.set')).toHaveLength(4);
+    expect(app.all('.set')).toHaveLength(5);
     expect(app.focused).toBe('Preferences');
   });
 

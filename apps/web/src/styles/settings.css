@@ -43,6 +43,8 @@
 .tx .off{min-width:0;overflow-wrap:anywhere}
 .tx .more{flex-wrap:wrap}.tx .more app-text-setting{flex:none;width:96px}
 app-admin-list+app-admin-list .set{border-top:1px solid var(--line);padding-top:28px}
+app-delete-account .set:first-of-type{border-top:1px solid var(--line);padding-top:28px}
+#delete-word{max-width:260px}
 @media(min-width:761px){.tx.short li{grid-template-columns:minmax(0,1fr) 150px;align-items:center}}
 
 /* Not in the prototype: a name can be 24 or 40 letters without a space. */

@@ -9,20 +9,31 @@ import { Choice } from '../settings/choice';
 import { filterOptions, languageOptions, SORTS, THEMES } from '../settings/options';
 import { Switch } from '../settings/switch';
 import { Refusal, TextSetting } from '../settings/text-setting';
+import { DeleteAccount } from './delete-account';
 import { Origin } from './origin';
 import { PreferencesStore } from './preferences-store';
 
 /** The settings that belong to one user. Each change is saved at once. */
 @Component({
   selector: 'app-preferences',
-  imports: [Avatar, Choice, KeepFocus, Origin, State, Switch, TextSetting, TranslocoPipe],
+  imports: [
+    Avatar,
+    Choice,
+    DeleteAccount,
+    KeepFocus,
+    Origin,
+    State,
+    Switch,
+    TextSetting,
+    TranslocoPipe,
+  ],
   providers: [PreferencesStore],
   templateUrl: './preferences.html',
 })
 export class Preferences {
   protected readonly store = inject(PreferencesStore);
   protected readonly bootstrap = inject(BootstrapStore);
-  protected readonly userId = inject(Session).userId;
+  protected readonly session = inject(Session);
 
   protected readonly themes = THEMES;
   protected readonly sorts = SORTS;

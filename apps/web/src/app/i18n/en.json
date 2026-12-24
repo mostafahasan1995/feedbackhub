@@ -70,7 +70,7 @@
     "category": "Category",
     "pinned": "Pinned",
     "you": "You",
-    "noAuthor": "Deleted account",
+    "noAuthor": "Deleted user",
     "byline": "{{name}}, {{when}}",
     "votes": {
       "one": "{{count}} vote",
@@ -230,7 +230,12 @@
     "default": "Company default",
     "yours": "Yours",
     "reset": "Use the default",
-    "resetOf": "Use the default for: {{setting}}"
+    "resetOf": "Use the default for: {{setting}}",
+    "delete": "Delete account",
+    "deleteText": "Your profile, votes and settings are removed. Your requests and comments stay on the board without your name.",
+    "deleteWord": "Type {{word}} to confirm",
+    "deleteWrong": "Type {{word}} in capital letters to confirm.",
+    "deleteAction": "Delete my account"
   },
   "lists": {
     "loading": "Loading the list",

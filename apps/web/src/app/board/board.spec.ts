@@ -209,7 +209,7 @@ describe('Board', () => {
     expect(first.classList).toContain('pin');
     expect(textOf(first.querySelector('.cc'))).toBe('11 comment');
     expect(meta(second)).toEqual(['New', 'Bug', 'You, 3 days ago']);
-    expect(meta(third)).toEqual(['New', 'Bug', 'Deleted account, 3 days ago']);
+    expect(meta(third)).toEqual(['New', 'Bug', 'Deleted user, 3 days ago']);
     expect(textOf(app.find('.board [role="status"]'))).toBe('3 requests found');
   });
 

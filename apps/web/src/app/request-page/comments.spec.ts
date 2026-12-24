@@ -29,7 +29,7 @@ describe('Comments', () => {
     ]);
     expect(heading()).toBe('3 comments');
     expect(app.find('app-comments article p')?.textContent).toBe('<b>Me</b> too\nplease');
-    expect(app.texts('app-comments article b')).toEqual(['Bob Miller', 'You', 'Deleted account']);
+    expect(app.texts('app-comments article b')).toEqual(['Bob Miller', 'You', 'Deleted user']);
     expect(app.texts('app-comments .by .small')).toEqual([
       '2 days ago, edited',
       '2 days ago',
