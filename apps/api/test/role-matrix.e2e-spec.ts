@@ -26,6 +26,7 @@ const matrix: Row[] = [
   ['PATCH /api/me/settings', 401, 200, 200],
   ['GET /api/requests', 401, 200, 200],
   ['POST /api/requests', 401, 201, 201],
+  ['GET /api/requests/similar', 401, 200, 200],
   ['GET /api/requests/:id', 401, 200, 200],
   ['PATCH /api/requests/:id', 401, 403, 403],
   ['DELETE /api/requests/:id', 401, 403, 204],
@@ -83,6 +84,11 @@ const bodies: Record<string, object> = {
   'PATCH /api/me': { displayName: 'Changed' },
   'PATCH /api/me/settings': { 'ui.theme': 'dark' },
   'PATCH /api/requests/:id': { title: 'Changed by the matrix' },
+};
+
+/** Good queries, for the routes that need one. */
+const queries: Record<string, object> = {
+  'GET /api/requests/similar': { title: 'matrix' },
 };
 
 /** NestJS registers the logger, a middleware, under this path. */
@@ -154,6 +160,7 @@ describe('role matrix', () => {
       for (const token of tokens) {
         const call = request(app.getHttpServer())
           [method.toLowerCase() as 'get'](path)
+          .query(queries[route] ?? {})
           .send(bodies[route]);
         if (token) call.set('Authorization', `Bearer ${token}`);
         answers.push((await call).status);
