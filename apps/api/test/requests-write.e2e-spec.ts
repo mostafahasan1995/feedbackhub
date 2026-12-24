@@ -191,12 +191,26 @@ describe('requests: submit, open, edit, delete', () => {
 
     it('lets one of several parallel submits through at the limit', async () => {
       for (let i = 0; i < 9; i++) await older(1);
-      const answers = await Promise.all(
-        Array.from({ length: 5 }, () => submit()),
-      );
-      expect(
-        answers.map(({ status }) => status).toSorted((a, b) => a - b),
-      ).toEqual([201, 429, 429, 429, 429]);
+      let answers: ReturnType<typeof submit>[] = [];
+      // Nobody can write a request until this transaction ends. So all five are on their way
+      // at the same time, and the test does not depend on luck.
+      await prisma.$transaction(async (transaction) => {
+        await transaction.$executeRaw`LOCK TABLE requests IN EXCLUSIVE MODE`;
+        answers = Array.from({ length: 5 }, () => submit());
+        await vi.waitFor(async () => {
+          const [{ waiting }] = await transaction.$queryRaw<
+            [{ waiting: number }]
+          >`
+            SELECT count(*)::int AS waiting
+            FROM pg_locks l JOIN pg_database d ON d.oid = l.database
+            WHERE NOT l.granted AND d.datname = current_database()`;
+          expect(waiting).toBe(5);
+        }, 4000);
+      });
+      const statuses = (await Promise.all(answers)).map(({ status }) => status);
+      expect(statuses.toSorted((a, b) => a - b)).toEqual([
+        201, 429, 429, 429, 429,
+      ]);
       expect(await prisma.request.count()).toBe(10);
     });
   });
