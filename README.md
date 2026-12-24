@@ -2,7 +2,7 @@
 
 An internal product feedback board. People submit requests, vote and comment; admins set the status, pin and moderate.
 
-Status: project setup. Nothing runs yet. The first runnable version is v0.1.
+Status: project setup. The sign-in service and the database run; the web app and the API come next. The first runnable version is v0.1.
 
 ## Documents
 - `DECISIONS.md`: what was chosen, the options, and why.
@@ -15,7 +15,28 @@ Status: project setup. Nothing runs yet. The first runnable version is v0.1.
 - `docs/ai-log/`: one log per ticket: the prompt, what went wrong, what the owner changed.
 
 ## How to run
-Added with v0.1.
+Needs Docker with Compose. For now this starts PostgreSQL, Keycloak, a mail catcher and the gateway.
+
+```
+cp .env.example .env
+docker compose up -d --wait
+```
+
+The first start takes about two minutes: Keycloak creates its tables and imports `deploy/keycloak/realm-feedbackhub.json`.
+
+| Address | What |
+| --- | --- |
+| `http://localhost:8090/auth/realms/feedbackhub/account/` | account page: sign in or register |
+| `http://localhost:8090/auth/admin/` | Keycloak console, user `admin`, password `KEYCLOAK_BOOTSTRAP_ADMIN_PASSWORD` |
+| `http://localhost:8025` | Mailpit: every email the stack sends |
+| `localhost:5432` | PostgreSQL: databases `feedbackhub` and `feedbackhub_test`, user `feedbackhub`, password `APP_DB_PASSWORD` |
+
+`http://localhost:8090/` and `/api` answer 502 until the web app and the API exist.
+
+- Sign in as `admin@feedbackhub.test` (password `SEED_ADMIN_PASSWORD`), `alice@feedbackhub.test` or `bob@feedbackhub.test` (password `SEED_USER_PASSWORD`).
+- A new user first confirms the email from Mailpit, then chooses a password.
+- The values in `.env.example` are public. They are for a machine where only you can reach the ports.
+- Passwords, `PUBLIC_URL` and the realm file are read only when the database is empty. After changing them, or the GitHub keys: `docker compose down -v`, then start again. This deletes all local data.
 
 ## Commit convention
 - Conventional Commits, for example `feat(api): add vote endpoint`.
