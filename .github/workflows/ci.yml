@@ -82,7 +82,7 @@ jobs:
 
   # The README, step by step, on a machine that has never seen the project. Takes minutes, so not on every push.
   e2e:
-    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/g3-run-deploy'
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/g3-run-deploy' || github.ref == 'refs/heads/g4-request-board'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
