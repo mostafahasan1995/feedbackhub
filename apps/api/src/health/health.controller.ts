@@ -9,7 +9,7 @@ import { ApiProblem } from '../common/api-problem.js';
 import { Public } from '../common/auth/index.js';
 import { PrismaService } from '../database/prisma.service.js';
 
-/** Shorter than the time limit of a usual probe, so the caller gets the answer. */
+/** A probe must wait longer than this to see the 503. Kubernetes waits 1 s by default. */
 const databaseTimeoutMs = 2000;
 
 class HealthDto {

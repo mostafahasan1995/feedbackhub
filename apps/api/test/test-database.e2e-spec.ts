@@ -10,6 +10,8 @@ describe('test database', () => {
     'postgresql://user:pw@127.0.0.1:1/feedbackhub',
     'postgresql://user:pw@127.0.0.1:1/feedbackhub_test_copy',
     'postgresql://user:pw@127.0.0.1:1/feedbackhub?application_name=x_test',
+    // Prisma opens the first part of the path, here "feedbackhub".
+    'postgresql://user:pw@127.0.0.1:1/feedbackhub/x_test',
     'postgresql://user:pw@127.0.0.1:1/',
     undefined,
   ])('refuses to empty %s', (url) => {
