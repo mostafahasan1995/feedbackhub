@@ -49,7 +49,7 @@ An entry is added by the ticket that makes the decision real. The reasons are th
 
 **Choice.** Keycloak 26.8.4, on the same origin as the app under `/auth`. Its realm is one file, `deploy/keycloak/realm-feedbackhub.json`, imported at the first start.
 - `feedbackhub-web` is a public client: authorization code flow with PKCE (S256) only. The implicit and password grants are off.
-- `feedbackhub-api` is a confidential client with no user sign-in. Its service account has one role, `manage-users`, for account deletion, and the client scope `kc-admin-api`: without it Keycloak's admin API refuses the token.
+- `feedbackhub-api` is a confidential client with no user sign-in. Its service account has one role, `manage-users`, for account deletion, and the client scope `kc-admin-api`: without it Keycloak's admin API refuses the token. `manage-users` also lets it set passwords and give the role `admin`, so its secret must be protected like an admin password.
 - "Full scope allowed" is off for both clients. The token in the browser carries only `user` and `admin`, so it cannot change the account in Keycloak itself.
 - An audience mapper puts `feedbackhub-api` in the access token, so the API can refuse tokens made for something else.
 - New users must confirm their email. This includes users who come from GitHub: "Trust email" is off.
