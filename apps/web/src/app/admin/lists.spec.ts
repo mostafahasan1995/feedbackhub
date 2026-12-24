@@ -188,6 +188,109 @@ describe('Categories and statuses', () => {
     await app.expectNoCall();
   });
 
+  describe('a move', () => {
+    const PUT = 'PUT /api/admin/categories/order';
+    const order = async (items: AdminItem[]) =>
+      ((await saved(PUT, items)) as { ids: string[] }).ids;
+
+    it('after a delete that is still running does not send the deleted one', async () => {
+      await open();
+      await app.press('Delete Idea');
+      await app.press('Delete category');
+      await app.press('Move Old up');
+      await saved('DELETE /api/admin/categories/c2', [bug, old]);
+      expect(names()).toEqual(['Bug', 'Old']);
+      // Above "Idea" was the wish, so "Old" stays below "Bug".
+      expect(await order([bug, old])).toEqual(['c1', 'c3']);
+      expect(app.toasts).toEqual(['Deleted', 'Saved']);
+    });
+
+    it('after an "Add" that is still running leaves the new one at the end', async () => {
+      await open();
+      await app.fill('#add-categories', 'Praise');
+      await app.press('Add', list);
+      await app.press('Move Old up');
+      const praise = { ...idea, id: 'c4', name: 'Praise' };
+      await saved('POST /api/admin/categories', [bug, idea, old, praise]);
+      expect(names()).toEqual(['Bug', 'Old', 'Idea', 'Praise']);
+      expect(await order([bug, old, idea, praise])).toEqual(['c1', 'c3', 'c2', 'c4']);
+    });
+
+    it.each([
+      ['Move Old up', 'up-c3'],
+      ['Move Bug down', 'down-c1'],
+    ])('that fails keeps the focus: %s', async (name, id) => {
+      await open();
+      await app.press(name);
+      expect(document.activeElement?.id).toBe(id);
+      await app.fail(PUT, 500);
+      expect(names()).toEqual(['Bug', 'Idea', 'Old']);
+      expect(document.activeElement?.id).toBe(id);
+    });
+
+    it('that fails goes to the other button when its own is off again', async () => {
+      await open([bug, idea]);
+      await app.press('Move Idea up');
+      expect(document.activeElement?.id).toBe('down-c2');
+      await app.fail(PUT, 500);
+      expect(document.activeElement?.id).toBe('up-c2');
+    });
+
+    it('that fails does not take the focus from another place', async () => {
+      await open();
+      await app.press('Move Old up');
+      input('add-categories').focus();
+      await app.fail(PUT, 500);
+      expect(document.activeElement).toBe(input('add-categories'));
+    });
+  });
+
+  it('keeps the last category in use, and says why', async () => {
+    await open([{ ...bug, requestCount: 0 }, old]);
+    const why = 'This is the last category in use. Without it nobody could submit a request.';
+    await app.press('Retire Bug');
+    await app.fail('PATCH /api/admin/categories/c1', 409, 'last_category');
+    await app.answer(CATEGORIES, [{ ...bug, requestCount: 0 }, old]);
+    expect(app.toasts).toEqual([why]);
+    expect(app.texts(`${list} .off`)).toEqual(['Old']);
+    expect(document.activeElement).toBe(app.control('Retire Bug'));
+
+    await app.press('Delete Bug');
+    await app.press('Delete category');
+    await app.fail('DELETE /api/admin/categories/c1', 409, 'last_category');
+    await app.answer(CATEGORIES, [{ ...bug, requestCount: 0 }, old]);
+    expect(names()).toEqual(['Bug', 'Old']);
+    expect(app.toasts).not.toContain(
+      'Someone changed the list in the meantime. Here is the new one.',
+    );
+    await app.expectNoCall();
+  });
+
+  it('takes a row away that somebody else has deleted', async () => {
+    await open();
+    await app.press('Retire Idea');
+    await app.fail('PATCH /api/admin/categories/c2', 404, 'not_found');
+    await app.answer(CATEGORIES, [bug, old]);
+    expect(names()).toEqual(['Bug', 'Old']);
+    expect(app.toasts).toHaveLength(1);
+  });
+
+  it('finds a used name also when it is written with other characters', async () => {
+    await open([{ ...bug, name: 'Caf\u00e9' }, idea]);
+    await app.fill('#name-c2', 'CAFE\u0301', 'change');
+    expect(errorOf('name-c2')).toBe('That name is already used.');
+    await app.expectNoCall();
+  });
+
+  it('keeps a progress that did not arrive', async () => {
+    await open();
+    await app.fill('#progress-s2', '60', 'change');
+    await app.fail('PATCH /api/admin/statuses/s2', 500);
+    expect(input('progress-s2').value).toBe('60');
+    expect(errorOf('progress-s2')).toBe('Not saved yet. Press Enter to try again.');
+    expect(errorOf('name-s2')).toBe('');
+  });
+
   it('moves back when the call fails, and shows what somebody else has changed', async () => {
     await open();
     await app.press('Move Idea up');

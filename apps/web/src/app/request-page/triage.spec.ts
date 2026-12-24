@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { RealApp, textOf } from '../../testing/real-app';
-import { ALICE, comment, feedbackRequest } from '../../testing/requests';
+import { ALICE, comment, feedbackRequest, requestPage } from '../../testing/requests';
 
 const PATCH = 'PATCH /api/admin/requests/r1';
 const statuses = [
@@ -111,6 +111,19 @@ describe('Triage', () => {
     await app.answer(PATCH, feedbackRequest({ status, pinned: true }));
     expect(pin().checked).toBe(true);
     expect(textOf(app.find('.track [aria-current="step"]'))).toBe('Planned');
+  });
+
+  it('is on the board also when the user leaves before the answer', async () => {
+    await open();
+    await togglePin();
+    await app.press('Board', 'header');
+    await app.answerBoard(requestPage([feedbackRequest()]));
+    expect(app.find('.item .pinned')).toBeNull();
+    const pinned = feedbackRequest({ pinned: true });
+    await app.answer(PATCH, pinned);
+    await app.answerBoard(requestPage([pinned]));
+    expect(app.find('.item .pinned')).not.toBeNull();
+    expect(app.toasts).toEqual(['Pinned to the top of the board']);
   });
 
   it('does not take over a vote that is newer than the change', async () => {

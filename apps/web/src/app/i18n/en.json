@@ -316,6 +316,7 @@
     "retired": "Retired",
     "restored": "Restored",
     "deleted": "Deleted",
+    "lastCategory": "This is the last category in use. Without it nobody could submit a request.",
     "changed": "Someone changed the list in the meantime. Here is the new one.",
     "blue": "Blue",
     "amber": "Amber",

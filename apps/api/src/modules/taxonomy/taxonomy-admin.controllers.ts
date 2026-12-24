@@ -71,7 +71,7 @@ export class CategoriesAdminController {
   @ApiOkResponse({ type: AdminCategoryDto })
   @ApiProblem(400)
   @ApiProblem(404)
-  @ApiProblem(409, 'name_taken')
+  @ApiProblem(409, 'name_taken or last_category')
   change(
     @IdParam() id: string,
     @Body() body: UpdateCategoryDto,
@@ -83,7 +83,7 @@ export class CategoriesAdminController {
   @HttpCode(204)
   @ApiNoContentResponse()
   @ApiProblem(404)
-  @ApiProblem(409, 'in_use, with the number of requests')
+  @ApiProblem(409, 'in_use, with the number of requests; or last_category')
   remove(@IdParam() id: string): Promise<void> {
     return this.taxonomy.remove('category', id);
   }

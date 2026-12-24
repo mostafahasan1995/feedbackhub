@@ -31,9 +31,10 @@
         }
       </div>
       <!-- Always there: a screen reader reads only what changes in it. -->
-      <p role="status">
-        {{ (wantsDomains() && !restricted() ? 'rules.domainsMissing' : '') | transloco }}
-      </p>
+      <p
+        role="status"
+        [textContent]="(wantsDomains() && !restricted() ? 'rules.domainsMissing' : '') | transloco"
+      ></p>
       @if (wantsDomains()) {
         <app-text-setting
           name="domains"

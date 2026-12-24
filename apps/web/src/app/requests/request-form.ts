@@ -116,6 +116,11 @@ export class RequestForm {
       this.refused.update((refused) => new Set([...refused].filter((name) => name !== field)));
   }
 
+  /** Radio buttons know no "readonly". An arrow key makes a click too, and the focus stays. */
+  protected holdChoice(event: Event): void {
+    if (this.busy()) event.preventDefault();
+  }
+
   protected submit(event: Event): void {
     event.preventDefault();
     const wrong = FIELDS.filter((field) => !this.isGood(field));

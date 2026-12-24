@@ -115,9 +115,8 @@ export class RequestPage {
     this.saveError.set(undefined);
     // Goes on when the user leaves the page, and the message comes there.
     this.api.update(id, draft).subscribe({
-      next: ({ title, description, category, updatedAt }) => {
+      next: () => {
         this.saving.set(false);
-        this.store.change(id, { title, description, category, updatedAt });
         if (this.isOpen(id)) this.stopEditing();
         this.messages.show('request.saved');
       },

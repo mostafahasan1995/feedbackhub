@@ -4,7 +4,7 @@
 .tabs a[aria-current]{color:var(--ink);border-color:var(--blue)}
 .set{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px clamp(24px,5vw,72px);padding-block:28px;border-top:1px solid var(--line)}
 .set:first-of-type{border-top:0;padding-top:0}
-.set h2{font-size:22px}.set>div:first-child p{color:var(--soft);margin-top:8px;font-size:15px}
+.set>div h2{font-size:22px}.set>div:first-child p{color:var(--soft);margin-top:8px;font-size:15px}
 .fields{display:grid;gap:20px;max-width:620px}
 .line2 span{display:block;font-weight:400;color:var(--soft);font-size:15px}
 .pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
@@ -30,7 +30,8 @@
 .in[type=number]{max-width:140px}
 /* Not in the prototype: the scrolling row cuts the focus ring off, so the ring is inside. */
 .tabs a:focus-visible{outline-offset:-3px}
-.fields [role=status]:empty{display:none}
+/* Without a text it takes no gap of the grid, but it stays there for screen readers. */
+.fields>[role=status]:empty{position:absolute}
 /* Not in the prototype: where a value comes from, and the preview of the initials. */
 .pref{display:grid;gap:6px}
 .origin{color:var(--soft);font-size:15px}.origin .link{margin-inline-start:8px}
@@ -42,7 +43,7 @@
 .tx app-text-setting,.bar .f{flex:1 1 150px;max-width:280px;min-width:0}
 .tx .off,.tx .mail{min-width:0;overflow-wrap:anywhere}
 .tx .more{flex-wrap:wrap}.tx .more app-text-setting{flex:none;width:96px}
-app-admin-list+app-admin-list .set{border-top:1px solid var(--line);padding-top:28px}
+app-admin-list+app-admin-list .set:first-of-type{border-top:1px solid var(--line);padding-top:28px}
 app-delete-account .set:first-of-type{border-top:1px solid var(--line);padding-top:28px}
 #delete-word{max-width:260px}
 @media(min-width:761px){.tx.short li{grid-template-columns:minmax(0,1fr) 150px;align-items:center}}

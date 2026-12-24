@@ -95,6 +95,7 @@ export class TaxonomyAdminService {
           { errorCode: 'default_status' },
         );
       }
+      if (!inUse) checkLastCategory(kind, all, id);
       if (isDefault(data) && !isDefault(item)) {
         // Both steps or none. The database takes only one default at a time.
         await transaction.status.updateMany({
@@ -130,12 +131,15 @@ export class TaxonomyAdminService {
   async remove(kind: Kind, id: string): Promise<void> {
     try {
       await this.alone(async (transaction) => {
-        const item = await this.one(transaction, kind, id);
+        const all = await this.read(transaction, kind);
+        const item = all.find((one) => one.id === id);
+        if (!item) throw notFound();
         if (isDefault(item)) {
           throw new ConflictException('New requests need this status.', {
             errorCode: 'default_status',
           });
         }
+        checkLastCategory(kind, all, id);
         // The database knows better than a count: a request can arrive in this moment.
         await table(transaction, kind).delete({ where: { id } });
       });
@@ -150,8 +154,8 @@ export class TaxonomyAdminService {
   }
 
   /**
-   * Changes of the lists wait for each other. A name, the order and "exactly one default" depend
-   * on more than one row, and so on what another admin does at the same moment.
+   * Changes of the lists wait for each other. A name, the order, "exactly one default" and "one
+   * category in use" depend on more than one row, and so on what another admin does meanwhile.
    */
   private alone<T>(
     work: (transaction: Prisma.TransactionClient) => Promise<T>,
@@ -193,6 +197,21 @@ const isDefault = (item: object) =>
   'isDefault' in item && item.isDefault === true;
 
 const notFound = () => new NotFoundException('There is nothing with this id.');
+
+/** For the statuses, the default one is always in use. The categories have no default. */
+function checkLastCategory(
+  kind: Kind,
+  all: { id: string; isActive: boolean }[],
+  id: string,
+): void {
+  if (kind !== 'category') return;
+  const inUse = all.filter(({ isActive }) => isActive);
+  if (inUse.length !== 1 || inUse[0].id !== id) return;
+  throw new ConflictException(
+    'This is the last category in use. Without it nobody could submit a request.',
+    { errorCode: 'last_category' },
+  );
+}
 
 /** "bug" beside "Bug" would be a trap. The database compares with capitals, so this is ours. */
 function checkName(

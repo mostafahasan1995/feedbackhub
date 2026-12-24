@@ -96,7 +96,9 @@ describe('Preferences', () => {
 
     const label = textOf(app.find(`label[for="${id}"]`));
     await app.press(`Use the default for: ${label}`);
-    expect(originOf(id)).toBe('Company default');
+    // The app's language is Arabic here, and the page follows it at once.
+    const byDefault = id === 'language' ? 'إعداد الشركة' : 'Company default';
+    await vi.waitFor(() => expect(originOf(id)).toBe(byDefault));
     // The button is gone. The keyboard goes on at the control.
     expect(document.activeElement).toBe(input(id));
     expect(await saved(SETTINGS, me({}, { defaults }))).toEqual({ [key]: null });
@@ -194,6 +196,16 @@ describe('Preferences', () => {
       expect(body).toEqual({ displayName: 'Zoe Quinn' });
       expect(textOf(app.find('header .me .av'))).toBe('ZQ');
       expect(textOf(app.find('#menu .who b'))).toBe('Zoe Quinn');
+    });
+
+    it('keeps the initials of the name being written when another save is answered', async () => {
+      await open();
+      await click('email');
+      await app.fill('#name', 'Zoe Quinn');
+      const own = { 'notifications.emailOnComment': false };
+      await saved(SETTINGS, me(own));
+      expect(input('name').value).toBe('Zoe Quinn');
+      expect(textOf(app.find('main .av'))).toBe('ZQ');
     });
 
     it.each(['', 'A', '  A ', '😀', 'a'.repeat(41)])('refuses "%s"', async (name) => {

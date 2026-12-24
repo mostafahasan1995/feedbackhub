@@ -57,6 +57,7 @@
     [attr.aria-labelledby]="id + '-category'"
     [attr.aria-describedby]="id + '-category-error'"
     [attr.aria-invalid]="messages().categoryId ? true : null"
+    [attr.aria-readonly]="busy() || null"
   >
     <span class="lab" [id]="id + '-category'">{{ 'request.category' | transloco }}</span>
     <div class="chips">
@@ -68,6 +69,7 @@
             [attr.data-field]="first ? 'categoryId' : null"
             [value]="category.id"
             [checked]="category.id === categoryId()"
+            (click)="holdChoice($event)"
             (change)="write('categoryId', category.id)"
           />{{ category.name }}</label
         >

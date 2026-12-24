@@ -7,6 +7,7 @@ import {
   emptyBoard,
   resetTaxonomy,
   statuses,
+  waitForBlocked,
 } from './support/board.js';
 import { clientOf } from './support/client.js';
 import { admin, alice } from './support/issuer.js';
@@ -54,6 +55,12 @@ describe('categories and statuses', () => {
     send('patch', `/api/admin/${kind}/${id}`, admin, body);
   const remove = (kind: string, id: string) =>
     send('delete', `/api/admin/${kind}/${id}`, admin);
+  const submit = (categoryId: string) =>
+    send('post', '/api/requests', alice, {
+      title: 'A new request',
+      description: 'Long enough for the check of the API.',
+      categoryId,
+    });
   const defaultsNow = async () =>
     (await list('statuses')).filter(({ isDefault }) => isDefault);
 
@@ -144,6 +151,16 @@ describe('categories and statuses', () => {
       expect(own.status).toBe(200);
     });
 
+    it('refuses a name that only looks the same: other bytes, one text', async () => {
+      const [composed, decomposed] = ['NFC', 'NFD'].map((form) =>
+        'Caf\u00e9'.normalize(form),
+      );
+      expect(composed).not.toBe(decomposed);
+      expect((await add(kind, { name: composed, ...extra })).status).toBe(201);
+      const { status, body } = await add(kind, { name: decomposed, ...extra });
+      expect([status, body.code]).toEqual([409, 'name_taken']);
+    });
+
     it('adds one name once, also when two admins do it at the same moment', async () => {
       const answers = await Promise.all(
         ['Twin', 'TWIN', 'twin', 'Twin'].map((name) =>
@@ -208,6 +225,18 @@ describe('categories and statuses', () => {
       expect((await remove(kind, id)).status).toBe(404);
     });
 
+    it('finds an id in capitals too', async () => {
+      const { body } = await add(kind, { name: 'Capitals', ...extra });
+      const id = body.id.toUpperCase();
+      expect(id).not.toBe(body.id);
+      const renamed = await patch(kind, id, { name: 'Small letters' });
+      expect(renamed.body).toMatchObject({
+        id: body.id,
+        name: 'Small letters',
+      });
+      expect((await remove(kind, id)).status).toBe(204);
+    });
+
     it('never answers 500 when two admins delete and change the same one', async () => {
       for (let round = 0; round < 5; round++) {
         const { body } = await add(kind, { name: `Race ${round}`, ...extra });
@@ -242,6 +271,71 @@ describe('categories and statuses', () => {
     });
   });
 
+  it('refuses a submit whose category is deleted at the same moment', async () => {
+    let answer: ReturnType<typeof submit> | undefined;
+    // The delete is done, but not yet visible for others: the check still finds the category.
+    await prisma.$transaction(async (transaction) => {
+      await transaction.category.delete({ where: { id: categories.bug } });
+      answer = submit(categories.bug);
+      await waitForBlocked(transaction, 1);
+    });
+    const { status, body } = await answer!;
+    expect([status, body.code]).toEqual([409, 'choice_deleted']);
+    expect(await prisma.request.count()).toBe(0);
+  });
+
+  describe('the last category in use', () => {
+    const all = Object.values(categories);
+    const left = async () =>
+      (await list('categories')).filter(({ isActive }) => isActive);
+    const retire = (id: string) => patch('categories', id, { isActive: false });
+
+    it('can be neither retired nor deleted, but renamed', async () => {
+      for (const id of all.slice(1))
+        expect((await retire(id)).status).toBe(200);
+      const [last] = all;
+      for (const refused of [
+        await retire(last),
+        await patch('categories', last, { name: 'Other', isActive: false }),
+        await remove('categories', last),
+      ]) {
+        expect([refused.status, refused.body.code]).toEqual([
+          409,
+          'last_category',
+        ]);
+        expect(refused.body.detail).toContain('nobody could submit');
+      }
+      expect(await left()).toMatchObject([{ id: last, name: 'Bug' }]);
+      const renamed = await patch('categories', last, { name: 'Other' });
+      expect(renamed.status).toBe(200);
+      expect((await submit(last)).status).toBe(201);
+      // "Retire it instead" would be a wrong way out.
+      expect((await remove('categories', last)).body.code).toBe(
+        'last_category',
+      );
+      // The retired ones do not count.
+      expect((await remove('categories', all[1])).status).toBe(204);
+      await patch('categories', all[2], { isActive: true });
+      expect((await retire(last)).status).toBe(200);
+    });
+
+    it.each<[string, typeof retire]>([
+      ['retire', retire],
+      ['delete', (id) => remove('categories', id)],
+    ])(
+      'stays when two admins %s the last two at the same moment',
+      async (_name, act) => {
+        await retire(all[2]);
+        await retire(all[3]);
+        const answers = await Promise.all([act(all[0]), act(all[1])]);
+        expect(
+          answers.filter(({ body }) => body?.code === 'last_category'),
+        ).toHaveLength(1);
+        expect(await left()).toHaveLength(1);
+      },
+    );
+  });
+
   it('a retired category leaves the form and stays on its requests', async () => {
     const id = await addRequest(prisma, {
       title: 'An old request',
@@ -256,11 +350,7 @@ describe('categories and statuses', () => {
     expect(await ids()).not.toContain(categories.bug);
     const { body } = await send('get', `/api/requests/${id}`, alice);
     expect(body.category.name).toBe('Bug');
-    const submitted = await send('post', '/api/requests', alice, {
-      title: 'A new request',
-      description: 'Long enough for the check of the API.',
-      categoryId: categories.bug,
-    });
+    const submitted = await submit(categories.bug);
     expect(submitted.status).toBe(400);
     await patch('categories', categories.bug, { isActive: true });
     expect(await ids()).toContain(categories.bug);
@@ -314,11 +404,7 @@ describe('categories and statuses', () => {
       expect((await defaultsNow()).map(({ id }) => id)).toEqual([
         statuses.planned,
       ]);
-      const submitted = await send('post', '/api/requests', alice, {
-        title: 'A new request',
-        description: 'Long enough for the check of the API.',
-        categoryId: categories.bug,
-      });
+      const submitted = await submit(categories.bug);
       expect(submitted.body.status.id).toBe(statuses.planned);
     });
 
@@ -384,24 +470,21 @@ describe('categories and statuses', () => {
       }
     });
 
-    it('a submit works while the default moves and the old one is deleted', async () => {
-      for (let round = 0; round < 5; round++) {
-        const { body: old } = await add('statuses', {
-          name: `Start ${round}`,
-          color: 'blue',
-          progress: 0,
+    it('is gone when a submit arrives with the old one: 409, not 500', async () => {
+      let answer: ReturnType<typeof submit> | undefined;
+      // The change is done, but not yet visible: the submit still gets the old default.
+      await prisma.$transaction(async (transaction) => {
+        await transaction.status.delete({ where: { id: statuses.new } });
+        await transaction.status.update({
+          where: { id: statuses.planned },
+          data: { isDefault: true },
         });
-        await makeDefault(old.id);
-        const [submitted] = await Promise.all([
-          send('post', '/api/requests', alice, {
-            title: 'A new request',
-            description: 'Long enough for the check of the API.',
-            categoryId: categories.bug,
-          }),
-          makeDefault(statuses.new).then(() => remove('statuses', old.id)),
-        ]);
-        expect([201, 409]).toContain(submitted.status);
-      }
+        answer = submit(categories.bug);
+        await waitForBlocked(transaction, 1);
+      });
+      const { status, body } = await answer!;
+      expect([status, body.code]).toEqual([409, 'choice_deleted']);
+      expect((await submit(categories.bug)).status).toBe(201);
     });
   });
 });
