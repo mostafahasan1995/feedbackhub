@@ -1,0 +1,41 @@
+// The length checks are in the migration.
+
+model Request {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title       String
+  description String
+  categoryId  String    @map("category_id") @db.Uuid
+  statusId    String    @map("status_id") @db.Uuid
+  /// Null when the user was deleted.
+  authorId    String?   @map("author_id") @db.Uuid
+  pinned      Boolean   @default(false)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  category    Category  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  status      Status    @relation(fields: [statusId], references: [id], onDelete: Restrict)
+  author      User?     @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  votes       Vote[]
+  comments    Comment[]
+
+  // The order of the list: pinned, newest, id.
+  @@index([pinned(sort: Desc), createdAt(sort: Desc), id])
+  @@index([categoryId])
+  @@index([statusId])
+  @@index([authorId, createdAt])
+  // Needs the extension pg_trgm. The search looks inside words.
+  @@index([title(ops: raw("gin_trgm_ops")), description(ops: raw("gin_trgm_ops"))], type: Gin, map: "requests_search_idx")
+  @@map("requests")
+}
+
+/// One vote per user: the primary key.
+model Vote {
+  requestId String   @map("request_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  request   Request  @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([requestId, userId])
+  @@index([userId])
+  @@map("votes")
+}

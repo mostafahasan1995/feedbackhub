@@ -2,6 +2,7 @@
 node_modules/
 dist/
 coverage/
+apps/api/src/generated/
 
 # environment files and secrets (never committed)
 .env
