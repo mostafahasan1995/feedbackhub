@@ -132,5 +132,27 @@
     "descriptionShort": "Explain what you are trying to do, in at least 20 characters.",
     "categoryMissing": "Pick the category that fits best.",
     "limitUntil": "You have reached the limit for one day. You can submit again {{when}}."
+  },
+  "comment": {
+    "none": "No comments yet",
+    "loading": "Loading the comments",
+    "errorTitle": "The comments did not load",
+    "errorText": "The connection dropped before they arrived.",
+    "add": "Add a comment",
+    "example": "Share how this affects your work",
+    "post": "Post comment",
+    "posted": "Comment posted",
+    "empty": "Write something before posting.",
+    "emptyEdit": "A comment cannot be empty. Delete it instead.",
+    "refused": "Write 1 to 600 characters.",
+    "editLabel": "Edit comment",
+    "edited": "{{when}}, edited",
+    "save": "Save",
+    "saved": "Changes saved",
+    "this": " this comment",
+    "deleted": "Comment deleted",
+    "deleteTitle": "Delete this comment?",
+    "deleteText": "This cannot be undone.",
+    "deleteAction": "Delete comment"
   }
 }

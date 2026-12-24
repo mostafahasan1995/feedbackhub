@@ -2,6 +2,7 @@ import { RealApp, textOf } from '../../testing/real-app';
 import { ALICE, feedbackRequest, requestPage } from '../../testing/requests';
 
 const ONE = 'GET /api/requests/r1';
+const COMMENTS = 'GET /api/requests/r1/comments';
 const SAVE = 'PATCH /api/requests/r1';
 const DELETE = 'DELETE /api/requests/r1';
 const statuses = [
@@ -20,6 +21,7 @@ describe('Request page', () => {
   async function open(request = feedbackRequest(), roles?: ('user' | 'admin')[]) {
     app = await RealApp.open('/requests/r1', { roles, data: { statuses: [...statuses] } });
     await app.answer(ONE, request);
+    await app.answer(COMMENTS, []);
   }
   const openMine = () => open(feedbackRequest({ author: ALICE }));
 
@@ -30,6 +32,7 @@ describe('Request page', () => {
     expect(app.router.url).toBe('/requests/r1');
     expect(app.focused).toBe('Loading the request');
     await app.answer(ONE, feedbackRequest());
+    await app.answer(COMMENTS, []);
     expect(app.focused).toBe('Dark mode for the reports');
     expect(app.all('main h1')).toHaveLength(1);
   });
@@ -157,14 +160,14 @@ describe('Request page', () => {
   });
 
   describe('delete', () => {
-    const question = () => app.find<HTMLDialogElement>('app-confirm dialog');
+    const question = () => app.find<HTMLDialogElement>('.page > app-confirm dialog');
 
     it('asks first', async () => {
       await openMine();
       await app.press('Delete');
       expect(question()?.open).toBe(true);
       expect(app.focused).toBe('Cancel');
-      await app.press('Cancel', 'app-confirm');
+      await app.press('Cancel', '.page > app-confirm');
       expect(question()?.open).toBe(false);
       expect(app.focused).toBe('Delete');
       await app.expectNoCall();

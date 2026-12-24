@@ -88,6 +88,7 @@ describe('Votes', () => {
   it('works on the request page, and survives leaving it', async () => {
     app = await RealApp.open('/requests/r1');
     await app.answer('GET /api/requests/r1', feedbackRequest());
+    await app.answer('GET /api/requests/r1/comments', []);
     await press();
     expect(shown()).toEqual(['3', 'true']);
     expect(app.texts('.dl dd')[2]).toBe('3');

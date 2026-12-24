@@ -1,3 +1,4 @@
+import { RequestComment } from '../app/request-page/comment-store';
 import { FeedbackRequest, RequestPage } from '../app/requests/request';
 
 export const ALICE = { id: '00000000-0000-4000-8000-000000000002', displayName: 'Alice H.' };
@@ -18,6 +19,18 @@ export function feedbackRequest(own: Partial<FeedbackRequest> = {}): FeedbackReq
     voteCount: 2,
     hasVoted: false,
     commentCount: 1,
+    ...own,
+  };
+}
+
+/** Bob's comment, as the API sends it. */
+export function comment(own: Partial<RequestComment> = {}): RequestComment {
+  return {
+    id: 'k1',
+    body: 'A comment',
+    author: BOB,
+    createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+    edited: false,
     ...own,
   };
 }

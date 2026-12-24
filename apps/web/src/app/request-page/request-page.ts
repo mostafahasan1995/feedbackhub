@@ -31,6 +31,7 @@ import { RequestDraft, RequestsApi } from '../requests/requests-api';
 import { StatusName } from '../requests/status-name';
 import { Vote } from '../requests/vote';
 import { Votes } from '../requests/votes';
+import { Comments } from './comments';
 import { Progress } from './progress';
 import { RequestStore } from './request-store';
 
@@ -40,6 +41,7 @@ import { RequestStore } from './request-store';
     AgoPipe,
     Avatar,
     Byline,
+    Comments,
     Confirm,
     Icon,
     KeepFocus,

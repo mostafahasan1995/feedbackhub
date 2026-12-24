@@ -1,5 +1,7 @@
 import { afterEveryRender, Directive, ElementRef, inject, input } from '@angular/core';
 
+const handled = new WeakSet<Event>();
+
 /**
  * When the focused element inside goes away (a deleted row, a button that did its work), the
  * browser forgets where the keyboard was. Then the focus moves to the element given here:
@@ -25,6 +27,8 @@ export class KeepFocus {
   }
 
   protected remember(event: Event): void {
-    this.last = event.target as Node;
+    // Inside of another one, the inner one takes care: its element is nearer.
+    this.last = handled.has(event) ? null : (event.target as Node);
+    handled.add(event);
   }
 }

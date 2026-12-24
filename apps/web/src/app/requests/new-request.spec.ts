@@ -21,8 +21,10 @@ describe('New request', () => {
         ],
       },
     });
-    if (url.startsWith('/requests')) await app.answer('GET /api/requests/r1', feedbackRequest());
-    else await app.answer(LIST, requestPage(manyRequests(2)));
+    if (url.startsWith('/requests')) {
+      await app.answer('GET /api/requests/r1', feedbackRequest());
+      await app.answer('GET /api/requests/r1/comments', []);
+    } else await app.answer(LIST, requestPage(manyRequests(2)));
     await app.press('New request', '.top');
   }
   async function fillIn() {

@@ -10,8 +10,13 @@
 .box{background:var(--wash);border-radius:var(--r-l);padding:20px;display:grid;gap:14px}
 .box+.box{margin-top:16px}
 .dl{display:grid;gap:10px;margin:0}.dl div{display:flex;justify-content:space-between;gap:12px}.dl dt{color:var(--soft)}.dl dd{margin:0;font-weight:600;text-align:end}
+.cm{display:grid;grid-template-columns:36px minmax(0,1fr);gap:14px;padding-block:18px;border-top:1px solid var(--line)}
+.cm p{overflow-wrap:anywhere;white-space:pre-line;margin-top:2px;max-width:66ch}
 
 /* In the prototype, style attributes. */
+.cms{margin-top:16px}
+.cm .by{gap:4px 12px}
+.cm .do{gap:0 8px}
 .two{margin-top:12px}
 .lead h1{overflow-wrap:anywhere}
 .lead .meta{margin:14px 0 18px;font-size:15px}

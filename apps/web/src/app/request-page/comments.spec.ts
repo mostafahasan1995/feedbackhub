@@ -1,0 +1,192 @@
+import { RealApp, textOf } from '../../testing/real-app';
+import { ALICE, BOB, comment, feedbackRequest } from '../../testing/requests';
+
+const LIST = 'GET /api/requests/r1/comments';
+const POST = 'POST /api/requests/r1/comments';
+
+describe('Comments', () => {
+  let app: RealApp;
+
+  const heading = () => textOf(app.find('#comments'));
+  const bodies = () => app.texts('app-comments article p');
+  const field = (id: string) => app.find<HTMLTextAreaElement>(`#${id}`)!;
+  const errorOf = (id: string) => {
+    expect(field(id).getAttribute('aria-describedby')).toBe(`${id}-error`);
+    return textOf(app.find(`#${id}-error`));
+  };
+
+  async function open(comments = [comment(), comment({ id: 'k2', author: ALICE, body: 'Mine' })]) {
+    app = await RealApp.open('/requests/r1');
+    await app.answer('GET /api/requests/r1', feedbackRequest({ commentCount: comments.length }));
+    await app.answer(LIST, comments);
+  }
+
+  it('shows them as the API sends them, as plain text', async () => {
+    await open([
+      comment({ body: '<b>Me</b> too\nplease', edited: true }),
+      comment({ id: 'k2', author: ALICE }),
+      comment({ id: 'k3', author: null }),
+    ]);
+    expect(heading()).toBe('3 comments');
+    expect(app.find('app-comments article p')?.textContent).toBe('<b>Me</b> too\nplease');
+    expect(app.texts('app-comments article b')).toEqual(['Bob Miller', 'You', 'Deleted account']);
+    expect(app.texts('app-comments .by .small')).toEqual([
+      '2 days ago, edited',
+      '2 days ago',
+      '2 days ago',
+    ]);
+    // Edit and delete only on the user's own.
+    expect(app.all('app-comments article').map((a) => a.querySelectorAll('button').length)).toEqual(
+      [0, 2, 0],
+    );
+  });
+
+  it('has a loading, an empty and an error state', async () => {
+    app = await RealApp.open('/requests/r1');
+    await app.answer('GET /api/requests/r1', feedbackRequest({ commentCount: 1 }));
+    expect(heading()).toBe('1 comment');
+    expect(app.all('app-comments .sk').length).toBeGreaterThan(0);
+    await app.fail(LIST, 500);
+    expect(textOf(app.find('app-comments .state h2'))).toBe('The comments did not load');
+    expect(app.toasts).toEqual([]);
+    await app.press('Try again');
+    await app.answer(LIST, []);
+    expect(heading()).toBe('No comments yet');
+    expect(app.focused).not.toBe('nothing');
+    expect(field('comment-new')).not.toBeNull();
+  });
+
+  describe('add', () => {
+    it('posts once, shows the comment at the end and empties the field', async () => {
+      await open();
+      await app.fill('#comment-new', '  Me too ');
+      app.control('Post comment').click();
+      app.control('Post comment').click();
+      const posted = comment({ id: 'k3', author: ALICE, body: 'Me too' });
+      const { request } = await app.answer(POST, posted, 201);
+      expect(request.body).toEqual({ body: 'Me too' });
+      expect(bodies()).toEqual(['A comment', 'Mine', 'Me too']);
+      expect(heading()).toBe('3 comments');
+      expect(field('comment-new').value).toBe('');
+      expect(app.toasts).toEqual(['Comment posted']);
+      await app.expectNoCall();
+    });
+
+    it('asks for a text, and keeps it when the call fails', async () => {
+      await open();
+      await app.fill('#comment-new', '   ');
+      await app.press('Post comment');
+      expect(errorOf('comment-new')).toBe('Write something before posting.');
+      expect(field('comment-new').getAttribute('aria-invalid')).toBe('true');
+      expect(document.activeElement).toBe(field('comment-new'));
+      await app.fill('#comment-new', 'Me too');
+      expect(errorOf('comment-new')).toBe('');
+
+      await app.press('Post comment');
+      await app.fail(POST, 500);
+      expect(field('comment-new').value).toBe('Me too');
+      expect(app.toasts).toEqual(['Something went wrong on our side. Try again in a moment.']);
+      await app.press('Post comment');
+      await app.fail(POST, 400, 'validation_failed', { body: 'In English.' });
+      expect(errorOf('comment-new')).toBe('Write 1 to 600 characters.');
+    });
+  });
+
+  describe('edit', () => {
+    const PATCH = 'PATCH /api/comments/k2';
+
+    beforeEach(async () => {
+      await open();
+      await app.press('Edit this comment');
+    });
+
+    it('happens in place, and gives the focus back', async () => {
+      expect(document.activeElement).toBe(field('comment-edit'));
+      expect(field('comment-edit').value).toBe('Mine');
+      await app.fill('#comment-edit', ' Better ');
+      app.control('Save').click();
+      app.control('Save').click();
+      const saved = comment({ id: 'k2', author: ALICE, body: 'Better', edited: true });
+      const { request } = await app.answer(PATCH, saved);
+      expect(request.body).toEqual({ body: 'Better' });
+      expect(bodies()).toEqual(['A comment', 'Better']);
+      expect(app.focused).toBe('Edit this comment');
+      expect(app.toasts).toEqual(['Changes saved']);
+      await app.expectNoCall();
+    });
+
+    it('can be left without a change', async () => {
+      await app.fill('#comment-edit', 'Something else');
+      await app.press('Cancel', '.cms');
+      expect(bodies()).toEqual(['A comment', 'Mine']);
+      expect(app.focused).toBe('Edit this comment');
+      await app.expectNoCall();
+    });
+
+    it('refuses an empty text, and stays open when the call fails', async () => {
+      await app.fill('#comment-edit', ' ');
+      await app.press('Save');
+      expect(errorOf('comment-edit')).toBe('A comment cannot be empty. Delete it instead.');
+      expect(document.activeElement).toBe(field('comment-edit'));
+      await app.fill('#comment-edit', 'Better');
+      await app.press('Save');
+      await app.fail(PATCH, 503);
+      expect(field('comment-edit').value).toBe('Better');
+      expect(app.toasts).toHaveLength(1);
+    });
+
+    it('takes a comment away that somebody deleted meanwhile', async () => {
+      await app.fill('#comment-edit', 'Better');
+      await app.press('Save');
+      await app.fail(PATCH, 404);
+      expect(bodies()).toEqual(['A comment']);
+      expect(app.toasts).toEqual(['This does not exist any more.']);
+      expect(app.focused).toBe('1 comment');
+    });
+  });
+
+  describe('delete', () => {
+    const DELETE = 'DELETE /api/comments/k2';
+    const question = () => app.find<HTMLDialogElement>('app-comments dialog');
+
+    beforeEach(async () => {
+      await open();
+      await app.press('Delete this comment');
+      expect(question()?.open).toBe(true);
+      expect(app.focused).toBe('Cancel');
+    });
+
+    it('asks first, deletes once, and the focus goes to the heading', async () => {
+      app.control('Delete comment').click();
+      app.control('Delete comment').click();
+      await app.settled();
+      await app.answer(DELETE, null, 204);
+      expect(question()?.open).toBe(false);
+      expect(bodies()).toEqual(['A comment']);
+      expect(heading()).toBe('1 comment');
+      expect(app.focused).toBe('1 comment');
+      expect(app.toasts).toEqual(['Comment deleted']);
+      await app.expectNoCall();
+    });
+
+    it('keeps the comment when the call fails', async () => {
+      await app.press('Delete comment');
+      await app.fail(DELETE, 500);
+      expect(question()?.open).toBe(false);
+      expect(bodies()).toEqual(['A comment', 'Mine']);
+      expect(app.focused).toBe('Delete this comment');
+      expect(app.toasts).toHaveLength(1);
+    });
+
+    it('does nothing on "Cancel"', async () => {
+      await app.press('Cancel', 'app-comments app-confirm');
+      expect(app.focused).toBe('Delete this comment');
+      await app.expectNoCall();
+    });
+  });
+
+  it('names the author of a comment for the user, whoever it is', async () => {
+    await open([comment({ author: BOB })]);
+    expect(app.texts('app-comments article .av')).toEqual(['BM']);
+  });
+});
