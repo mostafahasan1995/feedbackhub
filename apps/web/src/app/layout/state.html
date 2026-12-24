@@ -1,5 +1,6 @@
 @if (kind() === 'loading') {
-  <div role="status" aria-busy="true" [attr.aria-label]="heading() | transloco">
+  <p class="sr" role="status">{{ (announced() ? heading() : '') | transloco }}</p>
+  <div aria-hidden="true">
     @for (row of rows; track row) {
       <div class="sk">
         <i class="v"></i>
@@ -44,7 +45,16 @@
     }
     <p>{{ text() | transloco }}</p>
     @if (canRetry()) {
-      <button type="button" class="btn" (click)="retry.emit()">
+      <button
+        type="button"
+        class="btn"
+        [class.busy]="busy()"
+        [attr.aria-disabled]="busy() || null"
+        (click)="tryAgain()"
+      >
+        @if (busy()) {
+          <app-icon name="load" />
+        }
         {{ 'state.retry' | transloco }}
       </button>
     }

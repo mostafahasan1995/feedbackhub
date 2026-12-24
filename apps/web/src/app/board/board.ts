@@ -26,6 +26,7 @@ import { State } from '../layout/state';
             heading="board.errorTitle"
             text="board.errorText"
             [canRetry]="true"
+            [busy]="bootstrap.retrying()"
             (retry)="bootstrap.retry()"
           />
         }

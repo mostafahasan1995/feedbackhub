@@ -66,13 +66,13 @@ describe('BootstrapStore', () => {
     expect(TestBed.inject(Messages).list()).toEqual([]);
   });
 
-  it('loads again after an error', () => {
+  it('loads again after an error, which stays until the answer is there', () => {
     store.load();
     answer(500);
     store.retry();
-    expect(store.status()).toBe('loading');
+    expect([store.status(), store.retrying()]).toEqual(['error', true]);
     backend.expectOne('/api/bootstrap').flush(bootstrapData());
-    expect(store.status()).toBe('ready');
+    expect([store.status(), store.retrying()]).toEqual(['ready', false]);
   });
 
   it('asks nothing without a sign-in; trying again means signing in', () => {

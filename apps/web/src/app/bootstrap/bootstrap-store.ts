@@ -18,8 +18,11 @@ export class BootstrapStore {
   private readonly appearance = inject(Appearance);
   private readonly state = signal<State>({ status: 'loading' });
   private running = false;
+  private readonly again = signal(false);
 
   readonly status = computed(() => this.state().status);
+  /** The error stays on the screen while the app tries again. */
+  readonly retrying = this.again.asReadonly();
   /** `undefined` until the answer is there. */
   readonly data = computed(() => {
     const state = this.state();
@@ -38,15 +41,17 @@ export class BootstrapStore {
       return;
     }
     this.running = true;
-    this.state.set({ status: 'loading' });
-    this.http.get<BootstrapData>('/api/bootstrap', { context: showsItsOwnErrors() }).subscribe({
+    // At the start the page itself shows a failure. After "Try again" it already does, so a
+    // message says that it failed once more.
+    const context = this.again() ? undefined : showsItsOwnErrors();
+    this.http.get<BootstrapData>('/api/bootstrap', { context }).subscribe({
       next: (data) => {
-        this.running = false;
+        this.finish();
         this.appearance.apply(data.settings['ui.theme'], data.settings['ui.language']);
         this.state.set({ status: 'ready', data });
       },
       error: (error: unknown) => {
-        this.running = false;
+        this.finish();
         this.state.set(
           error instanceof ApiError && error.code === 'registration_refused'
             ? { status: 'refused', reason: error.detail }
@@ -57,7 +62,17 @@ export class BootstrapStore {
   }
 
   retry(): void {
-    if (this.session.signedIn) this.load();
-    else this.session.signIn();
+    if (this.running) return;
+    if (!this.session.signedIn) {
+      this.session.signIn();
+      return;
+    }
+    this.again.set(true);
+    this.load();
+  }
+
+  private finish(): void {
+    this.running = false;
+    this.again.set(false);
   }
 }
