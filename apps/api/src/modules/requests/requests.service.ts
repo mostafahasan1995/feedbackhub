@@ -1,11 +1,22 @@
-import { Injectable } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import type { AuthenticatedUser } from '../../common/auth/index.js';
+import { LimitReachedException } from '../../common/limit-reached.exception.js';
+import { ValidationFailedException } from '../../common/validation.js';
 import { PrismaService } from '../../database/prisma.service.js';
 import { Prisma } from '../../generated/prisma/client.js';
+import { SettingsService } from '../settings/index.js';
+import { TaxonomyService } from '../taxonomy/index.js';
 import type {
+  CreateRequestDto,
   ListRequestsQuery,
   RequestDto,
   RequestPageDto,
   Sort,
+  UpdateRequestDto,
 } from './requests.dto.js';
 
 /** The only two pieces of SQL that a sort can become. */
@@ -14,9 +25,15 @@ const orders: Record<Sort, Prisma.Sql> = {
   top: Prisma.sql`"voteCount" DESC`,
 };
 
+const day = 24 * 60 * 60 * 1000;
+
 @Injectable()
 export class RequestsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly settings: SettingsService,
+    private readonly taxonomy: TaxonomyService,
+  ) {}
 
   async list(
     query: ListRequestsQuery,
@@ -38,6 +55,106 @@ export class RequestsService {
         WHERE ${matches}`,
     ]);
     return { items, page, pageSize, total };
+  }
+
+  /** @param userId decides "hasVoted" only: everybody may see every request. */
+  async one(id: string, userId: string): Promise<RequestDto> {
+    const [request] = await this.read(
+      userId,
+      Prisma.sql`WHERE r.id = ${id}::uuid`,
+    );
+    if (!request) throw notFound();
+    return request;
+  }
+
+  async create(
+    { title, description, categoryId }: CreateRequestDto,
+    userId: string,
+  ): Promise<RequestDto> {
+    await this.checkCategory(categoryId);
+    const [limit, statusId] = await Promise.all([
+      this.settings.get('submissions.maxPerDay'),
+      this.taxonomy.defaultStatusId(),
+    ]);
+    const { id } = await this.prisma.$transaction(async (transaction) => {
+      // Submits of one user wait for each other here, until the end of the transaction.
+      // Without this, two of them could both count "one left".
+      await transaction.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${userId}, 0))`;
+      await this.checkLimit(transaction, limit, userId);
+      return transaction.request.create({
+        data: { title, description, categoryId, statusId, authorId: userId },
+        select: { id: true },
+      });
+    });
+    return this.one(id, userId);
+  }
+
+  async update(
+    id: string,
+    { title, description, categoryId }: UpdateRequestDto,
+    user: AuthenticatedUser,
+  ): Promise<RequestDto> {
+    const request = await this.owned(id);
+    if (request.authorId !== user.id) {
+      throw new ForbiddenException('Only the author may edit a request.');
+    }
+    if (categoryId && categoryId !== request.categoryId) {
+      await this.checkCategory(categoryId);
+    }
+    const { count } = await this.prisma.request.updateMany({
+      where: { id },
+      data: { title, description, categoryId },
+    });
+    if (count === 0) throw notFound();
+    return this.one(id, user.id);
+  }
+
+  async remove(id: string, user: AuthenticatedUser): Promise<void> {
+    const { authorId } = await this.owned(id);
+    if (authorId !== user.id && !user.roles.includes('admin')) {
+      throw new ForbiddenException(
+        'Only the author or an admin may delete a request.',
+      );
+    }
+    // Votes and comments go with it, by the rules of the database.
+    await this.prisma.request.deleteMany({ where: { id } });
+  }
+
+  private async owned(id: string) {
+    const request = await this.prisma.request.findUnique({
+      where: { id },
+      select: { authorId: true, categoryId: true },
+    });
+    if (!request) throw notFound();
+    return request;
+  }
+
+  private async checkCategory(id: string): Promise<void> {
+    if (await this.taxonomy.isActiveCategory(id)) return;
+    throw new ValidationFailedException([
+      { field: 'categoryId', message: 'must be a category that is in use' },
+    ]);
+  }
+
+  private async checkLimit(
+    transaction: Prisma.TransactionClient,
+    limit: number,
+    userId: string,
+  ): Promise<void> {
+    // With a limit of 10: the tenth newest. It is the one that has to grow older than a day.
+    const blocking = await transaction.request.findFirst({
+      where: { authorId: userId },
+      orderBy: { createdAt: 'desc' },
+      skip: limit - 1,
+      select: { createdAt: true },
+    });
+    const wait = blocking ? blocking.createdAt.getTime() + day - Date.now() : 0;
+    if (wait <= 0) return;
+    throw new LimitReachedException(
+      `You can submit ${limit} requests in 24 hours.`,
+      'submission_limit_reached',
+      Math.ceil(wait / 1000),
+    );
   }
 
   /** One query for all rows. Prisma's own would be one more for each kind of related row. */
@@ -70,6 +187,9 @@ export class RequestsService {
       ${rest}`;
   }
 }
+
+const notFound = () =>
+  new NotFoundException('There is no request with this id.');
 
 /** The filters of a query. Every value is a parameter, never a part of the SQL text. */
 function matching(query: ListRequestsQuery, userId: string): Prisma.Sql {

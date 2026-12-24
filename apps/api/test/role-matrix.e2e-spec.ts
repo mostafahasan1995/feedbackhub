@@ -1,16 +1,25 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { createTestApp } from './support/app.js';
-import { admin, alice, tokenOf } from './support/issuer.js';
+import { PrismaService } from '../src/database/prisma.service.js';
+import { addRequest, categories, emptyBoard } from './support/board.js';
+import { admin, alice, bob, tokenOf } from './support/issuer.js';
 
 type Row = [route: string, anonymous: number, user: number, admin: number];
 
-/** Every route and what each role gets. A new route needs a row here. */
+/**
+ * Every route and what each role gets. A new route needs a row here.
+ * Before each row, bob writes a new request. The user is alice, and ":id" is bob's.
+ */
 const matrix: Row[] = [
   ['GET /api/health/live', 200, 200, 200],
   ['GET /api/health/ready', 200, 200, 200],
   ['GET /api/bootstrap', 401, 200, 200],
   ['GET /api/requests', 401, 200, 200],
+  ['POST /api/requests', 401, 201, 201],
+  ['GET /api/requests/:id', 401, 200, 200],
+  ['PATCH /api/requests/:id', 401, 403, 403],
+  ['DELETE /api/requests/:id', 401, 403, 204],
   // The docs page and its files. They show the shape of the API and no data.
   ['GET /api/docs', 200, 200, 200],
   ['GET /api/docs/', 200, 200, 200],
@@ -21,6 +30,16 @@ const matrix: Row[] = [
   ['GET /api/docs-json', 200, 200, 200],
   ['GET /api/docs-yaml', 200, 200, 200],
 ];
+
+/** Good bodies, so that a wrong role is the only reason for a refusal. */
+const bodies: Record<string, object> = {
+  'POST /api/requests': {
+    title: 'Written by the matrix',
+    description: 'Long enough for the check of the API.',
+    categoryId: categories.bug,
+  },
+  'PATCH /api/requests/:id': { title: 'Changed by the matrix' },
+};
 
 /** NestJS registers the logger, a middleware, under this path. */
 const middlewarePath = '/api{/*splat}';
@@ -45,11 +64,17 @@ function servedRoutes(app: NestExpressApplication): string[] {
 
 describe('role matrix', () => {
   let app: NestExpressApplication;
+  let prisma: PrismaService;
 
   beforeAll(async () => {
     app = await createTestApp();
+    prisma = app.get(PrismaService);
   });
-  afterAll(() => app.close());
+  afterAll(async () => {
+    await prisma.request.deleteMany();
+    await prisma.user.deleteMany();
+    await app.close();
+  });
 
   it('has one row for every route', () => {
     expect(matrix.map(([route]) => route).toSorted()).toEqual(
@@ -60,13 +85,18 @@ describe('role matrix', () => {
   it.each(matrix)(
     '%s: anonymous %i, user %i, admin %i',
     async (route, ...expected) => {
-      const [method, path] = route.split(' ');
+      await emptyBoard(prisma);
+      const id = await addRequest(prisma, {
+        title: 'Written by bob',
+        author: bob.sub,
+      });
+      const [method, path] = route.replace(':id', id).split(' ');
       const tokens = [undefined, await tokenOf(alice), await tokenOf(admin)];
       const statuses: number[] = [];
       for (const token of tokens) {
-        const call = request(app.getHttpServer())[
-          method.toLowerCase() as 'get'
-        ](path);
+        const call = request(app.getHttpServer())
+          [method.toLowerCase() as 'get'](path)
+          .send(bodies[route]);
         if (token) call.set('Authorization', `Bearer ${token}`);
         statuses.push((await call).status);
       }

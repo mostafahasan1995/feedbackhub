@@ -27,4 +27,20 @@ export class TaxonomyService {
       },
     });
   }
+
+  /** A retired category stays on old requests, but nobody can choose it any more. */
+  async isActiveCategory(id: string): Promise<boolean> {
+    return (
+      (await this.prisma.category.count({ where: { id, isActive: true } })) > 0
+    );
+  }
+
+  /** The status of a new request. */
+  async defaultStatusId(): Promise<string> {
+    const { id } = await this.prisma.status.findFirstOrThrow({
+      where: { isDefault: true },
+      select: { id: true },
+    });
+    return id;
+  }
 }

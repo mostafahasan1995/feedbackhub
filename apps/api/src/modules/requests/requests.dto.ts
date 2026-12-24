@@ -8,6 +8,7 @@ import {
   IsUUID,
   Max,
   Min,
+  ValidateIf,
 } from 'class-validator';
 import { Text } from '../../common/text.js';
 import { CategoryDto, StatusDto } from '../taxonomy/index.js';
@@ -71,6 +72,35 @@ export class ListRequestsQuery {
   @Min(1)
   @Max(50)
   pageSize: number = 10;
+}
+
+const title = { min: 8, max: 90 };
+const description = { min: 20, max: 1200 };
+
+export class CreateRequestDto {
+  @Text(title, { example: 'Export expense reports to PDF' })
+  title: string;
+
+  @Text(description)
+  description: string;
+
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  categoryId: string;
+}
+
+/** What is not sent stays as it is. */
+export class UpdateRequestDto {
+  @Text({ ...title, optional: true })
+  title?: string;
+
+  @Text({ ...description, optional: true })
+  description?: string;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @ValidateIf((_body, value) => value !== undefined)
+  @IsUUID()
+  categoryId?: string;
 }
 
 export class AuthorDto {
