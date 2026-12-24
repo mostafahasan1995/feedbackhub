@@ -7,6 +7,9 @@ export const issuerUrl = 'http://issuer.test/auth/realms/feedbackhub';
 export const audience = 'feedbackhub-api';
 
 const keys = await generateKeyPair('RS256', { extractable: true });
+/** A real key of the realm, but for an algorithm that we do not accept. */
+const otherAlgKeys = await generateKeyPair('ES256', { extractable: true });
+const otherAlgJwk = await exportJWK(otherAlgKeys.publicKey);
 const strangerKeys = await generateKeyPair('RS256');
 export const publicJwk = await exportJWK(keys.publicKey);
 
@@ -19,7 +22,10 @@ const server = createServer((_request, response) => {
   });
   response.end(
     JSON.stringify({
-      keys: [{ ...publicJwk, kid, alg: 'RS256', use: 'sig' }],
+      keys: [
+        { ...publicJwk, kid, alg: 'RS256', use: 'sig' },
+        { ...otherAlgJwk, kid: 'es256-key', alg: 'ES256', use: 'sig' },
+      ],
     }),
   );
 });
@@ -66,6 +72,13 @@ export function sign(payload: JWTPayload, by: 'realm' | 'stranger' = 'realm') {
   return new SignJWT(payload)
     .setProtectedHeader({ alg: 'RS256', kid, typ: 'JWT' })
     .sign(by === 'realm' ? keys.privateKey : strangerKeys.privateKey);
+}
+
+/** A valid signature of the realm with ES256. */
+export function signWithEs256(payload: JWTPayload) {
+  return new SignJWT(payload)
+    .setProtectedHeader({ alg: 'ES256', kid: 'es256-key', typ: 'JWT' })
+    .sign(otherAlgKeys.privateKey);
 }
 
 /** A good token of this person. */

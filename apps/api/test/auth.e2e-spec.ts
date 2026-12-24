@@ -18,6 +18,7 @@ import {
   keyServer,
   publicJwk,
   sign,
+  signWithEs256,
   tokenOf,
 } from './support/issuer.js';
 
@@ -77,6 +78,7 @@ describe('token check and first login', () => {
       'an expired token': () => sign(claims({ exp: past })),
       'a token without an end': () => sign(claims({ exp: undefined })),
       'alg none': () => new UnsecuredJWT(claims()).encode(),
+      'ES256, although the realm has such a key': () => signWithEs256(claims()),
       'HS256 with the public key as the secret': () =>
         new SignJWT(claims())
           .setProtectedHeader({ alg: 'HS256', kid: 'test-key' })
@@ -174,14 +176,31 @@ describe('token check and first login', () => {
     expect(response.body.displayName).toBe(alice.name);
   });
 
-  it('creates one user for parallel first requests', async () => {
+  it('creates one user for two parallel first requests', async () => {
+    // Both requests look for the user before either of them creates it.
+    const find = prisma.user.findUnique.bind(prisma.user);
+    let release: () => void;
+    const bothLooked = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let looked = 0;
+    vi.spyOn(prisma.user, 'findUnique').mockImplementation((async (
+      query: Parameters<typeof find>[0],
+    ) => {
+      const found = await find(query);
+      expect(found).toBeNull();
+      if (++looked === 2) release();
+      await bothLooked;
+      return found;
+    }) as never);
+
     const token = await tokenOf(alice);
-    const responses = await Promise.all(
-      Array.from({ length: 10 }, () => get('/api/sample', token)),
-    );
-    expect(responses.map(({ status }) => status)).toEqual(
-      Array.from({ length: 10 }, () => 200),
-    );
+    const responses = await Promise.all([
+      get('/api/sample', token),
+      get('/api/sample', token),
+    ]);
+    expect(responses.map(({ status }) => status)).toEqual([200, 200]);
+    expect(looked).toBe(2);
     expect(await prisma.user.count()).toBe(1);
   });
 
