@@ -102,6 +102,7 @@ Facts only. Never invent an entry.
 - In `apps/api`: `npm run openapi` after a route changed (writes `docs/openapi.json`); `npx prisma migrate dev --name <what>` after the schema changed; `sh test/image.sh <image> <network> <DATABASE_URL>` checks a built image. Added by T-03. `npm run seed` adds the demo data, in the image `node dist/seed/main.js`. Added by T-10.
 - In `apps/web`: `npm start` serves the app for the gateway; `sh test/image.sh <image>` checks a built image. Added by T-05.
 - `docker compose --profile full up -d --build --wait`: the whole stack on port 8090; then `docker compose exec api node dist/seed/main.js` for the demo data. Added by T-07.
+- `kubectl apply -k deploy/k8s/overlays/local`: the stack on a k3d cluster, port 8091. Needs `secrets.env` there and the imported images (README, "On Kubernetes"). Added by T-16.
 - `npm run e2e` in `e2e`: the browser journeys against the running stack; `npm run check` there: type check. A new journey is one file `e2e/tests/journey-N-<name>.spec.ts`; the sign-in and the axe check are in `e2e/support`. Added by T-07.
 
 A ticket that adds or changes a command updates this list in the same PR.

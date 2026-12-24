@@ -140,6 +140,34 @@ The rules in the database:
 
 ## Deployment
 
+The reasons in this entry are written by the agent. The owner has not discussed them yet.
+
+**Context.** The brief asks for containers and for Kubernetes manifests. The product has to start on a reviewer's machine with one command, run as a demo on one small server, and show that it can run on Kubernetes. One person operates it.
+
+**Options considered.** For the demo server: Compose, or a small Kubernetes. For the manifests: Kustomize, Helm, or plain files. For a local cluster: k3d, kind or minikube. For the images: build on the server, build per environment, or build once. For migrations: when the API starts, an init container, or a Job.
+
+**Choice.**
+- **Compose for a developer's machine and the demo server.** One file; the profile `full` adds the app to the services it needs.
+- **Images are built once per version tag**, in CI. The browser journeys and the Kubernetes proof run on exactly these images, and only then do they get the version as their tag. The same image runs everywhere, because the web build contains no address and the API reads its environment.
+- **Kustomize, with one base and one overlay.** An overlay holds what differs: the address, the image tags, the secrets.
+- **k3d 5.9.0** for the proof. CI creates a cluster, applies the manifests, signs in with a browser, deletes the API's pod, and signs in again.
+- **Migrations run before the API**: a one-off service in Compose, an init container in Kubernetes, both from the API's image.
+- **Secrets never go into Git.** Compose reads `.env`. The overlay makes a Secret from `secrets.env`. Both files are untracked and have an example with values for a local machine only.
+- **No container of ours runs as root.** In Kubernetes the namespace refuses one that would.
+
+**Why.**
+- Kubernetes solves problems that one server with one person does not have: many machines, rolling updates, scaling. Here it would only cost memory.
+- A server that builds needs the source, the tools and spare memory, and what it builds was never tested.
+- Helm is made for a package that others install with many options. We have one application and few differences; Kustomize is part of `kubectl` and its files stay plain Kubernetes.
+- k3d starts in under a minute and brings an ingress controller and a load balancer, so a plain Ingress is enough. kind needs that installed. minikube does more than we use.
+- An init container keeps a new version from serving before its tables exist. A separate Job would need something that makes the API wait for it. Prisma takes a lock, so two API pods may start together.
+- The API's liveness probe does not look at the database. If it did, a short database fault would restart every API pod. The readiness probe does look, and only takes the pod out of the traffic.
+
+**Cost.** Two descriptions of the same stack, Compose and the manifests, which can drift apart; the journeys run on both. One instance of everything: an update has a short gap, and a failed machine stops the service. The images tested before a release stay in the registry under `sha-<commit>`. A Kubernetes Secret is encoded, not encrypted: who may read it in the cluster sees the values.
+
+PostgreSQL in the cluster is for the demo only: one pod, one volume, no backup. In production we would use a managed database, with backups and failover, and delete `postgres.yaml`; the Secret would come from a secret store.
+
+**When to revisit.** Compose on the server: when one machine is not enough, or an update may have no gap. Kustomize: when others install the product with their own options. The init container: when a migration takes longer than a start may take.
 ## Testing
 
 The reasons in this entry are written by the agent. The owner has not discussed them yet.

@@ -56,6 +56,20 @@ docker compose -f compose.yaml -f deploy/compose/compose.release.yaml --profile 
 
 Another version: change `VERSION`, check out its tag and run the same command. The database moves forward only: an older version runs on the newer tables.
 
+### On Kubernetes
+Needs Docker, `kubectl` and k3d 5.9.0, and about 3 GB of free memory. Stop the Compose stack first (`docker compose --profile full down`). In the root of the repository:
+
+```
+docker compose --profile full build
+cp deploy/k8s/overlays/local/secrets.env.example deploy/k8s/overlays/local/secrets.env
+k3d cluster create fh --port "127.0.0.1:8091:80@loadbalancer"
+k3d image import --cluster fh feedbackhub-api:local feedbackhub-web:local
+kubectl apply -k deploy/k8s/overlays/local
+kubectl get pods --namespace feedbackhub --watch
+```
+
+Open `http://localhost:8091` when all pods are ready, after a few minutes. The demo data is there. The pods `api` and `seed` may fail once or twice at first: they try again until the database is ready. `k3d cluster delete fh` removes everything.
+
 ### A part of it on your own machine
 Without `--profile full`, only PostgreSQL, Keycloak, Mailpit and the gateway start, and `/` and `/api` answer 502. The gateway asks the addresses `WEB_UPSTREAM` and `API_UPSTREAM` in `.env`. To run the web app or the API yourself, set its line to `host.docker.internal:4200` or `host.docker.internal:3000`, then run `docker compose up -d --wait` again.
 
