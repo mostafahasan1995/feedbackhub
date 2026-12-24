@@ -26,6 +26,7 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
       "rootUrl": "${PUBLIC_URL}",
       "baseUrl": "/",
       "redirectUris": ["${PUBLIC_URL}/*"],
@@ -56,9 +57,19 @@
       "standardFlowEnabled": false,
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
-      "serviceAccountsEnabled": true
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": ["basic", "roles", "kc-admin-api"]
     }
   ],
+  "scopeMappings": [
+    { "client": "feedbackhub-web", "roles": ["user", "admin"] }
+  ],
+  "clientScopeMappings": {
+    "realm-management": [
+      { "client": "feedbackhub-api", "roles": ["manage-users"] }
+    ]
+  },
   "identityProviders": [
     {
       "alias": "github",
