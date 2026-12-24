@@ -6,15 +6,31 @@ What to build, in which order, and how each piece is checked. How agents work is
 - After T-00 the pack lives in the repo: `CLAUDE.md` (workflow and rules, loaded by every session), `docs/plan/tickets.md` (decisions, contracts, tickets) and `docs/design` (the prototype and how to use it).
 - GitHub shows status only: one issue per ticket, one milestone per version.
 - Before a ticket, set the effort for its level: `/effort high` for A, `/effort medium` for B and C. On Telegram: `effort high` or `effort medium`.
-- Start prompt on Telegram: `In ~/feedbackhub: run ticket T-NN from docs/plan/tickets.md. Follow its CLAUDE.md: briefing first, then wait for my go.` In a session opened inside the repo, leave out `In ~/feedbackhub:`.
-- One ticket = one branch = one PR = one session. At most two tickets in flight.
+- Tickets run in groups (see Groups). One group = one branch = one PR = one implementer agent. At most two groups in flight. No ticket waits for a "go".
 - The VPS session runs every ticket, so work continues when your PC is off (see "Where you run" in `CLAUDE.md`). `PC` marks a ticket that needs a browser or your hands: on the VPS the browser is headless in a container, and your by-hand steps come back to you as a replay list. `any` needs neither.
-- Away from the PC: say "go" on Telegram, merge PRs in the GitHub app, and make a tag by publishing a release on GitHub.
+- Away from the PC: decide on Telegram, and make a tag by publishing a release on GitHub. The coordinator session merges a PR when CI is green and its review is clean.
 - With the PC on: `git pull`, then from v0.1 on `docker compose --profile full up -d --build`, to see the result while the next ticket runs on the VPS.
 - Feature tickets have part A (API, lane `any`) and part B (web and browser test, lane `PC`). One session may do both in one PR.
 - Have the four risky PRs (T-04, T-12, T-16, T-17) reviewed by a session that did not write them.
 
+## Groups
+Approved by the owner on 24 Dec 2026, to finish three days early and leave time to try the app and understand it. The tickets keep their text, their order and their Accept lines.
+
+| Group | Tickets | Day |
+| --- | --- | --- |
+| G1 API base | T-03, T-04, T-10 | Thu 24 Dec |
+| G2 Web base | T-05, T-06 | Thu 24 Dec |
+| G3 Running and deployment | T-07, T-08, T-16 | Fri 25 Dec |
+| G4 Request board | T-11 to T-15 | Fri 25 Dec |
+| G5 Settings, profile, taxonomy | T-17 to T-20 | Sat 26 Dec |
+| G6 Extras | T-21 to T-25 | Sat 26 Dec |
+| G7 Release check and documents | T-26 to T-28 | Sun 27 Dec |
+
+- T-29 (login theme) is cut: it goes into SCOPE.md. T-09 (VPS demo) runs last, if time remains.
+- 28 to 30 Dec: the owner tries the app, replays the by-hand steps and studies the decisions.
+
 ## Dates
+The dates of the versions below are the latest dates. The groups aim to be earlier.
 - v0.1 "It runs": Fri 25 Dec, T-00 to T-09.
 - v0.2 "Core board": Sun 27 Dec, T-10 to T-15.
 - v0.3 "Admin and settings": Tue 29 Dec, T-16 to T-25 and T-29.
@@ -24,7 +40,7 @@ What to build, in which order, and how each piece is checked. How agents work is
 - Sizes: S up to 1 hour, M about 2 hours, L about half a day (agent work plus your review).
 
 ## Workflow, rules and ticket levels
-The workflow and the rules are in `CLAUDE.md`: roles, the 9-step ticket loop, rules, the reviewer's checklist, what to do when something goes wrong, deployment, and the notes for the PC and the VPS.
+The workflow and the rules are in `CLAUDE.md`: roles, the 9-step group loop, rules, the reviewer's checklist, what to do when something goes wrong, deployment, and the notes for the PC and the VPS.
 
 Ticket levels:
 - A (session effort high, reviewer effort max): T-02, T-03, T-04, T-09, T-10, T-12, T-16, T-17, T-21, T-23.
@@ -32,7 +48,7 @@ Ticket levels:
 - C (session effort medium, no reviewer; CI and you are the check): T-00, T-01, T-24, T-26, T-27, T-28, T-29.
 
 ## Frozen decisions
-Agents do not re-decide these. The reasons go to DECISIONS.md in the owner's words.
+Agents do not re-decide these. The reasons are discussed with the owner; the agent writes them into DECISIONS.md, the owner approves them, and the document says so.
 - Repo: one Git repo, three separate npm packages: `apps/api`, `apps/web`, `e2e`. No workspace tool: there is no shared code to justify one.
 - Other paths: root `compose.yaml` and `.env.example`; `deploy/compose`, `deploy/keycloak`, `deploy/k8s`; `docs`.
 - Versions: Node 24.22.2 on PC, Docker and CI; Angular 22.3 with TypeScript 6.0; NestJS 12.7; Prisma 7.10.1; PostgreSQL 17; Keycloak 26.8.4; k3d 5.9.0. Exact pins; an upgrade is its own ticket.
@@ -338,7 +354,7 @@ Order: T-16 first (beside T-17 with a second lane) → T-17 → T-18 → T-19, T
 
 ### T-28 Final documents and v1.0.0 · you + agent · PC · L (you: 2 hours)
 - Needs: T-27.
-- DECISIONS.md: one entry per frozen decision: context, options, choice, cost, when to revisit. You give the reasons in your own words; the agent only fixes the English, and the document says so.
+- DECISIONS.md: one entry per frozen decision: context, options, choice, cost, when to revisit. The reasons come from the discussion between you and the agent; the agent writes, you approve, and the document says so. A sentence marked as your own words stays yours.
 - SCOPE.md: built; cut and why; trimmed (multi-tab logout, concurrent edits, large-data tuning, degraded-config banner, generated API client, metrics and tracing, avatar upload, role editor); designed but not built (the list in `docs/design/README.md`); next steps.
 - AI_COLLABORATION.md, written from `docs/ai-log/`: 6.1 tools and who did what, said plainly (one model wrote the first backlog, a second reviewed it and wrote these tickets, other sessions wrote code, you decided and reviewed; say also how the design prototype was made); 6.2 the method (`CLAUDE.md`, this pack, briefings, the reviewer agent, the PR gate); 6.3 three real examples with prompt, first output and what shipped; 6.4 real failures; 6.5 one real rejection; 6.7 the marker rule.
 - Accept: every claim links to a commit, a PR or a log file; nothing is invented; `git log --grep "AI-Assisted: heavy"` matches what the README says; tag `v1.0.0`; reviewers invited.

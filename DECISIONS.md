@@ -1,7 +1,7 @@
 # Decisions
 
 Each entry has: context, options considered, choice, cost, when to revisit.
-An entry is added by the ticket that makes the decision real. The reasons are the owner's own words; an AI agent only corrects the English.
+An entry is added by the ticket that makes the decision real. The reasons are discussed between the owner and an AI agent; the agent writes them and the owner approves them. What stands under "in the owner's words" is the owner's own text, translated.
 
 ## Versions
 
