@@ -21,6 +21,13 @@ test('journey 1: filter, search, go to page 2, reload', async ({ page }) => {
   await expect(rows).toHaveCount(5);
   await expectAccessible(page);
 
+  // A chosen filter has other colours than the rest.
+  await page.getByRole('button', { name: 'Planned' }).click();
+  await expect(rows).toHaveCount(4);
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Any status' }).click();
+  await expect(rows).toHaveCount(5);
+
   await tabTo(page, 'Feature');
   await expectVisibleFocusRing(page);
   await page.keyboard.press('Enter');

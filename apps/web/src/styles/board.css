@@ -34,6 +34,8 @@ kbd{font:600 13px/22px var(--body);min-width:24px;text-align:center;border:1.5px
 .pg{min-width:44px;height:44px;border:0;border-radius:var(--r-s);background:none;font-weight:600}
 .pg:hover{background:var(--wash)}.pg[aria-current]{background:var(--ink);color:var(--paper)}
 mark{background:var(--pink);color:var(--on-pink);border-radius:3px}
+/* In the prototype the name is plain text of the button, so it takes the button's colours. */
+.opt .stat{font-weight:inherit;color:inherit}
 .gap{width:24px;text-align:center;color:var(--soft);line-height:44px}
 
 @media(max-width:960px){
