@@ -99,6 +99,12 @@ describe('module borders', () => {
     );
   });
 
+  it('keeps the border inside a folder that is also named common', () => {
+    const name = 'modules/taxonomy/common/x.ts';
+    const code = importsOf('../../identity/token.service.js').import;
+    expect(lint({ [name]: code })).toEqual([`${name}: ${restricted}`]);
+  });
+
   // Lint and types are clean without this rule, and the app stops at the start.
   it('refuses two modules that import each other', () => {
     const errors = lint({

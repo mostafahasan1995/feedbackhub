@@ -37,6 +37,7 @@
   "overrides": [
     {
       "files": ["**/common/**"],
+      "excludeFiles": ["**/modules/**"],
       "rules": {
         "no-restricted-imports": [
           "error",

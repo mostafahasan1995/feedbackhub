@@ -2,7 +2,7 @@ import { runTool } from './run-tool.js';
 
 /** Empties the database and runs all migrations, with the same command as a deployment. */
 export function prepareDatabase(url: string | undefined) {
-  const name = url ? new URL(url).pathname.slice(1) : '';
+  const name = (url && new URL(url).pathname.split('/')[1]) || '';
   if (!name.endsWith('_test')) {
     throw new Error(
       `These tests empty their database, so its name must end in _test. It is "${name}".`,
