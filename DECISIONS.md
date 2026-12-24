@@ -141,3 +141,28 @@ The rules in the database:
 ## Deployment
 
 ## Testing
+
+The reasons in this entry are written by the agent. The owner has not discussed them yet.
+
+**Context.** One week, one developer with agents that write most of the code. A test has to say whether the product works, not whether the code looks like the last version of itself. The riskiest parts are sign-in, who may do what, and rules that two requests can break at the same moment.
+
+**Options considered.** Many unit tests with made-up neighbours, many browser tests, or most tests at the border of each part. For the database: a mock, SQLite in memory, or a real PostgreSQL.
+
+**Choice.** Three layers, and the middle one is the largest.
+
+| Layer | What it covers | How long, when |
+| --- | --- | --- |
+| Unit tests (Vitest) | logic with many cases: environment, settings registry, theme, avatar, messages | seconds, every push |
+| The API over HTTP on a real PostgreSQL, the web app with its real configuration in jsdom | tokens signed by a test key, a table of every route and role, the database's own rules, races, the states of a page | under a minute, every push |
+| Browser journeys (Playwright) on the full stack | the real Keycloak, the built images, the gateway, keyboard, axe in both themes | minutes, on `main` and version tags |
+
+**Why.**
+- A mock of the database cannot show that a unique index stops the second vote. PostgreSQL can.
+- The tokens are really signed and really checked. A test that switches the check off proves nothing about it.
+- The browser finds what no other layer sees. In T-05 a deep link was lost after the sign-in while every other test was green. In T-07 axe found a button whose name did not hold its visible text.
+- A browser journey is slow, and it says that something is wrong but not where. So there are five of them, not fifty.
+- No retries. A test that passes at the second try hides a race.
+
+**Cost.** The API tests need a running PostgreSQL. A fault that only the browser can find shows up after the merge to `main`, not before it: whoever changes sign-in, gateway or images runs the journeys by hand first. axe finds only a part of all accessibility faults, so each screen is also used with the keyboard. The journeys run in Chromium only, and in Edge on Windows.
+
+**When to revisit.** When a fault reaches `main` that a journey on the pull request would have stopped, or when the journeys take longer than ten minutes.
