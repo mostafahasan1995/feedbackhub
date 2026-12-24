@@ -26,6 +26,9 @@ export function configureApp(app: NestExpressApplication): OpenAPIObject {
       .build(),
     { extraModels: [ProblemDto] },
   );
-  SwaggerModule.setup('api/docs', app, document);
+  SwaggerModule.setup('api/docs', app, document, {
+    // By default the page asks an outside service to check the document.
+    swaggerOptions: { validatorUrl: 'none' },
+  });
   return document;
 }
