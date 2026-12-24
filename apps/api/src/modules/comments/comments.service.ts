@@ -40,15 +40,16 @@ export class CommentsService {
     body: string,
     authorId: string,
   ): Promise<CommentDto> {
-    await this.requests.mustExist(requestId);
     // The same moment twice: "edited" is a later second one.
     const now = new Date();
-    return toDto(
-      await this.prisma.comment.create({
+    const comment = await this.prisma.$transaction(async (transaction) => {
+      await this.requests.hold(transaction, requestId);
+      return transaction.comment.create({
         data: { requestId, authorId, body, createdAt: now, updatedAt: now },
         select: columns,
-      }),
-    );
+      });
+    });
+    return toDto(comment);
   }
 
   async update(id: string, body: string, userId: string): Promise<CommentDto> {

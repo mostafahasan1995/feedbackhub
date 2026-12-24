@@ -1,7 +1,7 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { PrismaService } from '../src/database/prisma.service.js';
 import { createTestApp } from './support/app.js';
-import { addRequest, emptyBoard } from './support/board.js';
+import { addRequest, emptyBoard, waitForBlocked } from './support/board.js';
 import { clientOf } from './support/client.js';
 import { admin, alice, bob } from './support/issuer.js';
 
@@ -69,6 +69,18 @@ describe('/api/requests/:id/vote', () => {
     await send('put', vote, alice);
     const request = await send('get', vote.replace('/vote', ''), alice);
     expect(request.body).toMatchObject({ voteCount: 1, hasVoted: true });
+  });
+
+  it('answers 404 when the request is deleted at the same moment', async () => {
+    const id = await addRequest(prisma, { title: 'Soon it is gone' });
+    let answer: ReturnType<typeof send> | undefined;
+    await prisma.$transaction(async (transaction) => {
+      await transaction.request.delete({ where: { id } });
+      answer = send('put', `/api/requests/${id}/vote`, bob);
+      await waitForBlocked(transaction, 1);
+    });
+    const { status, body } = await answer!;
+    expect([status, body.code]).toEqual([404, 'not_found']);
   });
 
   it.each(['put', 'delete'] as const)(

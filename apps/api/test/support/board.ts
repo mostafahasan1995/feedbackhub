@@ -1,4 +1,5 @@
 import type { PrismaService } from '../../src/database/prisma.service.js';
+import type { Prisma } from '../../src/generated/prisma/client.js';
 import { categories, statuses } from '../../src/seed/demo-data.js';
 import { admin, alice, bob } from './issuer.js';
 
@@ -55,4 +56,19 @@ export async function addRequest(prisma: PrismaService, sample: Sample) {
     },
   });
   return id;
+}
+
+/** Waits until so many statements of this database wait for a lock of this transaction. */
+export async function waitForBlocked(
+  transaction: Prisma.TransactionClient,
+  count: number,
+) {
+  await vi.waitFor(async () => {
+    const [{ waiting }] = await transaction.$queryRaw<[{ waiting: number }]>`
+      SELECT count(*)::int AS waiting
+      FROM pg_stat_activity
+      WHERE datname = current_database()
+        AND pg_backend_pid() = ANY(pg_blocking_pids(pid))`;
+    expect(waiting).toBe(count);
+  }, 4000);
 }
