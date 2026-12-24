@@ -111,6 +111,8 @@ describe('Categories and statuses', () => {
     await app.fill('#add-categories', 'Another');
     await saved('POST /api/admin/categories', [bug]);
     expect(input('add-categories').value).toBe('Another');
+    // The second press did not wait in the queue.
+    await app.expectNoCall();
     await app.press('Add', list);
     await app.fail('POST /api/admin/categories', 500);
     expect(input('add-categories').value).toBe('Another');
@@ -205,6 +207,8 @@ describe('Categories and statuses', () => {
     await app.press('Delete Idea');
     await app.press('Delete Idea');
     await saved('DELETE /api/admin/categories/c2', [bug, old]);
+    // The second press did not wait in the queue.
+    await app.expectNoCall();
     expect(names()).toEqual(['Bug', 'Old']);
     // The row is gone with its button.
     expect(app.focused).toBe('Categories');
