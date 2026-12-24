@@ -30,3 +30,6 @@ svg{display:block;flex:none}
 main:focus{outline:0}
 /* These components draw one element of the prototype. Their own tag must not change the layout. */
 app-icon,app-mark,app-header,app-state,app-toasts,app-vote,app-filters,app-chart,app-pager,app-request-form,app-confirm,app-new-request,app-progress,app-comments,app-triage{display:contents}
+
+/* Text that people write. A word can be longer than its place, for example the name of a file. */
+.item h3,.item .d,.meta,.col span,.cm .by b,.menu .who b,.dl dd{overflow-wrap:anywhere}
