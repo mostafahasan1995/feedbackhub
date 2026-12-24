@@ -1,0 +1,47 @@
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient } from '../src/generated/prisma/client.js';
+import { seed } from '../src/seed/seed.js';
+
+const connectionString = process.env.DATABASE_URL;
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString }),
+});
+
+const counts = async () => ({
+  users: await prisma.user.count(),
+  requests: await prisma.request.count(),
+  votes: await prisma.vote.count(),
+  comments: await prisma.comment.count(),
+});
+
+describe('seed', () => {
+  const clear = async () => {
+    await prisma.request.deleteMany();
+    await prisma.user.deleteMany();
+  };
+  beforeAll(clear);
+  afterAll(async () => {
+    await clear();
+    await prisma.$disconnect();
+  });
+
+  it('writes the demo data once, also when it runs twice', async () => {
+    await seed(prisma);
+    const first = await counts();
+    expect(first).toMatchObject({ users: 3, requests: 22 });
+    expect(first.votes).toBeGreaterThan(0);
+    expect(first.comments).toBeGreaterThan(0);
+
+    await seed(prisma);
+    expect(await counts()).toEqual(first);
+  });
+
+  it('uses every status and every category', async () => {
+    expect(
+      await prisma.status.count({ where: { requests: { none: {} } } }),
+    ).toBe(0);
+    expect(
+      await prisma.category.count({ where: { requests: { none: {} } } }),
+    ).toBe(0);
+  });
+});
