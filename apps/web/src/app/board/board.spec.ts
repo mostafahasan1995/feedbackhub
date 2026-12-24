@@ -131,6 +131,32 @@ describe('Board', () => {
       await app.expectNoCall();
     });
 
+    it('takes the typed text along when a page number is quicker', async () => {
+      await app.press('Bug', '.rail');
+      await app.answer('GET /api/requests', requestPage(manyRequests(10), { total: 30 }));
+      await app.fill('#q', 'dark');
+      await app.press('Page 2');
+      // The numbers belong to the old list, so the new one starts at its first page.
+      expect(app.router.url).toBe('/?category=c1&q=dark');
+      const { request } = await app.answer('GET /api/requests', requestPage([]));
+      expect(request.params.get('q')).toBe('dark');
+      expect(search()).toBe('dark');
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      await app.expectNoCall();
+    });
+
+    it('is empty after "Clear", also when the text was typed just before', async () => {
+      await app.press('Bug', '.rail');
+      await app.answer('GET /api/requests', requestPage([]));
+      await app.fill('#q', 'dark');
+      await app.press('Clear search and filters');
+      expect(app.router.url).toBe('/');
+      expect(search()).toBe('');
+      await app.answer('GET /api/requests', requestPage([]));
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      await app.expectNoCall();
+    });
+
     it('is reached with "/", but not while the user writes', async () => {
       const slash = (target: Element | null) => {
         const event = new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true });
