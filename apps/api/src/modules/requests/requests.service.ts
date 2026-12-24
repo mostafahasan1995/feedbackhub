@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -6,6 +7,7 @@ import {
 import type { AuthenticatedUser } from '../../common/auth/index.js';
 import { LimitReachedException } from '../../common/limit-reached.exception.js';
 import { ValidationFailedException } from '../../common/validation.js';
+import { isStillReferenced } from '../../database/errors.js';
 import { PrismaService } from '../../database/prisma.service.js';
 import { Prisma } from '../../generated/prisma/client.js';
 import { SettingsService } from '../settings/index.js';
@@ -82,7 +84,7 @@ export class RequestsService {
       this.settings.get('submissions.maxPerDay'),
       this.taxonomy.defaultStatusId(),
     ]);
-    const { id } = await this.prisma.$transaction(async (transaction) => {
+    const write = this.prisma.$transaction(async (transaction) => {
       // Submits of one user wait for each other here, until the end of the transaction.
       // Without this, two of them could both count "one left".
       await transaction.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${userId}, 0))`;
@@ -92,6 +94,7 @@ export class RequestsService {
         select: { id: true },
       });
     });
+    const { id } = await write.catch(refuseDeletedChoice);
     return this.one(id, userId);
   }
 
@@ -107,10 +110,9 @@ export class RequestsService {
     if (categoryId && categoryId !== request.categoryId) {
       await this.checkCategory(categoryId);
     }
-    const { count } = await this.prisma.request.updateMany({
-      where: { id },
-      data: { title, description, categoryId },
-    });
+    const { count } = await this.prisma.request
+      .updateMany({ where: { id }, data: { title, description, categoryId } })
+      .catch(refuseDeletedChoice);
     if (count === 0) throw requestNotFound();
     return this.one(id, user.id);
   }
@@ -130,10 +132,9 @@ export class RequestsService {
         { field: 'statusId', message: 'must be a status that is in use' },
       ]);
     }
-    const { count } = await this.prisma.request.updateMany({
-      where: { id },
-      data: { statusId, pinned },
-    });
+    const { count } = await this.prisma.request
+      .updateMany({ where: { id }, data: { statusId, pinned } })
+      .catch(refuseDeletedChoice);
     if (count === 0) throw requestNotFound();
     return this.one(id, userId);
   }
@@ -219,6 +220,15 @@ export class RequestsService {
 
 export const requestNotFound = () =>
   new NotFoundException('There is no request with this id.');
+
+/** An admin deleted the category or the status after the check and before the write. */
+function refuseDeletedChoice(error: unknown): never {
+  if (!isStillReferenced(error)) throw error;
+  throw new ConflictException(
+    'The category or the status has just been deleted. Choose again.',
+    { errorCode: 'choice_deleted' },
+  );
+}
 
 /** The filters of a query. Every value is a parameter, never a part of the SQL text. */
 function matching(query: ListRequestsQuery, userId: string): Prisma.Sql {
