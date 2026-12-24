@@ -51,8 +51,11 @@ test('journey 6: an admin switches the similar requests off and on, and mistypes
     await context.close();
   }
 
-  // The browser gives the page an empty value for "5-", and empty means "closed without work".
   await page.goto('/admin/lists');
+  // The line between the two lists.
+  await expect(page.getByRole('region', { name: 'Statuses' })).toHaveCSS('border-top-width', '1px');
+
+  // The browser gives the page an empty value for "5-", and empty means "closed without work".
   const progress = page.getByLabel('Progress of Planned in percent', { exact: true });
   const before = await progress.inputValue();
   let changes = 0;
