@@ -14,7 +14,7 @@
       type="button"
       class="me push"
       popovertarget="menu"
-      [attr.aria-label]="'shell.accountMenu' | transloco"
+      [attr.aria-label]="'shell.accountMenu' | transloco: { initials: initials() }"
     >
       <app-avatar [userId]="session.userId" [name]="name()" />
     </button>
