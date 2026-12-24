@@ -16,10 +16,11 @@ async function pretend(page: Page, { title, description, name, comment }: Writte
       const response = await route.fetch();
       await route.fulfill({ response, json: edit(await response.json()) });
     });
-  const request = (answer: object) => ({
+  const request = (answer: any) => ({
     ...answer,
     title,
     description,
+    category: { ...answer.category, name },
     author: { id: '99999999-0000-4000-8000-000000000001', displayName: name },
   });
   const user = (answer: any) => ({ ...answer, user: { ...answer.user, displayName: name } });
@@ -44,7 +45,7 @@ const tooWide = (page: Page) =>
     const found = [];
     if (document.documentElement.scrollWidth > document.documentElement.clientWidth)
       found.push(`the page: ${document.documentElement.scrollWidth} px`);
-    const boxes = '.item, .item > div, .col, .lead > div, .cm > div, .box, .menu, .toast, dialog';
+    const boxes = '.item, .item > div, .col, .lead > div, .cm > div, .box, .dl dt, .menu, .toast, dialog';
     for (const box of document.querySelectorAll(boxes)) {
       if (box.clientWidth > 0 && box.scrollWidth > box.clientWidth)
         found.push(`${box.className || box.tagName}: ${box.scrollWidth} px in ${box.clientWidth}`);
