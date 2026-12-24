@@ -48,11 +48,6 @@ jobs:
 
   # The manifests, on a throwaway Kubernetes cluster inside the runner.
   kubernetes:
-    # TEMPORARY: is it green every time?
-    strategy:
-      fail-fast: false
-      matrix:
-        try: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
@@ -119,6 +114,12 @@ jobs:
           kubectl delete pod --selector app=api
           kubectl rollout status --timeout 5m deployment/api
           curl -fsS --max-time 5 --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8091/api/health/ready
+      - name: TEMPORARY evidence
+        run: |
+          note() { printf '::notice title=%s::%s\n' "$1" "$(sed -e 's/%/%25/g' | sed -z 's/\n/%0A/g')"; }
+          kubectl get pods,ingress,pvc | note pods
+          kubectl run root-pod --image nginx 2>&1 | note refused || true
+          kubectl logs job/seed | note seed
       - name: Journey 0 after the restart
         run: npm run e2e -- journey-0
         working-directory: e2e
