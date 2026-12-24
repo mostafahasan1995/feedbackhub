@@ -36,7 +36,7 @@ The first start takes about two minutes: Keycloak creates its tables and imports
 - Sign in as `admin@feedbackhub.test` (password `SEED_ADMIN_PASSWORD`), `alice@feedbackhub.test` or `bob@feedbackhub.test` (password `SEED_USER_PASSWORD`).
 - A new user first confirms the email from Mailpit, then chooses a password.
 - The values in `.env.example` are public. They are for a machine where only you can reach the ports.
-- Passwords and the realm file are read only when the database is empty. After changing them, or the GitHub keys: `docker compose down -v`, then start again. This deletes all local data.
+- Passwords, `PUBLIC_URL` and the realm file are read only when the database is empty. After changing them, or the GitHub keys: `docker compose down -v`, then start again. This deletes all local data.
 
 ## Commit convention
 - Conventional Commits, for example `feat(api): add vote endpoint`.
