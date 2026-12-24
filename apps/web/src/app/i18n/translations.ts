@@ -6,7 +6,10 @@ import {
   Provider,
 } from '@angular/core';
 import {
+  DefaultTranspiler,
   provideTransloco,
+  provideTranslocoTranspiler,
+  TranspileParams,
   Translation,
   TranslocoLoader,
   TranslocoService,
@@ -20,6 +23,18 @@ const FILES: Record<string, () => Promise<{ default: Translation }>> = {
 class FileLoader implements TranslocoLoader {
   async getTranslation(lang: string): Promise<Translation> {
     return (await FILES[lang]()).default;
+  }
+}
+
+/**
+ * Fills in each placeholder once. The one of Transloco searches its result again, with the text
+ * that it has just put in: a request with the title `{{title}}` kept it busy for ever.
+ */
+class OnePassTranspiler extends DefaultTranspiler {
+  override transpile(input: TranspileParams): unknown {
+    const { value, params = {} } = input;
+    if (typeof value !== 'string') return super.transpile(input);
+    return value.replace(/{{([^{}]*)}}/g, (_match, name: string) => `${params[name.trim()] ?? ''}`);
   }
 }
 
@@ -37,6 +52,7 @@ export function provideTranslations(): (Provider | EnvironmentProviders)[] {
       },
       loader: FileLoader,
     }),
+    provideTranslocoTranspiler(OnePassTranspiler),
     // Runs beside the sign-in, so the first screen has its texts.
     provideAppInitializer(() => {
       const transloco = inject(TranslocoService);
