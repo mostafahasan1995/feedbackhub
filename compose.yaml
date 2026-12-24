@@ -77,6 +77,7 @@ services:
   migrate:
     profiles: [full]
     # The same image as "api", without a name here: two builds that write one name at the same time can fail.
+    # So always build both: a new API on old tables breaks.
     build: apps/api
     command: [npx, prisma, migrate, deploy]
     environment:

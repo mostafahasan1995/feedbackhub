@@ -64,7 +64,11 @@ jobs:
             tested=$(digest "$image:$CANDIDATE")
             [ -n "$tested" ]
             # "Re-run all jobs" builds again, and the result is another image. A version never changes.
-            current=$(digest "$image:$GITHUB_REF_NAME") || current=
+            # Only "not found" means a new version. After any other error, nobody knows what the tag holds.
+            if ! current=$(digest "$image:$GITHUB_REF_NAME" 2>lookup.txt); then
+              grep -q 'not found' lookup.txt || { cat lookup.txt; exit 1; }
+              current=
+            fi
             if [ -n "$current" ] && [ "$current" != "$tested" ]; then
               echo "::error::$image:$GITHUB_REF_NAME exists already with other content. Release a new version instead."
               exit 1

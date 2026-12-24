@@ -69,7 +69,7 @@ kubectl apply -k deploy/k8s/overlays/local
 kubectl get pods --namespace feedbackhub --watch
 ```
 
-Open `http://localhost:8091` when all pods are ready, after a few minutes. The demo data is there. The pods `api` and `seed` fail a few times at first: they try again until the database is ready. `k3d cluster delete fh` removes everything.
+Open `http://localhost:8091` when all pods are ready, after a few minutes. The demo data is there. The pods `api` and `seed` fail a few times at first: they try again until the database is ready. `k3d cluster delete fh` removes everything. After a change in `secrets.env`, run `kubectl delete namespace feedbackhub` (it deletes the data), then apply again: Kubernetes does not replace a database pod that never became ready.
 
 A new user confirms the email in Mailpit, which has no address of its own here. `kubectl port-forward --namespace feedbackhub service/mailpit 8026:8025` opens it on `http://localhost:8026`.
 
