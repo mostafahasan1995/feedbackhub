@@ -42,13 +42,20 @@ function focusRingContrast(page: Page): Promise<number> {
   return page.evaluate(() => {
     const element = document.activeElement!;
     const ring = getComputedStyle(element);
-    if (ring.outlineStyle === 'none') return 0;
+    if (ring.outlineStyle === 'none' || parseFloat(ring.outlineWidth) < 1) return 0;
+    for (let shown: Element | null = element; shown; shown = shown.parentElement) {
+      if (getComputedStyle(shown).opacity !== '1')
+        throw new Error('Cannot judge a ring that is see-through.');
+    }
     let behind = element.parentElement!;
     while (getComputedStyle(behind).backgroundColor === 'rgba(0, 0, 0, 0)') {
       behind = behind.parentElement!;
     }
     const luminance = (colour: string) => {
-      const [r, g, b] = colour.match(/[\d.]+/g)!.map((part) => {
+      // "rgba(…)" is see-through, and other forms have other numbers. An error is better than a wrong answer.
+      const parts = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(colour);
+      if (!parts) throw new Error(`Cannot judge the colour ${colour}.`);
+      const [r, g, b] = parts.slice(1).map((part) => {
         const value = Number(part) / 255;
         return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
       });
