@@ -46,5 +46,5 @@ body "/$(body / | grep -o 'styles-[A-Z0-9]*\.css')" | grep -o -e '--paper:light-
 echo "7. the page loads the script that sets the theme before the first paint"
 body / | grep '<script src="theme-init.js"></script>'
 expect /theme-init.js "HTTP/1.1 200"
-body /theme-init.js | grep -o "feedbackhub.appearance" | head -1
+body /theme-init.js | grep "feedbackhub.appearance"
 echo "image ok"
