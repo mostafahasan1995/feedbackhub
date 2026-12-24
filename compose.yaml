@@ -25,6 +25,8 @@ services:
     image: axllent/mailpit:v1.35.1
     ports:
       - 127.0.0.1:8025:8025
+      # For an API on your own machine.
+      - 127.0.0.1:1025:1025
     mem_limit: 128m
 
   keycloak:
@@ -96,6 +98,12 @@ services:
       OIDC_ISSUER: ${PUBLIC_URL:?set it in .env}/auth/realms/feedbackhub
       OIDC_JWKS_URI: http://keycloak:8080/auth/realms/feedbackhub/protocol/openid-connect/certs
       OIDC_AUDIENCE: feedbackhub-api
+      # For the links in emails.
+      PUBLIC_URL: ${PUBLIC_URL:?set it in .env}
+      # Mailpit shows every mail on http://localhost:8025 and sends none on.
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      MAIL_FROM: ${MAIL_FROM:-FeedbackHub <no-reply@feedbackhub.test>}
       # Only for deleting an account.
       KEYCLOAK_ADMIN_URL: http://keycloak:8080/auth/admin/realms/feedbackhub
       KEYCLOAK_ADMIN_CLIENT_ID: feedbackhub-api

@@ -11,6 +11,7 @@ model Comment {
   updatedAt DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   request   Request       @relation(fields: [requestId], references: [id], onDelete: Cascade)
   author    User?         @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  email     OutboxEmail?
 
   @@index([requestId, createdAt, id])
   @@index([authorId])

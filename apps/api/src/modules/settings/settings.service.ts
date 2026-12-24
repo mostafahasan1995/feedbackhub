@@ -48,6 +48,21 @@ export class SettingsService {
     return { ...defaults, ...(await this.usable(rows)) }[key];
   }
 
+  /** The value for one user: their own choice, or else the app's. */
+  async forPerson<K extends SettingKey>(
+    userId: string,
+    key: K,
+    client: Prisma.TransactionClient = this.prisma,
+  ): Promise<SettingValue<K>> {
+    const ofApp = await client.appSetting.findMany({ where: { key } });
+    const own = await client.userSetting.findMany({ where: { userId, key } });
+    return {
+      ...defaults,
+      ...(await this.usable(ofApp)),
+      ...(registry[key].overridable && (await this.usable(own))),
+    }[key];
+  }
+
   /** The app's values of all settings. */
   async forAdmin(): Promise<SettingValues> {
     const rows = await this.prisma.appSetting.findMany();

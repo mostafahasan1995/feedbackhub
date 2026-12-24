@@ -144,6 +144,48 @@ The daily limit counts the user's requests that still exist, so deleting one fre
 
 **When to revisit.** The one request: when the start becomes slow because of it, or a setting must reach open pages at once. No cache: when these queries show up in the measured load. Then a short cache with a message from PostgreSQL (`LISTEN`/`NOTIFY`) to every copy, not one per process.
 
+## Emails
+
+The reasons in this entry are written by the agent. The owner agreed to the package on 24 December 2026 and has not discussed the rest yet.
+
+**Context.** A new comment on somebody's request sends them an email, if they want it. The mail server can be slow or away, the API can stop at any moment, and two copies of it can run.
+
+**Options considered.** Send inside the request, a queue service (for example Redis with BullMQ), or a table that holds what has to be sent (a "transactional outbox"). For SMTP: `nodemailer` 11 or 10, or `@nestjs/mail`.
+
+**Choice.** The table `outbox`, and a worker inside the API.
+- The row is written in the transaction that makes the comment visible: at the post, or at the approval. Its key is the comment, so there can never be two rows for one comment.
+- The worker looks every 5 seconds and takes one row with `FOR UPDATE SKIP LOCKED`. It counts the try and moves the next one into the future before it sends. After that no lock is held, and no other worker sees the row as due.
+- Five tries, with 1, 2, 4 and 8 minutes between them.
+- `nodemailer` 11.1.0, plain text only. Nothing that a user wrote can become HTML.
+
+**Why.**
+- Sending inside the request makes the comment as slow as the mail server, and a failure in between leaves a comment without an email or an email about a comment that was never saved.
+- PostgreSQL is there already. A queue service is one more thing to run, and it cannot be part of the database's transaction, so the table would be needed anyway.
+- `nodemailer` has no dependencies and brings its own types, and only its latest major version gets security fixes. `@nestjs/mail` reached 1.0 three weeks ago.
+
+**Cost.** An email goes out **at least once**: when the API dies between the sending and the note about it, the next try sends it again, with the same `Message-ID`. After five tries it is given up and only the log says so. The address is the one from the first sign-in: a later change in Keycloak does not reach it. SMTP has no password here and encryption is not required, which is fine for Mailpit and for nothing else.
+
+**When to revisit.** A real mail server: then TLS and a password come first. A queue service: when there are many kinds of jobs, or so many that a look every 5 seconds is too slow.
+
+## Deleting an account
+
+The reasons in this entry are written by the agent. The owner has not discussed them yet.
+
+**Context.** The account lives in Keycloak, the data in our database. No transaction covers both. A token that was given out before the deletion stays valid for some minutes.
+
+**Options considered.** Only our data, or the Keycloak account too. The requests and comments: delete them, or keep them without a name. The order: Keycloak first, or our database first.
+
+**Choice.** Both are deleted, in one step. Our rows go inside a transaction, Keycloak is asked at its end, and only its yes commits it. Votes, settings, the used invitation and waiting emails go with the user. Requests and comments stay, as "Deleted user". Only the id stays in `deleted_users`. An admin cannot delete their own account in the app.
+
+**Why.**
+- Other people have voted on and answered these texts. Removing them would take away part of what others wrote.
+- When Keycloak does not answer, nothing has happened and the person can try again. The other order could leave data without an account that can reach it.
+- Without the list of deleted ids, the next request with the old token would look like a first sign-in and create the user again.
+
+**Cost.** The transaction is open during the calls to Keycloak, five seconds at most. When Keycloak has said yes and the commit then fails, the sign-in is gone and the data is still there. The person can delete it again as long as their token lives; after that somebody has to do it by hand. A name inside a text stays: the app cannot know it.
+
+**When to revisit.** When a law or a customer asks for the texts to go too, or when there are more systems than two to clean.
+
 ## Deployment
 
 The reasons in this entry are written by the agent. The owner has not discussed them yet.

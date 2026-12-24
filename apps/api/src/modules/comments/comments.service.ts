@@ -7,6 +7,7 @@ import {
 import type { AuthenticatedUser } from '../../common/auth/index.js';
 import { PrismaService } from '../../database/prisma.service.js';
 import type { CommentStatus, Prisma } from '../../generated/prisma/client.js';
+import { NotificationsService } from '../notifications/index.js';
 import { RequestsService } from '../requests/index.js';
 import { SettingsService } from '../settings/index.js';
 import type { CommentDto, QueuedCommentDto } from './comments.dto.js';
@@ -26,6 +27,7 @@ export class CommentsService {
     private readonly prisma: PrismaService,
     private readonly requests: RequestsService,
     private readonly settings: SettingsService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /** The oldest first. A pending one only for its author and for admins. */
@@ -57,7 +59,7 @@ export class CommentsService {
     const status = await this.statusFor(user);
     const comment = await this.prisma.$transaction(async (transaction) => {
       await this.requests.hold(transaction, requestId);
-      return transaction.comment.create({
+      const created = await transaction.comment.create({
         data: {
           requestId,
           authorId: user.id,
@@ -68,6 +70,10 @@ export class CommentsService {
         },
         select: columns,
       });
+      if (status === 'visible') {
+        await this.notifications.commentAppeared(transaction, created.id);
+      }
+      return created;
     });
     return toDto(comment);
   }
@@ -77,20 +83,29 @@ export class CommentsService {
     body: string,
     user: AuthenticatedUser,
   ): Promise<CommentDto> {
-    if ((await this.authorOf(id)) !== user.id) {
+    const before = await this.find(id);
+    if (before.author?.id !== user.id) {
       throw new ForbiddenException('Only the author may edit a comment.');
     }
-    const [comment] = await this.prisma.comment.updateManyAndReturn({
-      where: { id },
-      data: { body, status: await this.statusFor(user) },
-      select: columns,
+    const status = await this.statusFor(user);
+    const comment = await this.prisma.$transaction(async (transaction) => {
+      const [changed] = await transaction.comment.updateManyAndReturn({
+        where: { id },
+        data: { body, status },
+        select: columns,
+      });
+      if (changed && before.status === 'pending' && status === 'visible') {
+        await this.notifications.commentAppeared(transaction, id);
+      }
+      return changed;
     });
     if (!comment) throw notFound();
     return toDto(comment);
   }
 
   async remove(id: string, user: AuthenticatedUser): Promise<void> {
-    if ((await this.authorOf(id)) !== user.id && !isAdmin(user)) {
+    const { author } = await this.find(id);
+    if (author?.id !== user.id && !isAdmin(user)) {
       throw new ForbiddenException(
         'Only the author or an admin may delete a comment.',
       );
@@ -120,10 +135,14 @@ export class CommentsService {
     const { updatedAt } = comment;
     if (seen && Date.parse(seen) !== updatedAt.getTime()) throw changed();
     // Only the text that was read here. Prisma would write a new time of change: not an edit.
-    const [approved] = await this.prisma.comment.updateManyAndReturn({
-      where: { id, updatedAt },
-      data: { status: 'visible', updatedAt },
-      select: columns,
+    const approved = await this.prisma.$transaction(async (transaction) => {
+      const [visible] = await transaction.comment.updateManyAndReturn({
+        where: { id, updatedAt },
+        data: { status: 'visible', updatedAt },
+        select: columns,
+      });
+      if (visible) await this.notifications.commentAppeared(transaction, id);
+      return visible;
     });
     if (approved) return toDto(approved);
     await this.find(id);
@@ -145,10 +164,6 @@ export class CommentsService {
     });
     if (!comment) throw notFound();
     return comment;
-  }
-
-  private async authorOf(id: string): Promise<string | null> {
-    return (await this.find(id)).author?.id ?? null;
   }
 }
 

@@ -12,6 +12,7 @@ echo "uid $user"
 run_api() {
   docker run --memory 256m --network "$network" --env DATABASE_URL="$database_url" \
     --env OIDC_ISSUER=http://unused --env OIDC_JWKS_URI=http://unused --env OIDC_AUDIENCE=unused \
+    --env PUBLIC_URL=http://unused --env SMTP_HOST=unused --env SMTP_PORT=25 --env MAIL_FROM=unused@unused \
     --env KEYCLOAK_ADMIN_URL=http://unused/admin/realms/unused --env KEYCLOAK_ADMIN_CLIENT_ID=unused \
     --env KEYCLOAK_ADMIN_CLIENT_SECRET=unused "$@"
 }
