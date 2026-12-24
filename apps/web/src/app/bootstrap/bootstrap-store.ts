@@ -88,6 +88,12 @@ export class BootstrapStore {
       .subscribe({ next: (data) => this.show(data), error: () => undefined });
   }
 
+  /** Undoes a theme or language that was shown before it was saved. */
+  reapply(): void {
+    const data = this.data();
+    if (data) this.show(data);
+  }
+
   private show(data: BootstrapData): void {
     this.appearance.apply(data.settings['ui.theme'], data.settings['ui.language']);
     this.state.set({ status: 'ready', data });

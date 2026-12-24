@@ -12,7 +12,7 @@ describe('Rules and features', () => {
   let app: RealApp;
 
   async function open(settings: Record<string, unknown> = {}) {
-    app = await RealApp.open('/admin', { roles: ['admin'] });
+    app = await RealApp.open('/admin/settings', { roles: ['admin'] });
     await app.answer(GET, appSettings(settings));
   }
   const input = (id: string) => app.find<HTMLInputElement>(`#${id}`)!;
@@ -29,10 +29,11 @@ describe('Rules and features', () => {
   }
   const errorOf = (id: string) => textOf(app.find(`#${id}-error`));
 
-  it('is what the link "Admin" of the header opens, and says where the admin is', async () => {
+  it('opens from the header, and says where the admin is', async () => {
     app = await RealApp.open('/', { roles: ['admin'] });
     await app.answer('GET /api/requests', { items: [], page: 1, pageSize: 10, total: 0 });
     await app.press('Admin', 'header');
+    await app.press('Rules and features', '.tabs');
     expect(app.router.url).toBe('/admin/settings');
     await app.answer(GET, appSettings());
     expect(app.focused).toBe('Admin');
@@ -218,6 +219,40 @@ describe('Rules and features', () => {
       expect(errorOf('limit')).toBe('');
       await saved({ 'submissions.maxPerDay': 7 });
       expect(input('limit').value).toBe('7');
+    });
+
+    it('leaves the field alone while the user goes on writing', async () => {
+      await open();
+      await app.fill('#limit', '7', 'change');
+      await app.fill('#limit', '8', 'change');
+      // Not left yet, so the app does not know it.
+      await app.fill('#limit', '89');
+      await saved({ 'submissions.maxPerDay': 7 });
+      expect(input('limit').value).toBe('89');
+      await saved({ 'submissions.maxPerDay': 8 });
+      expect(input('limit').value).toBe('89');
+    });
+
+    it('forgets a failure when the next change is saved', async () => {
+      await open();
+      await app.fill('#limit', '7', 'change');
+      await app.fill('#limit', '8', 'change');
+      await app.fail(PATCH, 500);
+      expect(errorOf('limit')).toBe('');
+      await saved({ 'submissions.maxPerDay': 8 });
+      expect(errorOf('limit')).toBe('');
+      expect(input('limit').value).toBe('8');
+    });
+
+    it('saves also when the admin leaves the page at once', async () => {
+      await open();
+      await app.fill('#limit', '7', 'change');
+      await click('approval');
+      await app.router.navigateByUrl('/nowhere');
+      await app.settled();
+      await saved({ 'submissions.maxPerDay': 7 });
+      expect(await saved({})).toEqual({ 'comments.requireApproval': true });
+      expect(app.toasts).toEqual(['Saved']);
     });
 
     it('sends nothing twice: Enter, and then the field is left', async () => {

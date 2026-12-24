@@ -6,6 +6,9 @@ import { Loader } from '../api/loader';
 import { BootstrapStore } from '../bootstrap/bootstrap-store';
 import { Messages } from '../messages/messages';
 
+/** Where the last change of a key is. */
+export type SaveState = 'saved' | 'saving' | 'failed';
+
 /**
  * Settings that are saved as soon as a control changes. `Value` is the answer of the API,
  * `Changes` what it takes. The screen shows a change at once, and goes back when the API
@@ -37,11 +40,14 @@ export abstract class SettingsStore<Value, Changes extends object> extends Loade
             tap((value) => {
               this.update(() => value);
               this.done(change);
+              this.forget(change);
               this.toasts.show('settings.saved');
               this.bootstrap.refresh();
             }),
             catchError((error: ApiError) => {
               this.done(change);
+              // Theme and language are on the page already, also after leaving the settings.
+              if (this.unsaved().length === 0) this.bootstrap.reapply();
               this.refused.update((keys) => [...keys, ...Object.keys(change)]);
               // The interceptor leaves refused fields to a form, and there is none here.
               if (Object.keys(error.fields).length > 0) this.toasts.show(messageFor(error));
@@ -54,14 +60,18 @@ export abstract class SettingsStore<Value, Changes extends object> extends Loade
   }
 
   save(change: Partial<Changes>): void {
-    this.refused.update((keys) => keys.filter((key) => !(key in change)));
+    this.forget(change);
     this.unsaved.update((list) => [...list, change]);
     this.changes.next(change);
   }
 
-  /** The last change of this key did not arrive. */
-  failed(key: keyof Changes): boolean {
-    return this.refused().includes(key as string);
+  saveState(key: keyof Changes): SaveState {
+    if (key in this.onTheirWay()) return 'saving';
+    return this.refused().includes(key as string) ? 'failed' : 'saved';
+  }
+
+  private forget(change: Partial<Changes>): void {
+    this.refused.update((keys) => keys.filter((key) => !(key in change)));
   }
 
   private done(change: Partial<Changes>): void {

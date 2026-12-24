@@ -51,7 +51,7 @@
           label="rules.domains"
           hint="rules.domainsHint"
           [value]="store.value()?.['registration.allowedDomains']?.join(', ') ?? ''"
-          [failed]="store.failed('registration.allowedDomains')"
+          [state]="store.saveState('registration.allowedDomains')"
           [tidy]="tidyDomains"
           [check]="checkDomains"
           (write)="saveDomains($event)"
@@ -79,7 +79,7 @@
         [min]="1"
         [max]="50"
         [value]="'' + store.value()?.['submissions.maxPerDay']"
-        [failed]="store.failed('submissions.maxPerDay')"
+        [state]="store.saveState('submissions.maxPerDay')"
         [check]="checkLimit"
         (write)="save('submissions.maxPerDay', +$event)"
       />

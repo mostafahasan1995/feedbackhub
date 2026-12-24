@@ -1,6 +1,7 @@
 import { Component, computed, input, linkedSignal, output, signal } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Icon } from '../layout/icon';
+import { SaveState } from './settings-store';
 
 /** Why a text is not good: a translation key, and what it needs. */
 export interface Refusal {
@@ -16,18 +17,18 @@ export interface Refusal {
   selector: 'app-text-setting',
   imports: [Icon, TranslocoPipe],
   template: `<div class="f">
-    <label [attr.for]="name()">{{ label() | transloco }}</label>
+    <label [attr.for]="name()" [class.sr]="quiet()">{{ label() | transloco: labelParams() }}</label>
     <input
       class="in"
       [id]="name()"
       [type]="type()"
       [attr.min]="min()"
       [attr.max]="max()"
-      [attr.maxlength]="longest()"
       [attr.autocomplete]="autocomplete()"
       [attr.aria-invalid]="problem() ? true : null"
       [attr.aria-describedby]="name() + '-error' + (hint() ? ' ' + name() + '-hint' : '')"
       [value]="text()"
+      (input)="typed.emit(field.value)"
       (change)="commit(field)"
       (keydown.enter)="commit(field)"
       #field
@@ -47,27 +48,37 @@ export class TextSetting {
   /** The id of the control on the page. */
   readonly name = input.required<string>();
   readonly label = input.required<string>();
+  readonly labelParams = input<Record<string, string>>({});
+  /** The label is for screen readers only. */
+  readonly quiet = input(false);
   readonly hint = input('');
   readonly type = input<'text' | 'number'>('text');
   readonly min = input<number>();
   readonly max = input<number>();
-  readonly longest = input<number>();
   readonly autocomplete = input('off');
   /** What is saved. */
   readonly value = input.required<string>();
-  /** The last call for this setting failed. */
-  readonly failed = input(false);
+  readonly state = input<SaveState>('saved');
   /** Makes one form out of the ways to write the same. */
   readonly tidy = input((text: string) => text.trim());
   readonly check = input.required<(text: string) => Refusal | undefined>();
+  /** The text as it is being written. */
+  readonly typed = output<string>();
   readonly write = output<string>();
 
   private readonly refusal = signal<Refusal | undefined>(undefined);
   protected readonly problem = computed(
-    () => this.refusal() ?? (this.failed() ? { text: 'settings.notSaved' } : undefined),
+    () => this.refusal() ?? (this.state() === 'failed' ? { text: 'settings.notSaved' } : undefined),
   );
-  /** What was saved or sent last. An answer that brings the same text does not touch the field. */
-  protected readonly text = linkedSignal(() => this.value());
+  /**
+   * What was saved or sent last. While a newer text is on its way, or did not arrive, the saved
+   * one does not replace it.
+   */
+  protected readonly text = linkedSignal<{ value: string; state: SaveState }, string>({
+    source: () => ({ value: this.value(), state: this.state() }),
+    computation: ({ value, state }, before) =>
+      state === 'saved' || !before ? value : before.value,
+  });
 
   protected commit(field: HTMLInputElement): void {
     const text = this.tidy()(field.value);
@@ -75,7 +86,7 @@ export class TextSetting {
     this.refusal.set(this.check()(text));
     if (this.refusal()) return;
     // Enter and then leaving the field are two events for one text.
-    if (text === this.text() && !this.failed()) return;
+    if (text === this.text() && this.state() !== 'failed') return;
     this.text.set(text);
     this.write.emit(text);
   }
