@@ -92,6 +92,8 @@ The rules in the database:
 - Deleting a user removes their votes and keeps their requests and comments without an author (`SET NULL`). Deleting a request removes its votes and comments (`CASCADE`). A category or status that is in use cannot be deleted (`RESTRICT`).
 - Counts are computed on read. A stored counter would be faster, and wrong after the first missed update.
 
+The daily limit counts the user's requests that still exist, so deleting one frees a place. The limit protects the board from being flooded, and a deleted request does not flood it. Counting deleted ones too would need a record of them.
+
 **Cost.** Some queries and constraints need hand-written SQL. `prisma migrate dev` needs an empty shadow database to compare with. We gave it its own, `feedbackhub_shadow`: the other way is the right to create databases, which the running app never needs. The Prisma CLI is in the API image, because the image runs the migrations: together with what it installs, it is the largest part of the image.
 
 **When to revisit.** When more queries are written by hand than through Prisma.
