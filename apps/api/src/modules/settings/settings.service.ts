@@ -10,10 +10,13 @@ import {
   type SettingValue,
   type SettingValues,
 } from './registry.js';
-import type {
-  ClientSettingsDto,
-  FeaturesDto,
-  UpdateAppSettingsDto,
+import {
+  ANY,
+  type ClientSettingsDto,
+  type FeaturesDto,
+  type OwnSettingsDto,
+  type UpdateAppSettingsDto,
+  type UpdateOwnSettingsDto,
 } from './settings.dto.js';
 
 const featurePrefix = 'features.';
@@ -76,15 +79,28 @@ export class SettingsService {
     };
   }
 
+  /** For the page of the user: what counts without them, and what they have chosen. */
+  async forUser(
+    userId: string,
+  ): Promise<{ defaults: ClientSettingsDto; own: OwnSettingsDto }> {
+    const [ofApp, own] = await Promise.all([
+      this.forAdmin(),
+      this.ownValues(userId),
+    ]);
+    const defaults = Object.fromEntries(
+      settingKeys
+        .filter((key) => registry[key].overridable)
+        .map((key) => [key, ofApp[key]]),
+    );
+    return { defaults: defaults as unknown as ClientSettingsDto, own };
+  }
+
   /** Saves all of the changes or none. The keys and the types are checked already. */
   async update(
     changes: UpdateAppSettingsDto,
     updatedBy: string,
   ): Promise<SettingValues> {
-    // Always in the order of the registry: two calls that lock the same rows never wait in a circle.
-    const rows = settingKeys.flatMap((key) =>
-      changes[key] === undefined ? [] : [{ key, value: changes[key] }],
-    );
+    const rows = sorted(changes);
     await this.checkFilters(rows);
     await this.prisma.$transaction(
       rows.map(({ key, value: raw }) => {
@@ -97,6 +113,32 @@ export class SettingsService {
       }),
     );
     return this.forAdmin();
+  }
+
+  /** Null deletes the row. A copy of the default would not follow the next change of the app. */
+  async updateOwn(
+    changes: UpdateOwnSettingsDto,
+    userId: string,
+  ): Promise<void> {
+    const rows = sorted(changes).map(({ key, value }) => ({
+      key,
+      remove: value === null,
+      value: value === ANY ? null : value,
+    }));
+    await this.checkFilters(rows);
+    await this.prisma.$transaction(
+      rows.map(({ key, remove, value: raw }) => {
+        if (remove) {
+          return this.prisma.userSetting.deleteMany({ where: { userId, key } });
+        }
+        const value = raw ?? Prisma.JsonNull;
+        return this.prisma.userSetting.upsert({
+          where: { userId_key: { userId, key } },
+          create: { userId, key, value },
+          update: { value },
+        });
+      }),
+    );
   }
 
   private async ownValues(userId: string): Promise<Partial<SettingValues>> {
@@ -143,3 +185,14 @@ export class SettingsService {
     return true;
   }
 }
+
+/**
+ * What is sent, always in the order of the registry: two calls that lock the same rows
+ * never wait for each other in a circle.
+ */
+const sorted = (changes: Partial<Record<SettingKey, unknown>>) =>
+  settingKeys.flatMap((key) =>
+    changes[key] === undefined
+      ? []
+      : [{ key, value: changes[key] as Prisma.InputJsonValue | null }],
+  );

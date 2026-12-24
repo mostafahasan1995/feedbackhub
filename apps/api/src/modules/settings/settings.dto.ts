@@ -2,9 +2,16 @@ import { applyDecorators } from '@nestjs/common';
 import {
   ApiProperty,
   type ApiPropertyOptions,
+  ApiPropertyOptional,
+  OmitType,
   PartialType,
 } from '@nestjs/swagger';
-import { ValidateBy, type ValidationArguments } from 'class-validator';
+import {
+  IsOptional,
+  isUUID,
+  ValidateBy,
+  type ValidationArguments,
+} from 'class-validator';
 import {
   languages,
   policies,
@@ -79,3 +86,37 @@ export class AppSettingsDto extends ClientSettingsDto implements Values {
 export class UpdateAppSettingsDto extends PartialType(AppSettingsDto, {
   skipNullProperties: false,
 }) {}
+
+/** What a user has chosen. A key that is missing follows the app. */
+export class OwnSettingsDto extends PartialType(ClientSettingsDto) {}
+
+/** Null is taken: it means "follow the app again". So "no filter" needs a word of its own. */
+export const ANY = 'any';
+
+const Filter = () =>
+  applyDecorators(
+    ApiPropertyOptional({
+      type: String,
+      nullable: true,
+      description: `An id, "${ANY}" for no filter, or null to follow the app`,
+    }),
+    IsOptional(),
+    ValidateBy({
+      name: 'filter',
+      validator: {
+        validate: (value) => value === ANY || isUUID(value),
+        defaultMessage: () => `must be an id, "${ANY}" or null`,
+      },
+    }),
+  );
+
+/** What is not sent stays as it is. Null removes the own value. */
+export class UpdateOwnSettingsDto extends PartialType(
+  OmitType(ClientSettingsDto, ['list.status', 'list.category']),
+) {
+  @Filter()
+  'list.status'?: string | null;
+
+  @Filter()
+  'list.category'?: string | null;
+}

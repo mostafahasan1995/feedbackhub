@@ -1,6 +1,152 @@
 {
   "openapi": "3.0.0",
   "paths": {
+    "/api/me": {
+      "get": {
+        "operationId": "MeController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "me"
+        ]
+      },
+      "patch": {
+        "operationId": "MeController_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/me/settings": {
+      "patch": {
+        "operationId": "MeController_updateSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOwnSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "me"
+        ]
+      }
+    },
     "/api/admin/settings": {
       "get": {
         "operationId": "SettingsAdminController_all",
@@ -1125,6 +1271,185 @@
           "code"
         ]
       },
+      "ClientSettingsDto": {
+        "type": "object",
+        "properties": {
+          "ui.theme": {
+            "type": "string",
+            "enum": [
+              "system",
+              "light",
+              "dark"
+            ]
+          },
+          "ui.language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ar"
+            ]
+          },
+          "list.sort": {
+            "type": "string",
+            "enum": [
+              "new",
+              "top"
+            ]
+          },
+          "list.status": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "list.category": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "notifications.emailOnComment": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ui.theme",
+          "ui.language",
+          "list.sort",
+          "list.status",
+          "list.category",
+          "notifications.emailOnComment"
+        ]
+      },
+      "OwnSettingsDto": {
+        "type": "object",
+        "properties": {
+          "ui.theme": {
+            "type": "string",
+            "enum": [
+              "system",
+              "light",
+              "dark"
+            ]
+          },
+          "ui.language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ar"
+            ]
+          },
+          "list.sort": {
+            "type": "string",
+            "enum": [
+              "new",
+              "top"
+            ]
+          },
+          "list.status": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "list.category": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "notifications.emailOnComment": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "example": "alice@feedbackhub.test"
+          },
+          "displayName": {
+            "type": "string",
+            "example": "Alice Haddad"
+          },
+          "defaults": {
+            "description": "The app's values",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClientSettingsDto"
+              }
+            ]
+          },
+          "own": {
+            "description": "Only what the user has chosen",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OwnSettingsDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "displayName",
+          "defaults",
+          "own"
+        ]
+      },
+      "UpdateMeDto": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "example": "Alice Haddad",
+            "minLength": 2,
+            "maxLength": 40
+          }
+        }
+      },
+      "UpdateOwnSettingsDto": {
+        "type": "object",
+        "properties": {
+          "ui.theme": {
+            "type": "string",
+            "enum": [
+              "system",
+              "light",
+              "dark"
+            ]
+          },
+          "ui.language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ar"
+            ]
+          },
+          "list.sort": {
+            "type": "string",
+            "enum": [
+              "new",
+              "top"
+            ]
+          },
+          "notifications.emailOnComment": {
+            "type": "boolean"
+          },
+          "list.status": {
+            "type": "string",
+            "nullable": true,
+            "description": "An id, \"any\" for no filter, or null to follow the app"
+          },
+          "list.category": {
+            "type": "string",
+            "nullable": true,
+            "description": "An id, \"any\" for no filter, or null to follow the app"
+          }
+        }
+      },
       "AppSettingsDto": {
         "type": "object",
         "properties": {
@@ -1317,54 +1642,6 @@
           "email",
           "displayName",
           "roles"
-        ]
-      },
-      "ClientSettingsDto": {
-        "type": "object",
-        "properties": {
-          "ui.theme": {
-            "type": "string",
-            "enum": [
-              "system",
-              "light",
-              "dark"
-            ]
-          },
-          "ui.language": {
-            "type": "string",
-            "enum": [
-              "en",
-              "ar"
-            ]
-          },
-          "list.sort": {
-            "type": "string",
-            "enum": [
-              "new",
-              "top"
-            ]
-          },
-          "list.status": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "list.category": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "notifications.emailOnComment": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "ui.theme",
-          "ui.language",
-          "list.sort",
-          "list.status",
-          "list.category",
-          "notifications.emailOnComment"
         ]
       },
       "FeaturesDto": {
