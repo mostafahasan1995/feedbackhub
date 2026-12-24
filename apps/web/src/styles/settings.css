@@ -32,17 +32,24 @@
 .tabs a:focus-visible{outline-offset:-3px}
 .fields [role=status]:empty{display:none}
 /* Not in the prototype: where a value comes from, and the preview of the initials. */
-.own{display:grid;gap:6px}
+.pref{display:grid;gap:6px}
 .origin{color:var(--soft);font-size:15px}.origin .link{margin-inline-start:8px}
 .named{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start}.named .av{margin-top:32px}
 /* The prototype has one line for a status. Ours also has a colour, a progress and two more buttons. */
 .fields.wide{max-width:none}
-.line{display:flex;align-items:start;gap:8px}
-.tx .line{align-items:center}.tx .line .pip,.tx .line .n{flex:none}
-.tx app-text-setting,.line .f{flex:1 1 150px;max-width:280px;min-width:0}
+.bar{display:flex;align-items:start;gap:8px}
+.tx .bar{align-items:center}.tx .bar .pip,.tx .bar .n{flex:none}
+.tx app-text-setting,.bar .f{flex:1 1 150px;max-width:280px;min-width:0}
 .tx .off{min-width:0;overflow-wrap:anywhere}
-.tx .more{flex-wrap:wrap}.tx .more app-text-setting{flex:none;width:96px}.tx .more:empty{display:none}
+.tx .more{flex-wrap:wrap}.tx .more app-text-setting{flex:none;width:96px}
+app-admin-list+app-admin-list .set{border-top:1px solid var(--line);padding-top:28px}
+@media(min-width:761px){.tx.short li{grid-template-columns:minmax(0,1fr) 150px;align-items:center}}
+
+/* Not in the prototype: a name can be 24 or 40 letters without a space. */
+.stat,.opt{white-space:normal;overflow-wrap:anywhere;min-width:0}
+.meta>*,.by b,.track li,.dl dd,.chips label,.menu .who>div{min-width:0;overflow-wrap:anywhere}
 
 @media(max-width:960px){
+  .opt,.opt .stat{white-space:nowrap}
   .set{grid-template-columns:minmax(0,1fr)}
 }

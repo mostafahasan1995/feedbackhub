@@ -43,7 +43,7 @@
         <p>{{ 'preferences.appearanceText' | transloco }}</p>
       </div>
       <div class="fields">
-        <div class="own">
+        <div class="pref">
           <div class="pick" role="radiogroup" [attr.aria-label]="'settings.theme' | transloco">
             @for (theme of themes; track theme.value) {
               <label>
@@ -66,7 +66,7 @@
             (takeBack)="reset('ui.theme', 'theme-' + store.value()!.defaults['ui.theme'])"
           />
         </div>
-        <div class="own">
+        <div class="pref">
           <app-choice
             name="language"
             label="settings.language"
@@ -89,7 +89,7 @@
         <p>{{ 'preferences.boardText' | transloco }}</p>
       </div>
       <div class="fields">
-        <div class="own">
+        <div class="pref">
           <app-choice
             name="sort"
             label="settings.sort"
@@ -104,7 +104,7 @@
             (takeBack)="reset('list.sort', 'sort')"
           />
         </div>
-        <div class="own">
+        <div class="pref">
           <app-choice
             name="status"
             label="settings.status"
@@ -119,7 +119,7 @@
             (takeBack)="reset('list.status', 'status')"
           />
         </div>
-        <div class="own">
+        <div class="pref">
           <app-choice
             name="category"
             label="settings.category"
@@ -142,7 +142,7 @@
         <p>{{ 'preferences.emailText' | transloco }}</p>
       </div>
       <div class="fields">
-        <div class="own">
+        <div class="pref">
           <app-switch
             name="email"
             label="preferences.comments"

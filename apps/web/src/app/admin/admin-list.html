@@ -19,10 +19,10 @@
       @if (items.length === 0) {
         <p>{{ 'lists.empty' | transloco }}</p>
       }
-      <ul class="tx" [appSlide]="items">
+      <ul class="tx" [class.short]="!isStatus()" [appSlide]="items">
         @for (item of items; track item.id; let index = $index) {
           <li [attr.data-k]="item.id">
-            <div class="line">
+            <div class="bar">
               @if (isStatus()) {
                 <i
                   class="pip"
@@ -68,7 +68,7 @@
                 <app-icon name="down" />
               </button>
             </div>
-            <div class="line more">
+            <div class="bar more">
               @if (isStatus() && item.isActive) {
                 <app-choice
                   [name]="'color-' + item.id"
@@ -132,7 +132,7 @@
           </li>
         }
       </ul>
-      <form class="line" novalidate (submit)="add($event, field)">
+      <form class="bar" novalidate (submit)="add($event, field)">
         <div class="f">
           <label class="sr" [attr.for]="'add-' + kind()">{{
             'lists.new_' + kind() | transloco

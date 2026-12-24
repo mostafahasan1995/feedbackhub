@@ -263,7 +263,7 @@
     "restoreOf": "Restore {{name}}",
     "isDefault": "Default",
     "makeDefault": "Make default",
-    "makeDefaultOf": "Make {{name}} the default",
+    "makeDefaultOf": "Make default: {{name}}",
     "delete": "Delete",
     "deleteOf": "Delete {{name}}",
     "added": "Added",

@@ -224,7 +224,7 @@ describe('Categories and statuses', () => {
     const row = (id: string) => app.find(`[data-k="${id}"]`)!;
     expect(row('s1').textContent).toContain('Default');
     expect(row('s1').textContent).not.toContain('Retire');
-    await app.press('Make Planned the default');
+    await app.press('Make default: Planned');
     expect(document.activeElement?.id).toBe('name-s2');
     const body = await saved(
       'PATCH /api/admin/statuses/s2',
