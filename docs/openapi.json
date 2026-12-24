@@ -2282,7 +2282,7 @@
           "code"
         ]
       },
-      "ClientSettingsDto": {
+      "PersonalSettingsDto": {
         "type": "object",
         "properties": {
           "ui.theme": {
@@ -2319,9 +2319,6 @@
           },
           "notifications.emailOnComment": {
             "type": "boolean"
-          },
-          "comments.requireApproval": {
-            "type": "boolean"
           }
         },
         "required": [
@@ -2330,8 +2327,7 @@
           "list.sort",
           "list.status",
           "list.category",
-          "notifications.emailOnComment",
-          "comments.requireApproval"
+          "notifications.emailOnComment"
         ]
       },
       "OwnSettingsDto": {
@@ -2393,7 +2389,7 @@
             "description": "The app's values",
             "allOf": [
               {
-                "$ref": "#/components/schemas/ClientSettingsDto"
+                "$ref": "#/components/schemas/PersonalSettingsDto"
               }
             ]
           },
@@ -2855,6 +2851,58 @@
           "email",
           "displayName",
           "roles"
+        ]
+      },
+      "ClientSettingsDto": {
+        "type": "object",
+        "properties": {
+          "ui.theme": {
+            "type": "string",
+            "enum": [
+              "system",
+              "light",
+              "dark"
+            ]
+          },
+          "ui.language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ar"
+            ]
+          },
+          "list.sort": {
+            "type": "string",
+            "enum": [
+              "new",
+              "top"
+            ]
+          },
+          "list.status": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "list.category": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "notifications.emailOnComment": {
+            "type": "boolean"
+          },
+          "comments.requireApproval": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ui.theme",
+          "ui.language",
+          "list.sort",
+          "list.status",
+          "list.category",
+          "notifications.emailOnComment",
+          "comments.requireApproval"
         ]
       },
       "FeaturesDto": {

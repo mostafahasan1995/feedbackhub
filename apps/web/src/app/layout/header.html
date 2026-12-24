@@ -7,6 +7,9 @@
         <a routerLink="/" [queryParams]="queryParams">{{ 'board.recent' | transloco }}</a>
       }
       @if (session.isAdmin) {
+        <a routerLink="/triage" [attr.aria-current]="onTriage()">{{
+          'triage.title' | transloco
+        }}</a>
         <a routerLink="/admin" [attr.aria-current]="onAdmin()">{{ 'admin.title' | transloco }}</a>
       }
     </nav>

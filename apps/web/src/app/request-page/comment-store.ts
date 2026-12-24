@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { map, Observable, tap } from 'rxjs';
+import { Observable, tap } from 'rxjs';
 import { showsItsOwnErrors } from '../api/api-error';
 import { Loader } from '../api/loader';
 import { FeedbackRequest } from '../requests/request';
@@ -9,6 +9,8 @@ import { FeedbackRequest } from '../requests/request';
 export interface RequestComment {
   id: string;
   body: string;
+  /** `pending`: only its author and admins receive it. */
+  status: 'visible' | 'pending';
   /** Null when the user was deleted. */
   author: FeedbackRequest['author'];
   createdAt: string;
@@ -30,17 +32,17 @@ export class CommentStore extends Loader<string, RequestComment[]> {
     this.http = http;
   }
 
-  add(requestId: string, body: string): Observable<void> {
+  add(requestId: string, body: string): Observable<RequestComment> {
     return this.http
       .post<RequestComment>(`/api/requests/${requestId}/comments`, { body })
-      .pipe(map((comment) => this.update((comments) => [...comments, comment])));
+      .pipe(tap((comment) => this.update((comments) => [...comments, comment])));
   }
 
-  edit(id: string, body: string): Observable<void> {
+  edit(id: string, body: string): Observable<RequestComment> {
     return this.http
       .patch<RequestComment>(`/api/comments/${id}`, { body })
       .pipe(
-        map((saved) =>
+        tap((saved) =>
           this.update((comments) =>
             comments.map((comment) => (comment.id === id ? saved : comment)),
           ),

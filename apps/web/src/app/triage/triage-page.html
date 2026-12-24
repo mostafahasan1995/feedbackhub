@@ -1,0 +1,74 @@
+<div class="wrap page" [appKeepFocus]="title">
+  <div class="head">
+    <h1 tabindex="-1" #title>{{ 'triage.title' | transloco }}</h1>
+  </div>
+  <h2 id="queue">{{ 'queue.title' | transloco }}</h2>
+  @if (store.rows(); as rows) {
+    @if (rows.length > 0) {
+      <div class="queue" [appSlide]="rows">
+        @for (comment of rows; track comment.id) {
+          <article class="q" [attr.data-k]="comment.id" [attr.aria-labelledby]="'by-' + comment.id">
+            <div>
+              <div [id]="'by-' + comment.id">
+                <b>{{ comment.author | author }}</b>
+                <span class="soft">
+                  {{ 'queue.on' | transloco }}
+                  <a [routerLink]="['/requests', comment.request.id]">{{
+                    comment.request.title
+                  }}</a></span
+                >
+              </div>
+              <p>{{ comment.body }}</p>
+            </div>
+            <button
+              type="button"
+              class="btn"
+              [class.busy]="busy().has(comment.id)"
+              [attr.aria-disabled]="busy().has(comment.id) || null"
+              (click)="approve(comment)"
+            >
+              @if (busy().has(comment.id)) {
+                <app-icon name="load" />
+              }
+              {{ 'queue.approve' | transloco }}
+            </button>
+            <button
+              type="button"
+              class="icon"
+              [attr.aria-label]="'comment.deleteAction' | transloco"
+              (click)="ask(comment, confirmDelete)"
+            >
+              <app-icon name="trash" />
+            </button>
+          </article>
+        }
+      </div>
+    } @else if (approval()) {
+      <p class="soft">{{ 'queue.empty' | transloco }}</p>
+    } @else {
+      <p class="soft">
+        {{ 'queue.off' | transloco }}
+        <a routerLink="/admin/settings">{{ 'admin.rules' | transloco }}</a>.
+      </p>
+    }
+  } @else if (store.error()) {
+    <app-state
+      kind="error"
+      heading="queue.errorTitle"
+      text="comment.errorText"
+      [canRetry]="true"
+      [busy]="store.retrying()"
+      (retry)="store.retry()"
+    />
+  } @else {
+    <app-state kind="loading" heading="comment.loading" />
+  }
+  <app-confirm
+    heading="comment.deleteTitle"
+    text="comment.deleteText"
+    action="comment.deleteAction"
+    [busy]="deleting"
+    (confirmed)="remove(confirmDelete)"
+    #confirmDelete
+  />
+</div>

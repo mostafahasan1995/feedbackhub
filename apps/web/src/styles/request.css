@@ -34,3 +34,10 @@
   .lead{grid-template-columns:minmax(0,1fr);gap:14px}
   .track{grid-auto-flow:row}.track li{border-top:0;border-inline-start:6px solid var(--line);padding:4px 12px}.track li.now::before{display:none}
 }
+.cm.wait{background:var(--pink-wash);border-radius:var(--r-m);padding:16px;border:0;margin-block:8px}
+/* The queue of the triage page */
+.queue{margin-top:14px}
+.q{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:16px;align-items:center;padding:16px 0;border-top:1px solid var(--line)}
+.q p{white-space:pre-line;margin-top:2px;max-width:66ch}.q p,.q b,.q a{overflow-wrap:anywhere}
+#queue+p{margin-top:14px}
+@media(max-width:760px){.q{grid-template-columns:minmax(0,1fr) auto}.q>div:first-child{grid-column:1/-1}.q .btn{justify-self:start}}

@@ -28,6 +28,7 @@ export function comment(own: Partial<RequestComment> = {}): RequestComment {
   return {
     id: 'k1',
     body: 'A comment',
+    status: 'visible',
     author: BOB,
     createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
     edited: false,

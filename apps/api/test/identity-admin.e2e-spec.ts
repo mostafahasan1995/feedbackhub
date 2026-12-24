@@ -81,11 +81,16 @@ describe('the client for Keycloak', () => {
     await expect(admin.deleteUser(id)).resolves.toBeUndefined();
   });
 
-  it.each<[string, string, Answer]>([
-    ['the secret is wrong', `POST ${tokenPath}`, reply(401)],
+  it.each<[string, string, Answer, string?]>([
+    [
+      'the secret is wrong',
+      `POST ${tokenPath}`,
+      reply(401, '{}'),
+      'sign-in: 401',
+    ],
     ['the answer has no token', `POST ${tokenPath}`, reply(200, '{}')],
     ['the answer is not JSON', `POST ${tokenPath}`, reply(200, '<html>')],
-    ['the role is missing', `DELETE ${userPath}`, reply(403)],
+    ['the role is missing', `DELETE ${userPath}`, reply(403), 'deletion: 403'],
     ['Keycloak has an error', `DELETE ${userPath}`, reply(500)],
     [
       'the connection breaks',
@@ -94,12 +99,14 @@ describe('the client for Keycloak', () => {
     ],
   ])(
     'fails when %s, and never names the secret',
-    async (_name, call, answer) => {
+    async (_name, call, answer, reason = '') => {
       answers[call] = answer;
       const error: unknown = await admin
         .deleteUser(id)
         .catch((e: unknown) => e);
       expect(error).toBeInstanceOf(Error);
+      // The log is all that the operator gets.
+      expect((error as Error).message).toContain(reason);
       expect(`${(error as Error).stack}`).not.toContain('a secret');
     },
   );

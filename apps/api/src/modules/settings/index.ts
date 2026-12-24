@@ -2,6 +2,7 @@ export {
   ClientSettingsDto,
   FeaturesDto,
   OwnSettingsDto,
+  PersonalSettingsDto,
   UpdateOwnSettingsDto,
 } from './settings.dto.js';
 export { SettingsModule } from './settings.module.js';

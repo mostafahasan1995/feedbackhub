@@ -15,6 +15,7 @@ import {
   type ClientSettingsDto,
   type FeaturesDto,
   type OwnSettingsDto,
+  type PersonalSettingsDto,
   type UpdateAppSettingsDto,
   type UpdateOwnSettingsDto,
 } from './settings.dto.js';
@@ -82,7 +83,7 @@ export class SettingsService {
   /** For the page of the user: what counts without them, and what they have chosen. */
   async forUser(
     userId: string,
-  ): Promise<{ defaults: ClientSettingsDto; own: OwnSettingsDto }> {
+  ): Promise<{ defaults: PersonalSettingsDto; own: OwnSettingsDto }> {
     const [ofApp, own] = await Promise.all([
       this.forAdmin(),
       this.ownValues(userId),
@@ -92,7 +93,7 @@ export class SettingsService {
         .filter((key) => registry[key].overridable)
         .map((key) => [key, ofApp[key]]),
     );
-    return { defaults: defaults as unknown as ClientSettingsDto, own };
+    return { defaults: defaults as unknown as PersonalSettingsDto, own };
   }
 
   /** Saves all of the changes or none. The keys and the types are checked already. */
