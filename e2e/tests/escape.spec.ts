@@ -31,6 +31,8 @@ test('Escape does not throw away a request that is being submitted', async ({ pa
   await dialog.getByLabel('Why does it matter?').fill('It took ten minutes to write this text.');
   await dialog.getByText('Question', { exact: true }).click();
   await dialog.getByRole('button', { name: 'Submit request' }).click();
+  // At once, before the page has drawn that it is busy.
+  await pressEscape(page);
   await expect(dialog.getByRole('button', { name: 'Submit request' })).toBeDisabled();
   // A click on the dark area takes the focus out of the dialog.
   await page.mouse.click(5, 5);
@@ -50,7 +52,7 @@ test('Escape does not hide a delete that is running', async ({ page }) => {
   await page.getByRole('button', { name: 'Delete request' }).click();
   const question = page.getByRole('dialog');
   await question.getByRole('button', { name: 'Delete request' }).click();
-  await expect(question.getByRole('button', { name: 'Delete request' })).toBeDisabled();
+  // At once, before the page has drawn that it is busy.
   await pressEscape(page);
   await expect(question).toBeVisible();
   fail();

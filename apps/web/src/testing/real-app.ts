@@ -172,6 +172,13 @@ export class RealApp {
     await this.settled();
   }
 
+  /** Presses Escape, and tells whether the page has stopped the key. */
+  escape(): boolean {
+    const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    document.body.dispatchEvent(event);
+    return event.defaultPrevented;
+  }
+
   get toasts(): string[] {
     return this.texts('#toasts .toast').map((text) => text.replace(/ ?Close$/, ''));
   }

@@ -1,4 +1,4 @@
-import { Component, ElementRef, input, output, viewChild } from '@angular/core';
+import { Component, ElementRef, input, output, Signal, viewChild } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Hold } from './hold';
 import { Icon } from './icon';
@@ -26,11 +26,11 @@ let dialogs = 0;
       <button
         type="button"
         class="btn danger"
-        [class.busy]="busy()"
-        [attr.aria-disabled]="busy() || null"
+        [class.busy]="busy()()"
+        [attr.aria-disabled]="busy()() || null"
         (click)="confirm()"
       >
-        <app-icon [name]="busy() ? 'load' : 'trash'" />{{ action() | transloco }}
+        <app-icon [name]="busy()() ? 'load' : 'trash'" />{{ action() | transloco }}
       </button>
       <button type="button" class="btn line" (click)="cancel()" #keep>
         {{ 'form.cancel' | transloco }}
@@ -42,7 +42,8 @@ export class Confirm {
   readonly heading = input.required<string>();
   readonly text = input.required<string>();
   readonly action = input.required<string>();
-  readonly busy = input(false);
+  /** The signal, not its value: see `Hold`. */
+  readonly busy = input.required<Signal<boolean>>();
   readonly confirmed = output();
 
   protected readonly id = `confirm-${++dialogs}`;
@@ -60,7 +61,7 @@ export class Confirm {
   }
 
   protected cancel(): void {
-    if (!this.busy()) this.close();
+    if (!this.busy()()) this.close();
   }
 
   protected confirm(): void {
