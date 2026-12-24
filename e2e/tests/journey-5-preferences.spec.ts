@@ -5,7 +5,7 @@ import { signIn } from '../support/sign-in.ts';
 /** Takes back what an earlier run may have left, and what this one has chosen. */
 async function resetAll(page: Page): Promise<void> {
   const resets = page.getByRole('button', { name: /^Use the default for/ });
-  await page.getByLabel('Board sorting').waitFor();
+  await page.getByLabel('Board sorting', { exact: true }).waitFor();
   while ((await resets.count()) > 0) {
     const left = await resets.count();
     const saved = page.waitForResponse('**/api/me/settings');
@@ -19,7 +19,7 @@ test('journey 5: a user changes the theme and the default sort, and takes them b
   page,
 }) => {
   const html = page.locator('html');
-  const sort = page.getByLabel('Board sorting');
+  const sort = page.getByLabel('Board sorting', { exact: true });
   const theme = page.locator('#theme-origin');
 
   await signIn(page, 'bob');
