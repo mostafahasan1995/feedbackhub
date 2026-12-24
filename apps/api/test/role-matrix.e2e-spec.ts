@@ -10,6 +10,7 @@ const matrix: Row[] = [
   ['GET /api/health/live', 200, 200, 200],
   ['GET /api/health/ready', 200, 200, 200],
   ['GET /api/bootstrap', 401, 200, 200],
+  ['GET /api/requests', 401, 200, 200],
   // The docs page and its files. They show the shape of the API and no data.
   ['GET /api/docs', 200, 200, 200],
   ['GET /api/docs/', 200, 200, 200],
