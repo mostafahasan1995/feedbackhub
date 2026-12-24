@@ -93,8 +93,12 @@ describe('Votes', () => {
     expect(shown()).toEqual(['3', 'true']);
     expect(app.texts('.dl dd')[2]).toBe('3');
     await app.press('Board');
-    const call = await app.call(PUT);
-    expect(call.cancelled).toBe(false);
+    // Both answers left the server before the vote was there.
+    const old = requestPage([feedbackRequest()]);
+    await app.answerBoard(old, old);
+    expect([shown(), app.texts('.col b')]).toEqual([['3', 'true'], ['3']]);
+    await app.answer(PUT, { voteCount: 5, hasVoted: true });
+    expect([shown(), app.texts('.col b')]).toEqual([['5', 'true'], ['5']]);
   });
 
   it.each(['before', 'after'])(
