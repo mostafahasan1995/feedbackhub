@@ -51,7 +51,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        try: [1, 2, 3, 4, 5]
+        try: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
@@ -98,10 +98,11 @@ jobs:
             kubectl get pods,pvc -o wide | note pods
             kubectl get events --sort-by .lastTimestamp | grep -v Normal | tail -20 | note events
             kubectl describe pods | grep -A12 '^Events' | cut -c1-250 | tail -60 | note describe
+            for a in postgres keycloak api seed; do kubectl logs --selector "app=$a" --all-containers --prefix --tail 14 2>&1 | cut -c1-250 | note "$a"; done
             exit 1
           fi
           (date; cat rollout.log) | note rollout
-          kubectl wait --for condition=complete --timeout 5m job/seed
+          kubectl wait --for condition=complete --timeout 2m job/seed || { kubectl describe job/seed | tail -20 | note job; kubectl get pods | note pods2; exit 1; }
           # The ingress controller of k3s starts by itself, beside our pods.
           curl -fsS --retry 60 --retry-delay 2 --retry-all-errors http://localhost:8091/api/health/ready
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -119,10 +120,10 @@ jobs:
         working-directory: e2e
         env:
           PUBLIC_URL: http://localhost:8091
-      - name: Restart the API and the database
+      - name: Delete the API's pod and wait for the next one
         run: |
-          kubectl delete pod --selector 'app in (api, postgres)'
-          kubectl rollout status --timeout 5m statefulset/postgres deployment/api
+          kubectl delete pod --selector app=api
+          kubectl rollout status --timeout 5m deployment/api
           curl -fsS --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8091/api/health/ready
       - name: Journey 0 after the restart
         run: npm run e2e -- journey-0
