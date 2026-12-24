@@ -1,6 +1,6 @@
-import { spawnSync } from 'node:child_process';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client.js';
+import { runTool } from './support/run-tool.js';
 
 const connectionString = process.env.DATABASE_URL;
 const prisma = new PrismaClient({
@@ -111,11 +111,20 @@ describe('database rules', () => {
     ).rejects.toThrow(/check/i);
   });
 
-  it('counts characters and not bytes', async () => {
-    await prisma.request.update({
-      where: { id: requestId },
-      data: { title: 'ش'.repeat(90) },
-    });
+  it('accepts the shortest and the longest title and description', async () => {
+    // Not Latin letters: the limits count characters and not bytes.
+    for (const [title, description] of [
+      [8, 20],
+      [90, 1200],
+    ]) {
+      await prisma.request.update({
+        where: { id: requestId },
+        data: {
+          title: 'ش'.repeat(title),
+          description: 'ش'.repeat(description),
+        },
+      });
+    }
   });
 
   it.each([-1, 101])('refuses a progress of %i', async (progress) => {
@@ -125,20 +134,51 @@ describe('database rules', () => {
     ).rejects.toThrow(/check/i);
   });
 
-  it('refuses an empty name and a long name', async () => {
-    for (const name of ['', 'x'.repeat(25)]) {
-      await expect(
-        prisma.category.create({ data: { name, sortOrder: 9 } }),
-      ).rejects.toThrow(/check/i);
+  it('accepts a progress of 0, 100 and none', async () => {
+    const { id, progress } = await prisma.status.findFirstOrThrow();
+    try {
+      for (const value of [0, 100, null]) {
+        await prisma.status.update({
+          where: { id },
+          data: { progress: value },
+        });
+      }
+    } finally {
+      await prisma.status.update({ where: { id }, data: { progress } });
     }
   });
 
-  it('refuses a comment that is empty or too long', async () => {
-    for (const body of ['', 'x'.repeat(601)]) {
-      await expect(
-        prisma.comment.create({ data: { requestId, authorId: bob, body } }),
-      ).rejects.toThrow(/check/i);
-    }
+  describe('names of 1 to 24 characters', () => {
+    const create = {
+      categories: (name: string) =>
+        prisma.category.create({ data: { name, sortOrder: 9 } }),
+      statuses: (name: string) =>
+        prisma.status.create({ data: { name, sortOrder: 9, color: 'teal' } }),
+    };
+    const shortest = 'ش';
+    const longest = 'ش'.repeat(24);
+
+    afterEach(async () => {
+      const where = { name: { in: [shortest, longest] } };
+      await prisma.category.deleteMany({ where });
+      await prisma.status.deleteMany({ where });
+    });
+
+    it.each(['categories', 'statuses'] as const)('for %s', async (table) => {
+      await create[table](shortest);
+      await create[table](longest);
+      await expect(create[table]('')).rejects.toThrow(/check/i);
+      await expect(create[table]('x'.repeat(25))).rejects.toThrow(/check/i);
+    });
+  });
+
+  it('accepts comments of 1 to 600 characters only', async () => {
+    const comment = (body: string) =>
+      prisma.comment.create({ data: { requestId, authorId: bob, body } });
+    await comment('ش');
+    await comment('ش'.repeat(600));
+    await expect(comment('')).rejects.toThrow(/check/i);
+    await expect(comment('x'.repeat(601))).rejects.toThrow(/check/i);
   });
 
   it('can use the trigram index to search inside title and description', async () => {
@@ -154,20 +194,15 @@ describe('database rules', () => {
 
   // The same comparison as "prisma migrate dev", without a shadow database.
   it('leaves nothing for a next migration', () => {
-    const { status, stdout, stderr } = spawnSync(
-      'npx',
-      [
-        'prisma',
-        'migrate',
-        'diff',
-        '--from-config-datasource',
-        '--to-schema',
-        'prisma',
-        '--exit-code',
-        '--script',
-      ],
-      { encoding: 'utf8' },
-    );
+    const { status, stdout, stderr } = runTool('prisma', [
+      'migrate',
+      'diff',
+      '--from-config-datasource',
+      '--to-schema',
+      'prisma',
+      '--exit-code',
+      '--script',
+    ]);
     expect({ status, stdout, stderr }).toMatchObject({ status: 0 });
   }, 30_000);
 });

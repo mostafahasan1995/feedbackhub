@@ -57,16 +57,16 @@ describe('GET /api/bootstrap', () => {
 
   it('leaves out what is retired and follows the sort order', async () => {
     const prisma = app.get(PrismaService);
-    const rows = await Promise.all([
-      prisma.category.create({
-        data: { name: 'Retired', sortOrder: 0, isActive: false },
-      }),
-      prisma.category.create({ data: { name: 'First', sortOrder: 0 } }),
-    ]);
-    const retired = await prisma.status.create({
-      data: { name: 'Retired', sortOrder: 0, isActive: false, color: 'teal' },
-    });
     try {
+      await prisma.category.createMany({
+        data: [
+          { name: 'Retired', sortOrder: 0, isActive: false },
+          { name: 'First', sortOrder: 0 },
+        ],
+      });
+      await prisma.status.create({
+        data: { name: 'Retired', sortOrder: 0, isActive: false, color: 'teal' },
+      });
       const { body } = await request(app.getHttpServer())
         .get('/api/bootstrap')
         .set('Authorization', `Bearer ${await tokenOf(alice)}`)
@@ -82,9 +82,9 @@ describe('GET /api/bootstrap', () => {
       expect(names(body.statuses)).not.toContain('Retired');
     } finally {
       await prisma.category.deleteMany({
-        where: { id: { in: rows.map(({ id }) => id) } },
+        where: { name: { in: ['Retired', 'First'] } },
       });
-      await prisma.status.delete({ where: { id: retired.id } });
+      await prisma.status.deleteMany({ where: { name: 'Retired' } });
     }
   });
 });

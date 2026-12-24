@@ -11,7 +11,7 @@ export default defineConfig({
   test: {
     globals: true,
     include: ['test/**/*.e2e-spec.ts'],
-    globalSetup: './test/support/migrate.ts',
+    globalSetup: './test/support/prepare-database.ts',
     // All files share one database.
     fileParallelism: false,
     env: { DATABASE_URL: databaseUrl, LOG_LEVEL: 'silent' },

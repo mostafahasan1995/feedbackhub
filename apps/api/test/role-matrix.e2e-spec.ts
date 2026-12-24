@@ -12,9 +12,6 @@ const matrix: Row[] = [
   ['GET /api/bootstrap', 401, 200, 200],
 ];
 
-/** The docs page is static: it shows the shape of the API and no data. */
-const isDocs = (path: string) => /^\/api\/docs([/-]|$)/.test(path);
-
 /** NestJS registers the logger, a middleware, under this path. */
 const middlewarePath = '/api{/*splat}';
 
@@ -28,7 +25,7 @@ function servedRoutes(app: NestExpressApplication): string[] {
     stack: Layer[];
   };
   return stack.flatMap(({ route }) =>
-    route && route.path !== middlewarePath && !isDocs(route.path)
+    route && route.path !== middlewarePath
       ? Object.keys(route.methods).map(
           (method) => `${method.toUpperCase()} ${route.path}`,
         )

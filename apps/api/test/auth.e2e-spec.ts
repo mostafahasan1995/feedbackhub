@@ -7,7 +7,7 @@ import {
   type AuthenticatedUser,
   CurrentUser,
   Roles,
-} from '../src/modules/identity/index.js';
+} from '../src/common/auth/index.js';
 import { SettingsService } from '../src/modules/settings/index.js';
 import { createTestApp } from './support/app.js';
 import {

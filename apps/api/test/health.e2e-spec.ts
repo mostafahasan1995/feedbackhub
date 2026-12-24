@@ -37,4 +37,16 @@ describe('health', () => {
     });
     expect(response.text).not.toContain('10.0.0.5');
   });
+
+  it('is not ready when the database is frozen', async () => {
+    vi.spyOn(app.get(PrismaService), '$queryRaw').mockReturnValue(
+      new Promise(() => {}) as never,
+    );
+    const start = performance.now();
+    const response = await request(app.getHttpServer())
+      .get('/api/health/ready')
+      .expect(503);
+    expect(response.body.code).toBe('service_unavailable');
+    expect(performance.now() - start).toBeLessThan(3000);
+  });
 });
