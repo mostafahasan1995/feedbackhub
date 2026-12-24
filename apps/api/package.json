@@ -11,6 +11,7 @@
     "generate": "prisma generate",
     "build": "prisma generate && nest build",
     "format": "prettier --write .",
+    "seed": "npm run build && node --env-file-if-exists=../../.env dist/seed/main.js",
     "start:dev": "prisma generate && nest start --watch --env-file ../../.env",
     "start:prod": "node dist/main.js",
     "lint": "oxlint --type-aware --deny-warnings src/ test/",
