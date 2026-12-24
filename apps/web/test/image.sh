@@ -47,4 +47,10 @@ echo "7. the page loads the script that sets the theme before the first paint"
 body / | grep '<script src="theme-init.js"></script>'
 expect /theme-init.js "HTTP/1.1 200"
 body /theme-init.js | grep "feedbackhub.appearance"
+
+echo "8. the log has the path, and nothing of a search"
+docker exec "$container" wget -q -O /dev/null --header "Referer: http://x/?q=from-the-page" "http://127.0.0.1:8080/requests?q=a-secret-search"
+log=$(docker logs "$container" 2>&1)
+echo "$log" | grep '"GET /requests HTTP/1.1" 200'
+if echo "$log" | grep -e a-secret -e from-the-page; then exit 1; fi
 echo "image ok"

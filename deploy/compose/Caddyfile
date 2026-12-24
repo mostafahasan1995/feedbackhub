@@ -2,6 +2,14 @@
 {
 	# TLS ends at the edge proxy, never here.
 	auto_https off
+
+	# An address can hold a search or the title of a draft. The log needs only the path.
+	log {
+		format filter {
+			request>uri regexp "\?.*" ""
+			request>headers>Referer regexp "\?.*" ""
+		}
+	}
 }
 
 :8090 {
