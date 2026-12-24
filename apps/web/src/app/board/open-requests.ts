@@ -13,7 +13,7 @@ export class OpenRequests {
   readonly total = computed(() => this.page()?.total);
   readonly mostVoted = computed(() =>
     // The API puts pinned requests first, whatever their votes. The chart is about votes only.
-    (this.page()?.items ?? []).toSorted((a, b) => b.voteCount - a.voteCount).slice(0, 5),
+    [...(this.page()?.items ?? [])].sort((a, b) => b.voteCount - a.voteCount).slice(0, 5),
   );
 
   load(): void {

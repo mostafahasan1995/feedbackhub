@@ -56,6 +56,8 @@ export class RealApp {
     // Focus works only on elements that are in the document.
     document.body.append(fixture.nativeElement);
     const app = new RealApp(fixture, fixture.nativeElement);
+    // main.ts starts the app through the router, which then listens to "back".
+    app.router.setUpLocationChangeListener();
     await app.router.navigateByUrl(url);
     await app.answer('GET /api/bootstrap', bootstrapData(settings));
     if (app.router.url.split('?')[0] === '/')

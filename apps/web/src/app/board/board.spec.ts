@@ -9,7 +9,9 @@ describe('Board', () => {
   let app: RealApp;
 
   const query = (request: { request: { params: { keys(): string[]; get(k: string): unknown } } }) =>
-    Object.fromEntries(request.request.params.keys().map((k) => [k, request.request.params.get(k)]));
+    Object.fromEntries(
+      request.request.params.keys().map((k) => [k, request.request.params.get(k)]),
+    );
   const pressed = () => app.texts('.rail [aria-pressed="true"]');
   const search = () => app.find<HTMLInputElement>('#q')?.value;
   const heading = () => textOf(app.find('main .state h2'));
@@ -171,14 +173,16 @@ describe('Board', () => {
     ];
     await app.answer(LIST, requestPage(items));
     const [first, second, third] = app.all('app-request-row');
+    const meta = (row: HTMLElement) =>
+      [...(row.querySelector('.meta')?.children ?? [])].map(textOf);
     expect(first.querySelector('a')?.getAttribute('href')).toBe('/requests/r7');
     expect(textOf(first.querySelector('.d'))).toBe(items[0].description);
-    expect(textOf(first.querySelector('.meta'))).toBe('Pinned New Bug Bob Miller, 3 days ago');
+    expect(meta(first)).toEqual(['Pinned', 'New', 'Bug', 'Bob Miller, 3 days ago']);
     expect(first.classList).toContain('pin');
     expect(textOf(first.querySelector('.cc'))).toBe('11 comment');
-    expect(textOf(second.querySelector('.meta'))).toBe('New Bug You, 3 days ago');
-    expect(textOf(third.querySelector('.meta'))).toBe('New Bug Deleted account, 3 days ago');
-    expect(textOf(app.find('section [role="status"]'))).toBe('3 requests found');
+    expect(meta(second)).toEqual(['New', 'Bug', 'You, 3 days ago']);
+    expect(meta(third)).toEqual(['New', 'Bug', 'Deleted account, 3 days ago']);
+    expect(textOf(app.find('.board [role="status"]'))).toBe('3 requests found');
   });
 
   describe('when there is nothing to show', () => {
@@ -284,7 +288,8 @@ describe('Board', () => {
     ];
     app = await RealApp.open('/', { open });
     expect(textOf(app.find('.pitch p'))).toMatch(/^7 requests are open\./);
-    expect(app.texts('.col')).toEqual([9, 8, 6, 5, 3].map((n) => `${n} With ${n} ${n} votes`));
+    expect(app.texts('.col b')).toEqual(['9', '8', '6', '5', '3']);
+    expect(app.texts('.col .sr')).toEqual([9, 8, 6, 5, 3].map((n) => `${n} votes`));
     expect(app.find('.col')?.getAttribute('href')).toBe('/requests/v9');
     const heights = app.all('.col').map(({ style }) => style.height);
     expect(heights).toEqual(['250px', '234px', '201px', '185px', '153px']);

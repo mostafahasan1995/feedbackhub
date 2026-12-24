@@ -7,7 +7,11 @@ import { FeedbackRequest } from './request';
 @Component({
   selector: 'app-vote',
   imports: [PluralPipe],
-  template: `<div class="vote" role="img" [attr.aria-label]="'request.votes' | plural: request().voteCount">
+  template: `<div
+    class="vote"
+    role="img"
+    [attr.aria-label]="'request.votes' | plural: request().voteCount"
+  >
     <svg viewBox="0 0 56 64" aria-hidden="true"><path [attr.d]="shape" /></svg>
     <span>{{ request().voteCount }}</span>
   </div>`,

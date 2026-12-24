@@ -48,12 +48,6 @@
         </div>
       </div>
     }
-    <!-- Always there: a screen reader reads only what changes in it. -->
-    <p class="sr" role="status">
-      @if (list.page(); as page) {
-        {{ 'board.found' | plural: page.total }}
-      }
-    </p>
     <div [appKeepFocus]="heading">
       @if (bootstrap.status() === 'error') {
         <app-state
@@ -114,5 +108,11 @@
         <app-state kind="loading" heading="board.loading" />
       }
     </div>
+    <!-- Always there: a screen reader reads only what changes in it. -->
+    <p class="sr" role="status">
+      @if (list.page(); as page) {
+        {{ 'board.found' | plural: page.total }}
+      }
+    </p>
   </section>
 </div>
