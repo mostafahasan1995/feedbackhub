@@ -7,6 +7,7 @@ import { loggerOptions } from './config/logger.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
 import { IdentityModule } from './modules/identity/index.js';
+import { RequestsModule } from './modules/requests/index.js';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { IdentityModule } from './modules/identity/index.js';
     IdentityModule,
     HealthModule,
     BootstrapModule,
+    RequestsModule,
   ],
 })
 export class AppModule {}
