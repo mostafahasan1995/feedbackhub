@@ -45,3 +45,79 @@ jobs:
         working-directory: e2e
       - if: failure()
         run: docker compose --profile full ps --all; docker compose --profile full logs --tail 200
+
+  # The manifests, on a throwaway Kubernetes cluster inside the runner.
+  kubernetes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      REGISTRY: ghcr.io/${{ github.repository }}
+      VERSION: ${{ inputs.version }}
+      K3D_VERSION: 5.9.0
+      # The line "k3d-linux-amd64" of checksums.txt in that release.
+      K3D_SHA256: 06d8f25bc3a971c4eb29e0ff08429b180402db0f4dec838c9eac427e296800a0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install k3d
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/k3d" "https://github.com/k3d-io/k3d/releases/download/v$K3D_VERSION/k3d-linux-amd64"
+          echo "$K3D_SHA256  $RUNNER_TEMP/k3d" | sha256sum --check
+          sudo install "$RUNNER_TEMP/k3d" /usr/local/bin/k3d
+      - name: Images, built here
+        if: ${{ !inputs.version }}
+        run: |
+          docker build --tag feedbackhub-api:local apps/api
+          docker build --tag feedbackhub-web:local apps/web
+      - name: Images, pulled from the registry
+        if: ${{ inputs.version }}
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          for app in api web; do
+            docker pull --quiet "$REGISTRY-$app:$VERSION"
+            docker tag "$REGISTRY-$app:$VERSION" "feedbackhub-$app:local"
+          done
+      - name: Cluster
+        run: |
+          k3d cluster create fh --port "127.0.0.1:8091:80@loadbalancer" --timeout 5m
+          k3d image import --cluster fh feedbackhub-api:local feedbackhub-web:local
+      - name: Apply and wait
+        run: |
+          cp deploy/k8s/overlays/local/secrets.env.example deploy/k8s/overlays/local/secrets.env
+          kubectl apply -k deploy/k8s/overlays/local
+          kubectl config set-context --current --namespace feedbackhub
+          kubectl rollout status --timeout 10m statefulset/postgres deployment/mailpit deployment/web deployment/keycloak deployment/api
+          kubectl wait --for condition=complete --timeout 5m job/seed
+          # The ingress controller of k3s starts by itself, beside our pods.
+          curl -fsS --retry 60 --retry-delay 2 --retry-all-errors http://localhost:8091/api/health/ready
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: e2e
+      - run: npx playwright install --with-deps --only-shell chromium
+        working-directory: e2e
+      - run: cp .env.example .env
+      - name: Journey 0
+        run: npm run e2e -- journey-0
+        working-directory: e2e
+        env:
+          PUBLIC_URL: http://localhost:8091
+      - name: Restart the API and the database
+        run: |
+          kubectl delete pod --selector 'app in (api, postgres)'
+          kubectl rollout status --timeout 5m statefulset/postgres deployment/api
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8091/api/health/ready
+      - name: Journey 0 after the restart
+        run: npm run e2e -- journey-0
+        working-directory: e2e
+        env:
+          PUBLIC_URL: http://localhost:8091
+      - if: failure()
+        run: |
+          kubectl get all,ingress,pvc --all-namespaces
+          kubectl get events --namespace feedbackhub --sort-by .lastTimestamp | tail -60
+          for app in postgres keycloak api seed web; do kubectl logs --namespace feedbackhub --selector "app=$app" --all-containers --prefix --tail 60; done
