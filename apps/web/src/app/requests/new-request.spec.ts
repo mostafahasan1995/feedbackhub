@@ -199,11 +199,17 @@ describe('New request', () => {
     expect(app.escape()).toBe(true);
     // For ways to close that are not a key, for example "back" on Android.
     expect(dialog()?.getAttribute('closedby')).toBe('none');
-    expect(field('title')?.readOnly).toBe(true);
+    expect([field('title'), field('description')].map((text) => text?.readOnly)).toEqual([
+      true,
+      true,
+    ]);
     await app.fail(CREATE, 500);
     expect(app.escape()).toBe(false);
     expect(dialog()?.getAttribute('closedby')).toBeNull();
-    expect(field('title')?.readOnly).toBe(false);
+    expect([field('title'), field('description')].map((text) => text?.readOnly)).toEqual([
+      false,
+      false,
+    ]);
   });
 
   it('stays open while the call runs, and starts empty the next time', async () => {
