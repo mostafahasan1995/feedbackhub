@@ -534,7 +534,7 @@
             }
           },
           "409": {
-            "description": "name_taken",
+            "description": "name_taken or last_category",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -600,7 +600,7 @@
             }
           },
           "409": {
-            "description": "in_use, with the number of requests",
+            "description": "in_use, with the number of requests; or last_category",
             "content": {
               "application/problem+json": {
                 "schema": {

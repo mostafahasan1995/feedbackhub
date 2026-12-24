@@ -23,7 +23,7 @@ docker compose --profile full up -d --build --wait
 docker compose exec api node dist/seed/main.js
 ```
 
-Then open `http://localhost:8090` and sign in as `alice@feedbackhub.test`, password `local-only-user`. The third command adds demo data: 22 requests with votes and comments. It never changes a row that is there, so it can run again.
+Then open `http://localhost:8090` and sign in as `alice@feedbackhub.test`, password `local-only-user`. The third command adds demo data: 22 requests with votes and comments. It never changes a row that is there, so it can run again. It leaves out the requests whose category or status an admin has deleted.
 
 The first start takes some minutes: Docker builds both images, and Keycloak creates its tables and imports `deploy/keycloak/realm-feedbackhub.json`.
 
@@ -99,7 +99,7 @@ npm run start:dev
 ```
 
 - `http://localhost:8090/api/docs` shows the routes; `/api/health/live` and `/api/health/ready` show the state.
-- `npm run seed` adds demo data: the three users, 22 requests, votes and comments. It never changes a row that is there, so it can run again.
+- `npm run seed` adds demo data: the three users, 22 requests, votes and comments. It never changes a row that is there, so it can run again. It leaves out the requests whose category or status an admin has deleted.
 - `npm run check` runs lint, type check and tests. The tests empty `feedbackhub_test` at every start. They refuse a database whose name does not end in `_test`.
 - Addresses and secrets are environment variables; `.env.example` lists them. The API stops at the start when one is missing or wrong, and names it.
 - The rules of the board, for example who can register and how many requests a person may submit in 24 hours, are in the database. An admin changes them in the app under "Admin", and they count from the next request on.

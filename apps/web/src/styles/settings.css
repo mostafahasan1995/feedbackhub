@@ -30,7 +30,6 @@
 .in[type=number]{max-width:140px}
 /* Not in the prototype: the scrolling row cuts the focus ring off, so the ring is inside. */
 .tabs a:focus-visible{outline-offset:-3px}
-.fields [role=status]:empty{display:none}
 /* Not in the prototype: where a value comes from, and the preview of the initials. */
 .pref{display:grid;gap:6px}
 .origin{color:var(--soft);font-size:15px}.origin .link{margin-inline-start:8px}

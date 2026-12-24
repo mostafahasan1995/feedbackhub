@@ -97,6 +97,9 @@ export async function waitForBlocked(
   count: number,
 ) {
   await vi.waitFor(async () => {
+    // Inside a transaction this view stays as it was at the first look, so a connection that
+    // is opened later would never be in it.
+    await transaction.$executeRaw`SELECT pg_stat_clear_snapshot()`;
     const [{ waiting }] = await transaction.$queryRaw<[{ waiting: number }]>`
       SELECT count(*)::int AS waiting
       FROM pg_stat_activity

@@ -185,6 +185,14 @@ describe('settings', () => {
       );
     });
 
+    it('remembers who changed it last', async () => {
+      await appRow('ui.theme', 'light');
+      await change({ 'ui.theme': 'dark' });
+      expect(await prisma.appSetting.findMany()).toMatchObject([
+        { value: 'dark', updatedBy: admin.sub },
+      ]);
+    });
+
     it.each<[string, unknown]>([
       ['no.such.key', true],
       ['ui', { theme: 'dark' }],

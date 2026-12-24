@@ -7,7 +7,10 @@ const day = 24 * 60 * 60 * 1000;
 const demoId = (block: number, index: number) =>
   `${block}0000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`;
 
-/** Adds the demo data. It never changes or deletes a row that is there. */
+/**
+ * Adds the demo data. It never changes or deletes a row that is there, and it does not bring back
+ * a category or a status that an admin has deleted: the requests that need one are left out.
+ */
 export async function seed(prisma: PrismaClient): Promise<void> {
   const now = Date.now();
   const before = (days: number) => new Date(now - days * day);
@@ -43,11 +46,29 @@ export async function seed(prisma: PrismaClient): Promise<void> {
       updatedAt: before(daysAgo),
     }));
 
+  const ids = (rows: { id: string }[]) => new Set(rows.map(({ id }) => id));
+  const select = { id: true };
+  const categoryIds = ids(await prisma.category.findMany({ select }));
+  const statusIds = ids(await prisma.status.findMany({ select }));
+  const possible = requestRows.filter(
+    ({ categoryId, statusId }) =>
+      categoryIds.has(categoryId) && statusIds.has(statusId),
+  );
+  const requestIds = ids(possible);
+  const isPossible = ({ requestId }: { requestId: string }) =>
+    requestIds.has(requestId);
+
   const skipDuplicates = true;
   await prisma.$transaction([
     prisma.user.createMany({ data: Object.values(users), skipDuplicates }),
-    prisma.request.createMany({ data: requestRows, skipDuplicates }),
-    prisma.vote.createMany({ data: voteRows, skipDuplicates }),
-    prisma.comment.createMany({ data: commentRows, skipDuplicates }),
+    prisma.request.createMany({ data: possible, skipDuplicates }),
+    prisma.vote.createMany({
+      data: voteRows.filter(isPossible),
+      skipDuplicates,
+    }),
+    prisma.comment.createMany({
+      data: commentRows.filter(isPossible),
+      skipDuplicates,
+    }),
   ]);
 }

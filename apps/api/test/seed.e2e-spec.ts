@@ -1,6 +1,8 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client.js';
+import { categories, statuses } from '../src/seed/demo-data.js';
 import { seed } from '../src/seed/seed.js';
+import { resetTaxonomy } from './support/board.js';
 
 const connectionString = process.env.DATABASE_URL;
 const prisma = new PrismaClient({
@@ -43,5 +45,26 @@ describe('seed', () => {
     expect(
       await prisma.category.count({ where: { requests: { none: {} } } }),
     ).toBe(0);
+  });
+
+  it('runs again after an admin has deleted a category and a status', async () => {
+    try {
+      await prisma.request.deleteMany();
+      await prisma.category.delete({ where: { id: categories.question } });
+      await prisma.status.delete({ where: { id: statuses.declined } });
+      await seed(prisma);
+      const { requests } = await counts();
+      expect(requests).toBeGreaterThan(0);
+      expect(requests).toBeLessThan(22);
+      // What the admin deleted does not come back.
+      expect(await prisma.category.count()).toBe(3);
+      expect(await prisma.status.count()).toBe(5);
+      const all = await counts();
+      await seed(prisma);
+      expect(await counts()).toEqual(all);
+    } finally {
+      await clear();
+      await resetTaxonomy(prisma as never);
+    }
   });
 });

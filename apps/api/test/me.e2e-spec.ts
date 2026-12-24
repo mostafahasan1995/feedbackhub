@@ -85,6 +85,8 @@ describe('my profile and preferences', () => {
       ['displayName', 'A'],
       ['displayName', ' A '],
       ['displayName', 'a'.repeat(41)],
+      ['displayName', '\u200b\u200b\u200b'],
+      ['displayName', '\u2060 \u00ad\ufe0f'],
       ['displayName', null],
       ['displayName', 42],
       ['email', 'other@feedbackhub.test'],
