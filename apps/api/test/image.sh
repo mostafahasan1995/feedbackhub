@@ -11,7 +11,9 @@ echo "uid $user"
 # The health routes need no token, so these addresses are never opened.
 run_api() {
   docker run --memory 256m --network "$network" --env DATABASE_URL="$database_url" \
-    --env OIDC_ISSUER=http://unused --env OIDC_JWKS_URI=http://unused --env OIDC_AUDIENCE=unused "$@"
+    --env OIDC_ISSUER=http://unused --env OIDC_JWKS_URI=http://unused --env OIDC_AUDIENCE=unused \
+    --env KEYCLOAK_ADMIN_URL=http://unused/admin/realms/unused --env KEYCLOAK_ADMIN_CLIENT_ID=unused \
+    --env KEYCLOAK_ADMIN_CLIENT_SECRET=unused "$@"
 }
 
 echo "2. stops without DATABASE_URL and names it"

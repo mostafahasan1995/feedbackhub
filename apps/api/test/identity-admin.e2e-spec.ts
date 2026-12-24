@@ -7,7 +7,7 @@ import type { AddressInfo } from 'node:net';
 import { text } from 'node:stream/consumers';
 import type { ConfigService } from '@nestjs/config';
 import type { Env } from '../src/config/env.js';
-import { IdentityAdmin } from '../src/modules/identity/identity-admin.js';
+import { IdentityAdmin } from '../src/modules/identity/index.js';
 
 const id = '99999999-0000-4000-8000-000000000001';
 const tokenPath = '/auth/realms/feedbackhub/protocol/openid-connect/token';
@@ -22,7 +22,9 @@ describe('the client for Keycloak', () => {
   const reply =
     (status: number, body = ''): Answer =>
     (response) =>
-      response.writeHead(status, { 'Content-Type': 'application/json' }).end(body);
+      response
+        .writeHead(status, { 'Content-Type': 'application/json' })
+        .end(body);
 
   const server = createServer(
     (request: IncomingMessage, response: ServerResponse) => {
@@ -90,12 +92,17 @@ describe('the client for Keycloak', () => {
       `DELETE ${userPath}`,
       (response) => response.destroy(),
     ],
-  ])('fails when %s, and never names the secret', async (_name, call, answer) => {
-    answers[call] = answer;
-    const error: unknown = await admin.deleteUser(id).catch((e: unknown) => e);
-    expect(error).toBeInstanceOf(Error);
-    expect(`${(error as Error).stack}`).not.toContain('a secret');
-  });
+  ])(
+    'fails when %s, and never names the secret',
+    async (_name, call, answer) => {
+      answers[call] = answer;
+      const error: unknown = await admin
+        .deleteUser(id)
+        .catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(Error);
+      expect(`${(error as Error).stack}`).not.toContain('a secret');
+    },
+  );
 
   it('does not wait for ever', async () => {
     const signal = AbortSignal.timeout.bind(AbortSignal);

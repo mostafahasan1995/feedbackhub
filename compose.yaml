@@ -96,6 +96,10 @@ services:
       OIDC_ISSUER: ${PUBLIC_URL:?set it in .env}/auth/realms/feedbackhub
       OIDC_JWKS_URI: http://keycloak:8080/auth/realms/feedbackhub/protocol/openid-connect/certs
       OIDC_AUDIENCE: feedbackhub-api
+      # Only for deleting an account.
+      KEYCLOAK_ADMIN_URL: http://keycloak:8080/auth/admin/realms/feedbackhub
+      KEYCLOAK_ADMIN_CLIENT_ID: feedbackhub-api
+      KEYCLOAK_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET:?set it in .env}
     depends_on:
       migrate:
         condition: service_completed_successfully

@@ -17,4 +17,6 @@ configMapGenerator:
     literals:
       - OIDC_JWKS_URI=http://keycloak:8080/auth/realms/feedbackhub/protocol/openid-connect/certs
       - OIDC_AUDIENCE=feedbackhub-api
+      - KEYCLOAK_ADMIN_URL=http://keycloak:8080/auth/admin/realms/feedbackhub
+      - KEYCLOAK_ADMIN_CLIENT_ID=feedbackhub-api
       - LOG_LEVEL=info

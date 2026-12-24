@@ -7,6 +7,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import type { Response } from 'express';
+import { isWithoutUser } from '../database/errors.js';
 import { LimitReachedException } from './limit-reached.exception.js';
 import type { ProblemDto } from './problem.dto.js';
 import { ValidationFailedException } from './validation.js';
@@ -45,6 +46,10 @@ function toProblem(exception: unknown): ProblemDto {
       problem.errors = exception.errors;
     }
     return problem;
+  }
+  // Like the next call with this token.
+  if (isWithoutUser(exception)) {
+    return describe(401, 'This account does not exist any more.');
   }
   if (isClientError(exception)) {
     return describe(exception.statusCode, exception.message);

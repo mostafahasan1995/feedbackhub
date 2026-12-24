@@ -1,5 +1,10 @@
-import { Body, Controller, Get, Patch } from '@nestjs/common';
-import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Delete, Get, HttpCode, Patch } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { ApiProblem } from '../../common/api-problem.js';
 import {
   type AuthenticatedUser,
@@ -38,6 +43,16 @@ export class MeController {
       await this.users.rename(user.id, displayName);
     }
     return this.me(user);
+  }
+
+  /** Also in Keycloak. What the user wrote stays, without a name. */
+  @Delete()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  @ApiProblem(409, 'code "admin_account": an admin cannot leave this way')
+  @ApiProblem(502, 'Keycloak did not delete the user, so nothing was deleted')
+  remove(@CurrentUser() user: AuthenticatedUser): Promise<void> {
+    return this.users.remove(user);
   }
 
   /** Null removes the own value, so the app's value counts again. */

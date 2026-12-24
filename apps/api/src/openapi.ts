@@ -7,6 +7,9 @@ process.env.DATABASE_URL ??= 'postgresql://unused';
 process.env.OIDC_ISSUER ??= 'http://unused';
 process.env.OIDC_JWKS_URI ??= 'http://unused';
 process.env.OIDC_AUDIENCE ??= 'unused';
+process.env.KEYCLOAK_ADMIN_URL ??= 'http://unused/admin/realms/unused';
+process.env.KEYCLOAK_ADMIN_CLIENT_ID ??= 'unused';
+process.env.KEYCLOAK_ADMIN_CLIENT_SECRET ??= 'unused';
 process.env.LOG_LEVEL = 'silent';
 
 const { AppModule } = await import('./app.module.js');

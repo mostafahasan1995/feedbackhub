@@ -2,7 +2,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { createTestApp } from './support/app.js';
 import { PrismaService } from '../src/database/prisma.service.js';
-import { IdentityAdmin } from '../src/modules/identity/identity-admin.js';
+import { IdentityAdmin } from '../src/modules/identity/index.js';
 import {
   addRequest,
   categories,

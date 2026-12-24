@@ -71,6 +71,11 @@ spec:
                   key: PUBLIC_URL
             - name: OIDC_ISSUER
               value: $(PUBLIC_URL)/auth/realms/feedbackhub
+            - name: KEYCLOAK_ADMIN_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: app-secrets
+                  key: KEYCLOAK_ADMIN_CLIENT_SECRET
           ports:
             - containerPort: 3000
           startupProbe:

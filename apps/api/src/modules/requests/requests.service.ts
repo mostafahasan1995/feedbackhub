@@ -7,7 +7,7 @@ import {
 import type { AuthenticatedUser } from '../../common/auth/index.js';
 import { LimitReachedException } from '../../common/limit-reached.exception.js';
 import { ValidationFailedException } from '../../common/validation.js';
-import { isStillReferenced } from '../../database/errors.js';
+import { isStillReferenced, isWithoutUser } from '../../database/errors.js';
 import { PrismaService } from '../../database/prisma.service.js';
 import { Prisma } from '../../generated/prisma/client.js';
 import { SettingsService } from '../settings/index.js';
@@ -255,7 +255,7 @@ export const requestNotFound = () =>
 
 /** An admin deleted the category or the status after the check and before the write. */
 function refuseDeletedChoice(error: unknown): never {
-  if (!isStillReferenced(error)) throw error;
+  if (!isStillReferenced(error) || isWithoutUser(error)) throw error;
   throw new ConflictException(
     'The category or the status has just been deleted. Choose again.',
     { errorCode: 'choice_deleted' },

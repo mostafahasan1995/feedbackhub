@@ -1,7 +1,7 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { JWTPayload } from 'jose';
 import { PrismaService } from '../src/database/prisma.service.js';
-import { IdentityAdmin } from '../src/modules/identity/identity-admin.js';
+import { IdentityAdmin } from '../src/modules/identity/index.js';
 import { createTestApp } from './support/app.js';
 import {
   addRequest,
@@ -138,6 +138,15 @@ describe('DELETE /api/me', () => {
     expect(deleteUser).toHaveBeenCalledTimes(1);
   });
 
+  // Otherwise the page would say that the board does not take new people.
+  it('says the same when nobody may register', async () => {
+    await leave();
+    await prisma.appSetting.create({
+      data: { key: 'registration.policy', value: 'domain_restricted' },
+    });
+    expect((await send('get', '/api/bootstrap', alice)).status).toBe(401);
+  });
+
   it('stops the old token also in another copy of the API', async () => {
     await leave();
     const second = await createTestApp();
@@ -207,24 +216,33 @@ describe('DELETE /api/me', () => {
         () => '/api/me/settings',
         { 'ui.theme': 'dark', 'list.sort': 'top' },
       ],
-    ])('%s is refused like a call without an account', async (_name, method, path, sent) => {
-      const id = await addRequest(prisma, { title: 'By bob', author: bob.sub });
-      let answer: ReturnType<typeof send> | undefined;
-      await prisma.$transaction(async (transaction) => {
-        await transaction.user.delete({ where: { id: alice.sub } });
-        await transaction.deletedUser.create({ data: { id: alice.sub } });
-        answer = send(method, path(id), alice, sent);
-        await waitForBlocked(transaction, 1);
-      });
-      const { status, body } = await answer!;
-      expect([status, body.code]).toEqual([401, 'unauthorized']);
-      expect(await prisma.request.count()).toBe(1);
-      expect(await prisma.comment.count()).toBe(0);
-    });
+    ])(
+      '%s is refused like a call without an account',
+      async (_name, method, path, sent) => {
+        const id = await addRequest(prisma, {
+          title: 'Written by bob',
+          author: bob.sub,
+        });
+        let answer: ReturnType<typeof send> | undefined;
+        await prisma.$transaction(async (transaction) => {
+          await transaction.user.delete({ where: { id: alice.sub } });
+          await transaction.deletedUser.create({ data: { id: alice.sub } });
+          answer = send(method, path(id), alice, sent);
+          await waitForBlocked(transaction, 1);
+        });
+        const { status, body } = await answer!;
+        expect([status, body.code]).toEqual([401, 'unauthorized']);
+        expect(await prisma.request.count()).toBe(1);
+        expect(await prisma.comment.count()).toBe(0);
+      },
+    );
   });
 
   it('does not block an admin who deletes a request with my comments', async () => {
-    const id = await addRequest(prisma, { title: 'By bob', author: bob.sub });
+    const id = await addRequest(prisma, {
+      title: 'Written by bob',
+      author: bob.sub,
+    });
     for (const body of ['First', 'Second']) {
       await send('post', `/api/requests/${id}/comments`, alice, { body });
     }
