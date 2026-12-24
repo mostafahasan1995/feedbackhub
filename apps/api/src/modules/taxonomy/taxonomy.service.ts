@@ -35,6 +35,12 @@ export class TaxonomyService {
     );
   }
 
+  async isActiveStatus(id: string): Promise<boolean> {
+    return (
+      (await this.prisma.status.count({ where: { id, isActive: true } })) > 0
+    );
+  }
+
   /** The status of a new request. */
   async defaultStatusId(): Promise<string> {
     const { id } = await this.prisma.status.findFirstOrThrow({

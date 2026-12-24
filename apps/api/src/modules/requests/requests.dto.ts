@@ -103,6 +103,19 @@ export class UpdateRequestDto {
   categoryId?: string;
 }
 
+/** What only an admin may change. What is not sent stays as it is. */
+export class TriageRequestDto {
+  @ApiPropertyOptional({ format: 'uuid' })
+  @ValidateIf((_body, value) => value !== undefined)
+  @IsUUID()
+  statusId?: string;
+
+  @ApiPropertyOptional({ description: 'First in every sort' })
+  @ValidateIf((_body, value) => value !== undefined)
+  @IsBoolean()
+  pinned?: boolean;
+}
+
 export class AuthorDto {
   @ApiProperty({ format: 'uuid' })
   id: string;

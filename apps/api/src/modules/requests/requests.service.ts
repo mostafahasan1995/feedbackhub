@@ -16,6 +16,7 @@ import type {
   RequestDto,
   RequestPageDto,
   Sort,
+  TriageRequestDto,
   UpdateRequestDto,
 } from './requests.dto.js';
 
@@ -114,6 +115,29 @@ export class RequestsService {
     return this.one(id, user.id);
   }
 
+  async triage(
+    id: string,
+    { statusId, pinned }: TriageRequestDto,
+    userId: string,
+  ): Promise<RequestDto> {
+    const request = await this.owned(id);
+    if (
+      statusId &&
+      statusId !== request.statusId &&
+      !(await this.taxonomy.isActiveStatus(statusId))
+    ) {
+      throw new ValidationFailedException([
+        { field: 'statusId', message: 'must be a status that is in use' },
+      ]);
+    }
+    const { count } = await this.prisma.request.updateMany({
+      where: { id },
+      data: { statusId, pinned },
+    });
+    if (count === 0) throw requestNotFound();
+    return this.one(id, userId);
+  }
+
   async remove(id: string, user: AuthenticatedUser): Promise<void> {
     const { authorId } = await this.owned(id);
     if (authorId !== user.id && !user.roles.includes('admin')) {
@@ -128,7 +152,7 @@ export class RequestsService {
   private async owned(id: string) {
     const request = await this.prisma.request.findUnique({
       where: { id },
-      select: { authorId: true, categoryId: true },
+      select: { authorId: true, categoryId: true, statusId: true },
     });
     if (!request) throw requestNotFound();
     return request;
