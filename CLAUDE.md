@@ -101,8 +101,8 @@ Facts only. Never invent an entry.
 - `npm run check` in `apps/api` and in `apps/web`: lint, type check and tests. Added by T-03 and T-05.
 - In `apps/api`: `npm run openapi` after a route changed (writes `docs/openapi.json`); `npx prisma migrate dev --name <what>` after the schema changed; `sh test/image.sh <image> <network> <DATABASE_URL>` checks a built image. Added by T-03. `npm run seed` adds the demo data, in the image `node dist/seed/main.js`. Added by T-10.
 - In `apps/web`: `npm start` serves the app for the gateway; `sh test/image.sh <image>` checks a built image. Added by T-05.
-- `npm run e2e` in `e2e`: the browser journeys against the running stack. Added by T-07.
-- `docker compose --profile full up -d --build`: the whole stack on port 8090. Added by T-07.
+- `docker compose --profile full up -d --build --wait`: the whole stack on port 8090; then `docker compose exec api node dist/seed/main.js` for the demo data. Added by T-07.
+- `npm run e2e` in `e2e`: the browser journeys against the running stack; `npm run check` there: type check. A new journey is one file `e2e/tests/journey-N-<name>.spec.ts`; the sign-in and the axe check are in `e2e/support`. Added by T-07.
 
 A ticket that adds or changes a command updates this list in the same PR.
 
