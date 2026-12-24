@@ -10,6 +10,15 @@ const matrix: Row[] = [
   ['GET /api/health/live', 200, 200, 200],
   ['GET /api/health/ready', 200, 200, 200],
   ['GET /api/bootstrap', 401, 200, 200],
+  // The docs page and its files. They show the shape of the API and no data.
+  ['GET /api/docs', 200, 200, 200],
+  ['GET /api/docs/', 200, 200, 200],
+  ['GET /api/docs/index.html', 200, 200, 200],
+  ['GET /api/docs/swagger-ui-init.js', 200, 200, 200],
+  ['GET /api/docs/docs/swagger-ui-init.js', 200, 200, 200],
+  ['GET /api/docs/LICENSE', 404, 404, 404],
+  ['GET /api/docs-json', 200, 200, 200],
+  ['GET /api/docs-yaml', 200, 200, 200],
 ];
 
 /** NestJS registers the logger, a middleware, under this path. */

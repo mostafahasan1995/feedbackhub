@@ -36,6 +36,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The database does not answer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -61,7 +71,7 @@
           "401": {
             "description": "",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDto"
                 }
@@ -71,7 +81,7 @@
           "403": {
             "description": "code \"registration_refused\": this person may not register",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDto"
                 }
@@ -119,6 +129,54 @@
         },
         "required": [
           "status"
+        ]
+      },
+      "FieldErrorDto": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "example": "title"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "message"
+        ]
+      },
+      "ProblemDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "number",
+            "example": 400
+          },
+          "title": {
+            "type": "string",
+            "example": "Bad Request"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "example": "validation_failed"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldErrorDto"
+            }
+          }
+        },
+        "required": [
+          "status",
+          "title",
+          "detail",
+          "code"
         ]
       },
       "AuthenticatedUser": {
@@ -303,54 +361,6 @@
           "features",
           "categories",
           "statuses"
-        ]
-      },
-      "FieldErrorDto": {
-        "type": "object",
-        "properties": {
-          "field": {
-            "type": "string",
-            "example": "title"
-          },
-          "message": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "field",
-          "message"
-        ]
-      },
-      "ProblemDto": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "number",
-            "example": 400
-          },
-          "title": {
-            "type": "string",
-            "example": "Bad Request"
-          },
-          "detail": {
-            "type": "string"
-          },
-          "code": {
-            "type": "string",
-            "example": "validation_failed"
-          },
-          "errors": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FieldErrorDto"
-            }
-          }
-        },
-        "required": [
-          "status",
-          "title",
-          "detail",
-          "code"
         ]
       }
     }
