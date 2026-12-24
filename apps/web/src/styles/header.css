@@ -18,6 +18,8 @@
 .menu a,.menu button.mi{display:flex;width:100%;align-items:center;gap:12px;min-height:44px;padding:0 12px;border:0;background:none;border-radius:var(--r-s);text-decoration:none;font-weight:500;text-align:start}
 .menu a:hover,.menu button.mi:hover{background:var(--wash)}
 .menu .who{padding:8px 12px 12px;display:flex;gap:12px;align-items:center;border-bottom:1px solid var(--line);margin-bottom:8px}
+/* Not in the prototype: its white ring of the header is invisible on the menu's own background. */
+.menu :focus-visible{outline-color:var(--blue)}
 
 /* Six avatar colours. The user id chooses one, see avatar.ts. */
 :root{--av-1:#ffb3dc;--av-2:#b9c4ff;--av-3:#9fe7d2;--av-4:#ffd08a;--av-5:#ffb7a3;--av-6:#d5baff}

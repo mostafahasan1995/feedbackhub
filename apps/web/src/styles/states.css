@@ -12,7 +12,9 @@
 /* Messages */
 #toasts{position:fixed;inset:auto 16px 16px auto;z-index:20;display:grid;gap:8px;justify-items:end;pointer-events:none;border:0;padding:0;margin:0;background:none;overflow:visible}
 .toast{pointer-events:auto;background:var(--ink);color:var(--paper);border-radius:var(--r-m);padding:6px 8px 6px 18px;display:flex;align-items:center;gap:12px;min-height:52px;font-weight:500;box-shadow:var(--shadow);animation:rise var(--slow) var(--spring)}
-.toast button{border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;min-height:44px;padding:0 10px}
+.toast button{flex:none;border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;min-height:44px;padding:0 10px}
+/* Not in the prototype: its blue ring is too weak on this background, 2.7:1 and 2.2:1. */
+.toast :focus-visible{outline-color:currentColor}
 @media(max-width:600px){
   #toasts{inset-inline:12px}
 }
