@@ -10,7 +10,7 @@ export class FieldErrorDto {
 
 /** The body of every error, sent as application/problem+json (RFC 9457). */
 export class ProblemDto {
-  @ApiProperty({ example: 400 })
+  @ApiProperty({ type: 'integer', example: 400 })
   status: number;
 
   @ApiProperty({ example: 'Bad Request' })

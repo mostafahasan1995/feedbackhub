@@ -20,7 +20,7 @@ export class StatusDto {
   color: StatusColor;
 
   @ApiProperty({
-    type: Number,
+    type: 'integer',
     nullable: true,
     minimum: 0,
     maximum: 100,
