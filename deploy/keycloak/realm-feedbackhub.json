@@ -1,0 +1,115 @@
+{
+  "realm": "feedbackhub",
+  "displayName": "FeedbackHub",
+  "enabled": true,
+  "registrationAllowed": true,
+  "verifyEmail": true,
+  "smtpServer": {
+    "host": "mailpit",
+    "port": "1025",
+    "from": "no-reply@feedbackhub.test",
+    "fromDisplayName": "FeedbackHub"
+  },
+  "roles": {
+    "realm": [
+      { "name": "user", "description": "Everyone who signs in" },
+      { "name": "admin", "description": "Administers FeedbackHub" }
+    ]
+  },
+  "defaultRoles": ["user"],
+  "clients": [
+    {
+      "clientId": "feedbackhub-web",
+      "name": "FeedbackHub web",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "rootUrl": "${PUBLIC_URL}",
+      "baseUrl": "/",
+      "redirectUris": ["${PUBLIC_URL}/*"],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "+"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience feedbackhub-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "feedbackhub-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "feedbackhub-api",
+      "name": "FeedbackHub API service account",
+      "publicClient": false,
+      "secret": "${KEYCLOAK_ADMIN_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true
+    }
+  ],
+  "identityProviders": [
+    {
+      "alias": "github",
+      "providerId": "github",
+      "enabled": "${GITHUB_ENABLED}",
+      "trustEmail": false,
+      "config": {
+        "clientId": "${GITHUB_CLIENT_ID}",
+        "clientSecret": "${GITHUB_CLIENT_SECRET}"
+      }
+    }
+  ],
+  "users": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "username": "admin",
+      "email": "admin@feedbackhub.test",
+      "emailVerified": true,
+      "firstName": "Ada",
+      "lastName": "Admin",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "${SEED_ADMIN_PASSWORD}" }],
+      "realmRoles": ["default-roles-feedbackhub", "admin"]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "username": "alice",
+      "email": "alice@feedbackhub.test",
+      "emailVerified": true,
+      "firstName": "Alice",
+      "lastName": "Haddad",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "${SEED_USER_PASSWORD}" }],
+      "realmRoles": ["default-roles-feedbackhub"]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "username": "bob",
+      "email": "bob@feedbackhub.test",
+      "emailVerified": true,
+      "firstName": "Bob",
+      "lastName": "Miller",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "${SEED_USER_PASSWORD}" }],
+      "realmRoles": ["default-roles-feedbackhub"]
+    },
+    {
+      "username": "service-account-feedbackhub-api",
+      "enabled": true,
+      "serviceAccountClientId": "feedbackhub-api",
+      "clientRoles": { "realm-management": ["manage-users"] }
+    }
+  ]
+}
