@@ -86,8 +86,8 @@ When there is nothing, say "no findings".
 
 ## Deployment
 - A ticket is done when its group is merged. Deployment happens per version, not per ticket.
-- The owner tags `vX.Y.Z` when a stage is merged and `main` is green. CI then builds both images once, runs the browser journeys and the Kubernetes proof, and pushes the images.
-- VPS demo: pull that tag, `docker compose up -d`, wait for health, then check `/`, `/api/health/ready` and one sign-in.
+- The owner tags `vX.Y.Z` when a stage is merged and `main` is green. CI then builds both images once and pushes them as `sha-<commit>`, runs the browser journeys and the Kubernetes proof on them, and only then gives them the tag `vX.Y.Z`.
+- VPS demo: check out that tag, set `VERSION` in `.env`, `docker compose -f compose.yaml -f deploy/compose/compose.release.yaml --profile full up -d`, wait for health, then check `/`, `/api/health/ready` and one sign-in.
 - The check fails: put the previous tag back first, look for the cause second.
 - Migrations only go forward. To undo one, write a new migration.
 

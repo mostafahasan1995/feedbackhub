@@ -47,6 +47,15 @@ docker compose exec postgres psql -U postgres -c "CREATE DATABASE feedbackhub_sh
 
   Or start again with `docker compose down -v`, which deletes all local data.
 
+### A released version
+Each version tag has its images in GitHub's registry. To run them instead of building, check out that tag, set `VERSION` in `.env` to it, for example `VERSION=v0.1.0`, and add the release file:
+
+```
+docker compose -f compose.yaml -f deploy/compose/compose.release.yaml --profile full up -d --wait
+```
+
+Another version: change `VERSION`, check out its tag and run the same command. The database moves forward only: an older version runs on the newer tables.
+
 ### A part of it on your own machine
 Without `--profile full`, only PostgreSQL, Keycloak, Mailpit and the gateway start, and `/` and `/api` answer 502. The gateway asks the addresses `WEB_UPSTREAM` and `API_UPSTREAM` in `.env`. To run the web app or the API yourself, set its line to `host.docker.internal:4200` or `host.docker.internal:3000`, then run `docker compose up -d --wait` again.
 
