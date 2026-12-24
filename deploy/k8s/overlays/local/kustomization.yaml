@@ -1,0 +1,19 @@
+# For a k3d cluster on your own machine, with the images that Compose builds.
+resources:
+  - ../../base
+configMapGenerator:
+  - name: app-config
+    namespace: feedbackhub
+    behavior: merge
+    literals:
+      - PUBLIC_URL=http://localhost:8091
+secretGenerator:
+  # secrets.env is a copy of secrets.env.example and never goes into Git.
+  - name: app-secrets
+    namespace: feedbackhub
+    envs: [secrets.env]
+images:
+  - name: feedbackhub-api
+    newTag: local
+  - name: feedbackhub-web
+    newTag: local

@@ -140,4 +140,57 @@ The rules in the database:
 
 ## Deployment
 
+The reasons in this entry are written by the agent. The owner has not discussed them yet.
+
+**Context.** The brief asks for containers and for Kubernetes manifests. The product has to start on a reviewer's machine with one command, run as a demo on one small server, and show that it can run on Kubernetes. One person operates it.
+
+**Options considered.** For the demo server: Compose, or a small Kubernetes. For the manifests: Kustomize, Helm, or plain files. For a local cluster: k3d, kind or minikube. For the images: build on the server, build per environment, or build once. For migrations: when the API starts, an init container, or a Job.
+
+**Choice.**
+- **Compose for a developer's machine and the demo server.** One file; the profile `full` adds the app to the services it needs.
+- **Images are built once per version tag**, in CI. All browser journeys on Compose, and journey 0 on Kubernetes, run on exactly these images, and only then do they get the version as their tag. The same image runs everywhere, because the web build contains no address and the API reads its environment.
+- **Kustomize, with one base and one overlay.** An overlay holds what differs: the address, the image tags, the secrets.
+- **k3d 5.9.0** for the proof. CI creates a cluster, applies the manifests, signs in with a browser, deletes the API's pod, and signs in again.
+- **Migrations run before the API**: a one-off service in Compose, an init container in Kubernetes, both from the API's image.
+- **Secrets never go into Git.** Compose reads `.env`. The overlay makes a Secret from `secrets.env`. Both files are untracked and have an example with values for a local machine only.
+- **No container of ours runs as root.** In Kubernetes the namespace refuses one that would.
+
+**Why.**
+- Kubernetes solves problems that one server with one person does not have: many machines, rolling updates, scaling. Here it would only cost memory.
+- A server that builds needs the source, the tools and spare memory, and what it builds was never tested.
+- Helm is made for a package that others install with many options. We have one application and few differences; Kustomize is part of `kubectl` and its files stay plain Kubernetes.
+- k3d starts in under a minute and brings an ingress controller and a load balancer, so a plain Ingress is enough. kind needs that installed. minikube does more than we use.
+- An init container keeps a new version from serving before its tables exist. A separate Job would need something that makes the API wait for it. Prisma takes a lock, so two API pods may start together.
+- The API's liveness probe does not look at the database. If it did, a short database fault would restart every API pod. The readiness probe does look, and only takes the pod out of the traffic.
+
+**Cost.** Two descriptions of the same stack, Compose and the manifests, which can drift apart. Compose runs all the journeys, Kubernetes only journey 0, so a difference that only a later journey meets would stay hidden. One instance of everything: an update has a short gap, and a failed machine stops the service. The images tested before a release stay in the registry under `sha-<commit>`. A Kubernetes Secret is encoded, not encrypted: who may read it in the cluster sees the values.
+
+PostgreSQL in the cluster is for the demo only: one pod, one volume, no backup. In production we would use a managed database, with backups and failover, and delete `postgres.yaml`; the Secret would come from a secret store.
+
+**When to revisit.** Compose on the server: when one machine is not enough, or an update may have no gap. Kustomize: when others install the product with their own options. The init container: when a migration takes longer than a start may take.
 ## Testing
+
+The reasons in this entry are written by the agent. The owner has not discussed them yet.
+
+**Context.** One week, one developer with agents that write most of the code. A test has to say whether the product works, not whether the code looks like the last version of itself. The riskiest parts are sign-in, who may do what, and rules that two requests can break at the same moment.
+
+**Options considered.** Many unit tests with made-up neighbours, many browser tests, or most tests at the border of each part. For the database: a mock, SQLite in memory, or a real PostgreSQL.
+
+**Choice.** Three layers, and the middle one is the largest.
+
+| Layer | What it covers | How long, when |
+| --- | --- | --- |
+| Unit tests (Vitest) | logic with many cases: environment, settings registry, theme, avatar, messages | seconds, every push |
+| The API over HTTP on a real PostgreSQL, the web app with its real configuration in jsdom | tokens signed by a test key, a table of every route and role, the database's own rules, races, the states of a page | under a minute, every push |
+| Browser journeys (Playwright) on the full stack | the real Keycloak, the built images, the gateway, keyboard, axe in both themes | minutes, on `main` and version tags |
+
+**Why.**
+- A mock of the database cannot show that a unique index stops the second vote. PostgreSQL can.
+- The tokens are really signed and really checked. A test that switches the check off proves nothing about it.
+- The browser finds what no other layer sees. In T-05 a deep link was lost after the sign-in while every other test was green. In T-07 axe found a button whose name did not hold its visible text.
+- A browser journey is slow, and it says that something is wrong but not where. So there are five of them, not fifty.
+- No retries. A test that passes at the second try hides a race.
+
+**Cost.** The API tests need a running PostgreSQL. A fault that only the browser can find shows up after the merge to `main`, not before it: whoever changes sign-in, gateway or images runs the journeys by hand first. axe finds only a part of all accessibility faults, so each screen is also used with the keyboard. The journeys run in Chromium only, and in Edge on Windows.
+
+**When to revisit.** When a fault reaches `main` that a journey on the pull request would have stopped, or when the journeys take longer than ten minutes.

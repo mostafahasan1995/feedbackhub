@@ -76,7 +76,8 @@ services:
   # The app itself, only with "--profile full". Without it, run the API and the web app on your own machine.
   migrate:
     profiles: [full]
-    image: feedbackhub-api:local
+    # The same image as "api", without a name here: two builds that write one name at the same time can fail.
+    # So always build both: a new API on old tables breaks.
     build: apps/api
     command: [npx, prisma, migrate, deploy]
     environment:

@@ -1,0 +1,4 @@
+# Kustomize reads no file outside a kustomization's own folder. So the init script, which Compose mounts, gets its own.
+configMapGenerator:
+  - name: postgres-init
+    files: [10-databases.sh]

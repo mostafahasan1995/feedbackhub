@@ -1,0 +1,20 @@
+# The whole demo stack. An overlay adds the image tags, PUBLIC_URL and the Secret "app-secrets".
+namespace: feedbackhub
+resources:
+  - namespace.yaml
+  - postgres.yaml
+  - mailpit.yaml
+  - keycloak.yaml
+  - api.yaml
+  - seed.yaml
+  - web.yaml
+  - ingress.yaml
+  - ../../keycloak
+  - ../../compose/postgres
+configMapGenerator:
+  # Plain values. PUBLIC_URL comes from the overlay.
+  - name: app-config
+    literals:
+      - OIDC_JWKS_URI=http://keycloak:8080/auth/realms/feedbackhub/protocol/openid-connect/certs
+      - OIDC_AUDIENCE=feedbackhub-api
+      - LOG_LEVEL=info

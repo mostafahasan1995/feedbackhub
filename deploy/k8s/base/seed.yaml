@@ -1,0 +1,43 @@
+# The demo data. It fails until the API's migrations have run; the Job then tries again.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: seed
+spec:
+  backoffLimit: 10
+  # A Job cannot be changed. Once it is gone, "kubectl apply" with a new image can create it again.
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        app: seed
+    spec:
+      restartPolicy: OnFailure
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: seed
+          image: feedbackhub-api
+          command: [node, dist/seed/main.js]
+          env:
+            - name: APP_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: app-secrets
+                  key: APP_DB_PASSWORD
+            - name: DATABASE_URL
+              value: postgresql://feedbackhub:$(APP_DB_PASSWORD)@postgres:5432/feedbackhub
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
