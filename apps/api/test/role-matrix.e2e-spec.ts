@@ -2,7 +2,13 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { createTestApp } from './support/app.js';
 import { PrismaService } from '../src/database/prisma.service.js';
-import { addRequest, categories, emptyBoard } from './support/board.js';
+import {
+  addRequest,
+  categories,
+  emptyBoard,
+  resetTaxonomy,
+  statuses,
+} from './support/board.js';
 import { admin, alice, bob, tokenOf } from './support/issuer.js';
 
 type Row = [route: string, anonymous: number, user: number, admin: number];
@@ -28,6 +34,16 @@ const matrix: Row[] = [
   ['PATCH /api/admin/requests/:id', 401, 403, 200],
   ['GET /api/admin/settings', 401, 403, 200],
   ['PATCH /api/admin/settings', 401, 403, 200],
+  ['GET /api/admin/categories', 401, 403, 200],
+  ['POST /api/admin/categories', 401, 403, 201],
+  ['PUT /api/admin/categories/order', 401, 403, 200],
+  ['PATCH /api/admin/categories/:id', 401, 403, 200],
+  ['DELETE /api/admin/categories/:id', 401, 403, 204],
+  ['GET /api/admin/statuses', 401, 403, 200],
+  ['POST /api/admin/statuses', 401, 403, 201],
+  ['PUT /api/admin/statuses/order', 401, 403, 200],
+  ['PATCH /api/admin/statuses/:id', 401, 403, 200],
+  ['DELETE /api/admin/statuses/:id', 401, 403, 204],
   ['GET /api/requests/:id/comments', 401, 200, 200],
   ['POST /api/requests/:id/comments', 401, 201, 201],
   ['PATCH /api/comments/:id', 401, 403, 403],
@@ -54,6 +70,16 @@ const bodies: Record<string, object> = {
   'PATCH /api/comments/:id': { body: 'Changed' },
   'PATCH /api/admin/requests/:id': { pinned: true },
   'PATCH /api/admin/settings': { 'ui.theme': 'dark' },
+  'POST /api/admin/categories': { name: 'From the matrix' },
+  'PUT /api/admin/categories/order': { ids: Object.values(categories) },
+  'PATCH /api/admin/categories/:id': { name: 'Changed' },
+  'POST /api/admin/statuses': {
+    name: 'From the matrix',
+    color: 'teal',
+    progress: 10,
+  },
+  'PUT /api/admin/statuses/order': { ids: Object.values(statuses) },
+  'PATCH /api/admin/statuses/:id': { name: 'Changed' },
   'PATCH /api/me': { displayName: 'Changed' },
   'PATCH /api/me/settings': { 'ui.theme': 'dark' },
   'PATCH /api/requests/:id': { title: 'Changed by the matrix' },
@@ -91,6 +117,7 @@ describe('role matrix', () => {
   afterAll(async () => {
     await prisma.appSetting.deleteMany();
     await prisma.request.deleteMany();
+    await resetTaxonomy(prisma);
     await prisma.user.deleteMany();
     await app.close();
   });
@@ -105,25 +132,33 @@ describe('role matrix', () => {
     '%s: anonymous %i, user %i, admin %i',
     async (route, ...expected) => {
       await emptyBoard(prisma);
+      await resetTaxonomy(prisma);
       const id = await addRequest(prisma, {
         title: 'Written by bob',
         author: bob.sub,
         comments: ['visible'],
       });
       const comment = await prisma.comment.findFirstOrThrow();
+      // Not used by bob's request, so that it can be deleted.
+      const idOf: Record<string, string> = {
+        requests: id,
+        comments: comment.id,
+        categories: categories.question,
+        statuses: statuses.planned,
+      };
       const [method, path] = route
-        .replace(':id', route.includes('/comments/:id') ? comment.id : id)
+        .replace(':id', idOf[/(\w+)\/:id/.exec(route)?.[1] ?? ''])
         .split(' ');
       const tokens = [undefined, await tokenOf(alice), await tokenOf(admin)];
-      const statuses: number[] = [];
+      const answers: number[] = [];
       for (const token of tokens) {
         const call = request(app.getHttpServer())
           [method.toLowerCase() as 'get'](path)
           .send(bodies[route]);
         if (token) call.set('Authorization', `Bearer ${token}`);
-        statuses.push((await call).status);
+        answers.push((await call).status);
       }
-      expect(statuses).toEqual(expected);
+      expect(answers).toEqual(expected);
     },
   );
 });

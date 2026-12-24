@@ -33,6 +33,38 @@ export async function emptyBoard(prisma: PrismaService) {
   });
 }
 
+/** The two lists as the migration writes them. Only for a board without requests. */
+export async function resetTaxonomy(prisma: PrismaService) {
+  const names = ['Bug', 'Feature', 'Improvement', 'Question'];
+  const steps = [
+    ['New', 'blue', 0],
+    ['Under review', 'amber', 25],
+    ['Planned', 'violet', 50],
+    ['In progress', 'pink', 75],
+    ['Done', 'green', 100],
+    ['Declined', 'grey', null],
+  ] as const;
+  await prisma.category.deleteMany();
+  await prisma.status.deleteMany();
+  await prisma.category.createMany({
+    data: Object.values(categories).map((id, index) => ({
+      id,
+      name: names[index],
+      sortOrder: index + 1,
+    })),
+  });
+  await prisma.status.createMany({
+    data: Object.values(statuses).map((id, index) => ({
+      id,
+      name: steps[index][0],
+      color: steps[index][1],
+      progress: steps[index][2],
+      sortOrder: index + 1,
+      isDefault: index === 0,
+    })),
+  });
+}
+
 /** Writes one request past the API. By default alice's new bug report without votes. */
 export async function addRequest(prisma: PrismaService, sample: Sample) {
   const author = sample.author === undefined ? alice.sub : sample.author;
