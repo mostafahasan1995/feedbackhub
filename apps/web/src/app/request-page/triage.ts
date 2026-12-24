@@ -1,5 +1,4 @@
 import { Component, computed, inject, input, output } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { catchError, concatMap, EMPTY, Subject, tap } from 'rxjs';
 import { ApiError } from '../api/api-error';
@@ -8,11 +7,11 @@ import { BootstrapStore } from '../bootstrap/bootstrap-store';
 import { Icon } from '../layout/icon';
 import { Messages } from '../messages/messages';
 import { FeedbackRequest, RequestStatus } from '../requests/request';
-import { RequestStore } from './request-store';
+import { RequestsApi, TriageChange } from '../requests/requests-api';
 
 interface Change {
   id: string;
-  body: { statusId: string } | { pinned: boolean };
+  body: TriageChange;
   /** The translation key of the message when it worked. */
   done: string;
   /** Puts the control back when it did not work. */
@@ -60,9 +59,8 @@ export class Triage {
   readonly remove = output();
 
   private readonly bootstrap = inject(BootstrapStore);
-  private readonly http = inject(HttpClient);
+  private readonly api = inject(RequestsApi);
   private readonly messages = inject(Messages);
-  private readonly store = inject(RequestStore);
   private readonly changes = new Subject<Change>();
 
   /** The statuses in use, and the request's own when it is retired. */
@@ -78,11 +76,8 @@ export class Triage {
     this.changes
       .pipe(
         concatMap(({ id, body, done, undo }) =>
-          this.http.patch<FeedbackRequest>(`/api/admin/requests/${id}`, body).pipe(
-            tap(({ status, pinned, updatedAt }) => {
-              this.store.change(id, { status, pinned, updatedAt });
-              this.messages.show(done);
-            }),
+          this.api.triage(id, body).pipe(
+            tap(() => this.messages.show(done)),
             catchError((error: ApiError) => {
               undo();
               // The interceptor leaves a refused field to a form, and there is none here.

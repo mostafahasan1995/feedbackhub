@@ -212,6 +212,36 @@ describe('New request', () => {
     ]);
   });
 
+  it('holds the category while the call runs', async () => {
+    await open();
+    await fillIn();
+    const group = () => app.find('dialog [role="radiogroup"]')!;
+    const chosen = () => app.find<HTMLInputElement>('dialog .chips :checked')?.value;
+    const choose = async (index: number) => {
+      app.all('dialog .chips label')[index].click();
+      await app.settled();
+      return chosen();
+    };
+    expect(chosen()).toBe('c2');
+    await submit();
+    expect(await choose(0)).toBe('c2');
+    expect(group().getAttribute('aria-readonly')).toBe('true');
+    await app.fail(CREATE, 500);
+    expect(group().getAttribute('aria-readonly')).toBeNull();
+    await submit();
+    expect((await app.call(CREATE)).request.body).toMatchObject({ categoryId: 'c2' });
+  });
+
+  it('can change the category again after an error', async () => {
+    await open();
+    await fillIn();
+    await submit();
+    await app.fail(CREATE, 500);
+    app.all('dialog .chips label')[0].click();
+    await submit();
+    expect((await app.call(CREATE)).request.body).toMatchObject({ categoryId: 'c1' });
+  });
+
   it('stays open while the call runs, and starts empty the next time', async () => {
     await open();
     await fillIn();
