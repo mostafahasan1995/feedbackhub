@@ -1,0 +1,21 @@
+# One origin: /api is the API, /auth is Keycloak, the rest is the web app.
+{
+	# TLS ends at the edge proxy, never here.
+	auto_https off
+}
+
+:8090 {
+	@api path /api /api/*
+	handle @api {
+		reverse_proxy {$API_UPSTREAM}
+	}
+
+	@auth path /auth /auth/*
+	handle @auth {
+		reverse_proxy keycloak:8080
+	}
+
+	handle {
+		reverse_proxy {$WEB_UPSTREAM}
+	}
+}
