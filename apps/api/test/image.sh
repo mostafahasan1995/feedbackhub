@@ -8,6 +8,12 @@ user=$(docker run --rm --memory 256m "$image" id -u)
 echo "uid $user"
 [ "$user" != 0 ]
 
+# The health routes need no token, so these addresses are never opened.
+run_api() {
+  docker run --memory 256m --network "$network" --env DATABASE_URL="$database_url" \
+    --env OIDC_ISSUER=http://unused --env OIDC_JWKS_URI=http://unused --env OIDC_AUDIENCE=unused "$@"
+}
+
 echo "2. stops without DATABASE_URL and names it"
 if output=$(docker run --rm --memory 256m "$image" 2>&1); then
   echo "it started"
@@ -20,7 +26,7 @@ docker run --rm --memory 512m --network "$network" --env DATABASE_URL="$database
   "$image" npx prisma migrate deploy
 
 echo "4. answers the health routes"
-container=$(docker run --detach --memory 256m --network "$network" --env DATABASE_URL="$database_url" "$image")
+container=$(run_api --detach "$image")
 trap 'docker rm --force "$container" >/dev/null' EXIT
 for path in live ready; do
   docker exec "$container" node -e '

@@ -24,6 +24,8 @@ export class ProblemFilter implements ExceptionFilter {
       response.destroy();
       return;
     }
+    // HTTP asks for it on every 401.
+    if (problem.status === 401) response.set('WWW-Authenticate', 'Bearer');
     response
       .status(problem.status)
       .type('application/problem+json')

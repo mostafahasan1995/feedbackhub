@@ -6,12 +6,14 @@ import {
 } from '@nestjs/common';
 import { ApiOkResponse, ApiProperty, ApiTags } from '@nestjs/swagger';
 import { PrismaService } from '../database/prisma.service.js';
+import { Public } from '../modules/identity/index.js';
 
 class HealthDto {
   @ApiProperty({ enum: ['ok'] })
   status: 'ok';
 }
 
+@Public()
 @ApiTags('health')
 @Controller('health')
 export class HealthController {

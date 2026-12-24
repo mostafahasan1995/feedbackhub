@@ -1,5 +1,25 @@
 import { plainToInstance, Type } from 'class-transformer';
-import { IsIn, IsInt, Matches, Max, Min, validateSync } from 'class-validator';
+import {
+  IsIn,
+  IsInt,
+  IsNotEmpty,
+  IsUrl,
+  Matches,
+  Max,
+  Min,
+  validateSync,
+} from 'class-validator';
+
+/** Like class-validator's own check, but "localhost" and "keycloak" are fine. */
+const IsAddress = () =>
+  IsUrl(
+    {
+      protocols: ['http', 'https'],
+      require_protocol: true,
+      require_tld: false,
+    },
+    { message: 'must be an http:// or https:// address' },
+  );
 
 /** Every environment variable that the API reads. */
 export class Env {
@@ -7,6 +27,17 @@ export class Env {
     message: 'must be a postgresql:// address',
   })
   DATABASE_URL: string;
+
+  /** The public address. Compared as text with "iss" in every token. */
+  @IsAddress()
+  OIDC_ISSUER: string;
+
+  /** Where this process loads the keys. Usually an internal address. */
+  @IsAddress()
+  OIDC_JWKS_URI: string;
+
+  @IsNotEmpty({ message: 'must not be empty' })
+  OIDC_AUDIENCE: string;
 
   @Type(() => Number)
   @IsInt({ message: 'must be a port number' })
