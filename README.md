@@ -2,7 +2,7 @@
 
 An internal product feedback board. People submit requests, vote and comment; admins set the status, pin and moderate.
 
-Status: the board works. People find, submit, edit and delete requests, vote and comment; an admin sets the status, pins, moderates and changes the rules of the board. The profile and the pages for categories and statuses are being built.
+Status: the board works. People find, submit, edit and delete requests, vote and comment, see similar requests while they write, and set their name, theme and defaults. An admin sets the status, pins, moderates, and changes the categories, the statuses and the rules of the board.
 
 ## Documents
 - `DECISIONS.md`: what was chosen, the options, and why.
