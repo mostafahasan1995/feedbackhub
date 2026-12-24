@@ -57,6 +57,17 @@ describe('Preferences', () => {
     expect(app.focused).toBe('Preferences');
   });
 
+  it('offers a way back when the start of the app failed', async () => {
+    app = await RealApp.open('/preferences', { bootstrapStatus: 500 });
+    await app.answer(GET, me({ 'list.status': 's1' }));
+    expect(app.texts('main h2')).toEqual(['The settings did not load']);
+    await app.press('Try again');
+    await app.answer(BOOTSTRAP, bootstrapData());
+    expect(input('status').value).toBe('s1');
+    expect(app.texts('#status option')).toEqual(['Any status', 'New']);
+    await app.expectNoCall();
+  });
+
   it('shows for each setting whether it is the default or mine', async () => {
     await open({ 'ui.theme': 'dark', 'list.status': null }, {});
     expect(input('theme-dark').checked).toBe(true);

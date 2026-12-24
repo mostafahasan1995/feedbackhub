@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { PluralPipe } from '../i18n/pipes';
+import { Confirm } from '../layout/confirm';
 import { Icon } from '../layout/icon';
 import { KeepFocus } from '../layout/keep-focus';
 import { Slide } from '../layout/slide';
@@ -29,7 +30,7 @@ const LONGEST = 24;
 /** The categories or the statuses: names, order, and which of them are in use. */
 @Component({
   selector: 'app-admin-list',
-  imports: [Choice, Icon, KeepFocus, PluralPipe, Slide, State, TextSetting, TranslocoPipe],
+  imports: [Choice, Confirm, Icon, KeepFocus, PluralPipe, Slide, State, TextSetting, TranslocoPipe],
   providers: [ListStore],
   templateUrl: './admin-list.html',
 })
@@ -45,6 +46,10 @@ export class AdminList {
   /** The translation key of the message under "New category". */
   protected readonly addError = signal('');
   protected readonly adding = signal(false);
+
+  /** The id of the row that the question is about. */
+  private readonly doomed = signal('');
+  protected readonly deleting = signal(false);
 
   constructor() {
     effect(() => {
@@ -113,6 +118,20 @@ export class AdminList {
       },
       { injector: this.injector },
     );
+  }
+
+  protected ask(id: string, dialog: Confirm): void {
+    this.doomed.set(id);
+    dialog.open();
+  }
+
+  protected remove(dialog: Confirm): void {
+    if (this.deleting()) return;
+    this.deleting.set(true);
+    this.store.remove(this.doomed(), () => {
+      this.deleting.set(false);
+      dialog.close();
+    });
   }
 
   /** The button goes away when this is saved, so the focus moves to the name first. */

@@ -172,6 +172,17 @@ export class RealApp {
     await this.settled();
   }
 
+  /**
+   * Text in a number field that is no number, for example "5-". The browser shows it to the user
+   * and tells the page only this: the value is empty and `badInput` is true. jsdom knows no such text.
+   */
+  async fillWithNoNumber(selector: string): Promise<void> {
+    const field = this.find<HTMLInputElement>(selector)!;
+    Object.defineProperty(field, 'validity', { value: { badInput: true }, configurable: true });
+    await this.fill(selector, '', 'change');
+    Reflect.deleteProperty(field, 'validity');
+  }
+
   /** Presses Escape, and tells whether the page has stopped the key. */
   escape(): boolean {
     const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });

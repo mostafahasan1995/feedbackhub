@@ -122,7 +122,7 @@
                     type="button"
                     class="link red"
                     [attr.aria-label]="'lists.deleteOf' | transloco: { name: item.name }"
-                    (click)="store.remove(item.id)"
+                    (click)="ask(item.id, confirmDelete)"
                   >
                     {{ 'lists.delete' | transloco }}
                   </button>
@@ -161,4 +161,12 @@
       <app-state kind="loading" heading="lists.loading" />
     }
   </div>
+  <app-confirm
+    [heading]="'lists.deleteTitle_' + kind()"
+    text="lists.deleteText"
+    [action]="'lists.deleteAction_' + kind()"
+    [busy]="deleting"
+    (confirmed)="remove(confirmDelete)"
+    #confirmDelete
+  />
 </section>

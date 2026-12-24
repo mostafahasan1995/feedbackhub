@@ -39,8 +39,18 @@ export class Preferences {
   /** The name as it is being written. */
   protected readonly name = linkedSignal(() => this.store.value()?.displayName ?? '');
 
+  /** Without the lists of the app, the filters would show the wrong choice. */
+  protected readonly failed = computed(
+    () => !!this.store.error() || this.bootstrap.status() === 'error',
+  );
+
   constructor() {
     this.store.load(true);
+  }
+
+  protected retry(): void {
+    if (this.store.error()) this.store.retry();
+    if (this.bootstrap.status() === 'error') this.bootstrap.retry();
   }
 
   /** The button goes away with this, so the focus moves to the control first. */

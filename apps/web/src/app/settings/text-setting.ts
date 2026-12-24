@@ -9,6 +9,9 @@ export interface Refusal {
   params?: Record<string, string>;
 }
 
+/** Stands for text that a number field shows but does not hand out. No check takes it. */
+const NO_NUMBER = 'NaN';
+
 /**
  * A setting that the user writes. It is saved when the field is left, or with Enter.
  * When the call fails, the text stays: nobody has to write it again.
@@ -81,6 +84,11 @@ export class TextSetting {
   });
 
   protected commit(field: HTMLInputElement): void {
+    // The field says "" for such text, and "" can be a good answer.
+    if (field.validity.badInput) {
+      this.refusal.set(this.check()(NO_NUMBER));
+      return;
+    }
     const text = this.tidy()(field.value);
     if (text !== field.value) field.value = text;
     this.refusal.set(this.check()(text));

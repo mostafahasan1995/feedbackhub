@@ -5,16 +5,16 @@
       <p>{{ 'preferences.text' | transloco }}</p>
     </div>
   </div>
-  @if (store.error()) {
+  @if (failed()) {
     <app-state
       kind="error"
       heading="settings.errorTitle"
       text="settings.errorText"
       [canRetry]="true"
-      [busy]="store.retrying()"
-      (retry)="store.retry()"
+      [busy]="store.retrying() || bootstrap.retrying()"
+      (retry)="retry()"
     />
-  } @else if (store.shown(); as shown) {
+  } @else if (bootstrap.data() && store.shown(); as shown) {
     @let own = store.own();
     <section class="set" aria-labelledby="my-profile">
       <div>
