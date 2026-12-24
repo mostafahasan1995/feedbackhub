@@ -63,6 +63,21 @@ describe('Similar requests', () => {
     expect(box()).toBeNull();
   });
 
+  it('stops when the dialog closes', async () => {
+    await open();
+    await type('dark');
+    await app.press('Cancel', 'app-new-request');
+    await pause();
+    await app.expectNoCall();
+
+    await app.press('New request', '.top');
+    await type('light');
+    const running = await app.call(SIMILAR);
+    await app.press('Cancel', 'app-new-request');
+    // The browser tells the page a moment later that the dialog is closed.
+    await vi.waitFor(() => expect(running.cancelled).toBe(true));
+  });
+
   it('stays away in silence when the call fails', async () => {
     await open();
     await type('dark');

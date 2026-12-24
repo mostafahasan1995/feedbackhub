@@ -36,8 +36,10 @@ export class Preferences {
     filterOptions('board.anyCategory', this.bootstrap.data()?.categories ?? []),
   );
 
+  /** On its own, so that the answer to another save does not start `name` again. */
+  private readonly savedName = computed(() => this.store.value()?.displayName ?? '');
   /** The name as it is being written. */
-  protected readonly name = linkedSignal(() => this.store.value()?.displayName ?? '');
+  protected readonly name = linkedSignal(() => this.savedName());
 
   /** Without the lists of the app, the filters would show the wrong choice. */
   protected readonly failed = computed(

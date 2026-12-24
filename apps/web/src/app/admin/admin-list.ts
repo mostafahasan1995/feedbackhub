@@ -106,15 +106,23 @@ export class AdminList {
     if (to < 0 || to >= order.length) return;
     order.splice(to - by, 1);
     order.splice(to, 0, id);
-    this.store.order(order);
-    // The browser takes the focus away from a row that moves. At the end, one of the two
-    // buttons is off.
+    this.store.order(order, () => {
+      // When it failed, the rows move back.
+      if (this.host.contains(document.activeElement)) this.keepFocus(document.activeElement!.id);
+    });
+    this.keepFocus(`${by < 0 ? 'up' : 'down'}-${id}`);
+  }
+
+  /** The browser takes the focus away from a row that moves. */
+  private keepFocus(id: string): void {
+    if (!id) return;
+    const [way, row] = [id.startsWith('up-') ? 'down' : 'up', id.replace(/^(up|down)-/, '')];
+    const find = (id: string) => this.host.querySelector<HTMLButtonElement>(`#${id}`);
     afterNextRender(
       () => {
-        const [same, other] = [by, -by].map((way) =>
-          this.host.querySelector<HTMLButtonElement>(`#${way < 0 ? 'up' : 'down'}-${id}`),
-        );
-        (same?.disabled ? other : same)?.focus();
+        const same = find(id);
+        // At both ends of the list, one of the two buttons is off.
+        (same?.disabled ? find(`${way}-${row}`) : same)?.focus();
       },
       { injector: this.injector },
     );

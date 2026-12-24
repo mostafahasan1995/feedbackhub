@@ -40,6 +40,12 @@ interface Task {
   then?: (error?: ApiError) => void;
 }
 
+/** A row that is not in the order yet is a new one, and new ones are at the end. */
+function inOrder(items: AdminItem[], order: string[]): AdminItem[] {
+  const place = ({ id }: AdminItem) => (order.includes(id) ? order.indexOf(id) : order.length);
+  return [...items].sort((a, b) => place(a) - place(b));
+}
+
 /** One of the two lists that people choose from. It lives as long as its place on the page. */
 @Service({ autoProvided: false })
 export class ListStore extends Loader<Kind, AdminItem[]> {
@@ -61,8 +67,7 @@ export class ListStore extends Loader<Kind, AdminItem[]> {
         items = items?.map((item) =>
           item.id === id ? { ...item, ...change, isDefault: item.isDefault } : item,
         );
-      if (order)
-        items = items && [...items].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+      if (order) items = items && inOrder(items, order);
     }
     return items;
   });
@@ -119,12 +124,16 @@ export class ListStore extends Loader<Kind, AdminItem[]> {
     });
   }
 
-  order(order: string[]): void {
+  order(order: string[], then: () => void): void {
     this.run({
       order,
+      then,
       saved: 'settings.saved',
-      send: () =>
-        this.http.put(this.url('order'), { ids: order }, { context: showsItsOwnErrors() }),
+      send: () => {
+        // The API wants every id. The calls before this one may have changed which ones there are.
+        const ids = inOrder(this.value() ?? [], order).map(({ id }) => id);
+        return this.http.put(this.url('order'), { ids }, { context: showsItsOwnErrors() });
+      },
     });
   }
 
@@ -156,7 +165,8 @@ export class ListStore extends Loader<Kind, AdminItem[]> {
     if (error) {
       const { id, change = {} } = task;
       this.refused.update((all) => [...all, ...Object.keys(change).map((key) => `${id}.${key}`)]);
-      this.toasts.show(error.status === 409 ? 'lists.changed' : messageFor(error));
+      if (error.code === 'last_category') this.toasts.show('lists.lastCategory');
+      else this.toasts.show(error.status === 409 ? 'lists.changed' : messageFor(error));
     } else {
       if (task.id && task.change) this.forget(task.id, task.change);
       this.toasts.show(task.saved);

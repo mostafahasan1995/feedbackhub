@@ -196,6 +196,16 @@ describe('Preferences', () => {
       expect(textOf(app.find('#menu .who b'))).toBe('Zoe Quinn');
     });
 
+    it('keeps the initials of the name being written when another save is answered', async () => {
+      await open();
+      await click('email');
+      await app.fill('#name', 'Zoe Quinn');
+      const own = { 'notifications.emailOnComment': false };
+      await saved(SETTINGS, me(own));
+      expect(input('name').value).toBe('Zoe Quinn');
+      expect(textOf(app.find('main .av'))).toBe('ZQ');
+    });
+
     it.each(['', 'A', '  A ', '😀', 'a'.repeat(41)])('refuses "%s"', async (name) => {
       await open();
       await app.fill('#name', name, 'change');
