@@ -42,6 +42,52 @@
           "health"
         ]
       }
+    },
+    "/api/bootstrap": {
+      "get": {
+        "operationId": "BootstrapController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BootstrapDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "code \"registration_refused\": this person may not register",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "bootstrap"
+        ]
+      }
     }
   },
   "info": {
@@ -73,6 +119,190 @@
         },
         "required": [
           "status"
+        ]
+      },
+      "AuthenticatedUser": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "example": "alice@feedbackhub.test"
+          },
+          "displayName": {
+            "type": "string",
+            "example": "Alice Haddad"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "user",
+                "admin"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "displayName",
+          "roles"
+        ]
+      },
+      "ClientSettingsDto": {
+        "type": "object",
+        "properties": {
+          "ui.theme": {
+            "type": "string",
+            "enum": [
+              "system",
+              "light",
+              "dark"
+            ]
+          },
+          "ui.language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ar"
+            ]
+          },
+          "list.sort": {
+            "type": "string",
+            "enum": [
+              "new",
+              "top"
+            ]
+          },
+          "list.status": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "list.category": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "notifications.emailOnComment": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ui.theme",
+          "ui.language",
+          "list.sort",
+          "list.status",
+          "list.category",
+          "notifications.emailOnComment"
+        ]
+      },
+      "FeaturesDto": {
+        "type": "object",
+        "properties": {
+          "similarRequests": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "similarRequests"
+        ]
+      },
+      "CategoryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Bug"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "StatusDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "New"
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "blue",
+              "amber",
+              "violet",
+              "pink",
+              "green",
+              "teal",
+              "grey"
+            ]
+          },
+          "progress": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100,
+            "description": "null means \"closed without work\""
+          },
+          "isDefault": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "color",
+          "progress",
+          "isDefault"
+        ]
+      },
+      "BootstrapDto": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/AuthenticatedUser"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/ClientSettingsDto"
+          },
+          "features": {
+            "$ref": "#/components/schemas/FeaturesDto"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategoryDto"
+            }
+          },
+          "statuses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatusDto"
+            }
+          }
+        },
+        "required": [
+          "user",
+          "settings",
+          "features",
+          "categories",
+          "statuses"
         ]
       },
       "FieldErrorDto": {

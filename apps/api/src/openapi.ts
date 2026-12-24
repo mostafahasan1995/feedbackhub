@@ -4,6 +4,9 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 
 // "npm run openapi": writes docs/openapi.json. It opens no connection, so any address will do.
 process.env.DATABASE_URL ??= 'postgresql://unused';
+process.env.OIDC_ISSUER ??= 'http://unused';
+process.env.OIDC_JWKS_URI ??= 'http://unused';
+process.env.OIDC_AUDIENCE ??= 'unused';
 process.env.LOG_LEVEL = 'silent';
 
 const { AppModule } = await import('./app.module.js');

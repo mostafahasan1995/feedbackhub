@@ -1,10 +1,12 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { LoggerModule } from 'nestjs-pino';
+import { BootstrapModule } from './bootstrap/bootstrap.module.js';
 import { type Env, validateEnv } from './config/env.js';
 import { loggerOptions } from './config/logger.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
+import { IdentityModule } from './modules/identity/index.js';
 
 @Module({
   imports: [
@@ -20,7 +22,9 @@ import { HealthModule } from './health/health.module.js';
       }),
     }),
     DatabaseModule,
+    IdentityModule,
     HealthModule,
+    BootstrapModule,
   ],
 })
 export class AppModule {}
