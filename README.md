@@ -37,7 +37,6 @@ The first start takes about two minutes: Keycloak creates its tables and imports
 - A new user first confirms the email from Mailpit, then chooses a password.
 - The values in `.env.example` are public. They are for a machine where only you can reach the ports.
 - Passwords, the list of databases, `PUBLIC_URL` and the realm file are read only when the database is empty. After changing them, or the GitHub keys: `docker compose down -v`, then start again. This deletes all local data.
-
 - A database volume from before 24 December 2026 has no `feedbackhub_shadow`, which `prisma migrate dev` needs. Add it without losing data:
 
 ```
