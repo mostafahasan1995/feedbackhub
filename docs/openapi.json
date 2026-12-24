@@ -2489,7 +2489,7 @@
             ]
           },
           "progress": {
-            "type": "number",
+            "type": "integer",
             "nullable": true,
             "minimum": 0,
             "maximum": 100,
