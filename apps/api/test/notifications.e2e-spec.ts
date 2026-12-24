@@ -168,6 +168,8 @@ describe('the email about a new comment', () => {
       const id = await post(bob);
       await work();
       expect(mails()).toEqual([]);
+      // Not even noted: the preference counts at the moment of the approval.
+      expect(await prisma.outboxEmail.count()).toBe(0);
       await approve(id);
       await approve(id);
       await work();

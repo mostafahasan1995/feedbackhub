@@ -78,11 +78,15 @@ describe('Appearance', () => {
 
     it('stays in the old one when they do not come', () => {
       const { texts } = file();
-      appearance.apply('system', 'ar');
+      appearance.apply('dark', 'ar');
       // Transloco falls back to English and reports that as loaded.
       texts.next({});
       texts.error(new Error('offline'));
       expect(html.lang).toBe('en');
+      // The next start of the app still has the theme.
+      reset();
+      runThemeInit();
+      expect([html.dataset['mode'], html.lang]).toEqual(['dark', 'en']);
     });
 
     it('does not change any more when the user has gone back meanwhile', () => {
