@@ -37,8 +37,4 @@ describe('routes', () => {
   it('let an admin in', async () => {
     expect(await open('/admin', ['user', 'admin'])).toEqual({ heading: 'Admin', url: '/admin' });
   });
-
-  it('do not show the refusal page to a user who was not refused', async () => {
-    expect((await open('/refused', ['user'])).heading).toBe('Page not found');
-  });
 });

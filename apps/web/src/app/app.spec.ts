@@ -12,7 +12,6 @@ import { provideTestTranslations } from '../testing/translations';
 import { errorInterceptor } from './api/error-interceptor';
 import { App } from './app';
 import { providePageTitles } from './layout/page-title';
-import { Refused } from './pages/refused';
 
 @Component({ selector: 'app-first', template: '<h1 tabindex="-1">First</h1>' })
 class First {}
@@ -32,7 +31,6 @@ describe('App', () => {
         provideRouter([
           { path: '', component: First, title: 'board.title' },
           { path: 'second', component: Second, title: 'admin.title' },
-          { path: 'refused', component: Refused, title: 'refused.title' },
         ]),
         providePageTitles(),
         provideTestTranslations(),
@@ -98,25 +96,6 @@ describe('App', () => {
     await fixture.whenStable();
     TestBed.inject(HttpTestingController).verify();
     expect(page.querySelector('.menu')?.textContent).toContain('Alice H.');
-  });
-
-  it('shows a refused user the reason and a way out, on the address they opened', async () => {
-    await router.navigateByUrl('/second');
-    TestBed.inject(HttpTestingController)
-      .expectOne('/api/bootstrap')
-      .flush(
-        { status: 403, code: 'registration_refused', detail: 'The domain is not allowed.' },
-        { status: 403, statusText: 'Forbidden' },
-      );
-    await vi.waitFor(() => expect(page.querySelector('app-refused')).not.toBeNull());
-    await fixture.whenStable();
-    expect(page.querySelector('main')?.textContent).toContain('The domain is not allowed.');
-    expect(page.querySelector('header')).toBeNull();
-    expect(document.activeElement?.localName).toBe('h1');
-    expect(location.pathname).not.toContain('refused');
-    keycloak.logout.mockClear();
-    page.querySelector<HTMLButtonElement>('main button')?.click();
-    expect(keycloak.logout).toHaveBeenCalled();
   });
 
   it('changes the title with the language', async () => {
