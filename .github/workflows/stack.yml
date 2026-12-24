@@ -48,6 +48,10 @@ jobs:
 
   # The manifests, on a throwaway Kubernetes cluster inside the runner.
   kubernetes:
+    strategy:
+      fail-fast: false
+      matrix:
+        try: [1, 2, 3, 4, 5]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
@@ -89,11 +93,14 @@ jobs:
           kubectl config set-context --current --namespace feedbackhub
           # TEMPORARY diagnosis
           note() { printf '::notice title=%s::%s\n' "$1" "$(head -c 3500 | sed -e 's/%/%25/g' | sed -z 's/\n/%0A/g')"; }
-          sleep 100
-          kubectl get pods,pvc -o wide | note pods
-          kubectl get events --sort-by .lastTimestamp | grep -v Normal | tail -20 | note events
-          for a in postgres keycloak api seed; do kubectl logs --selector "app=$a" --all-containers --prefix --tail 12 2>&1 | cut -c1-300 | note "$a"; done
-          kubectl rollout status --timeout 4m statefulset/postgres deployment/mailpit deployment/web deployment/keycloak deployment/api
+          if ! kubectl rollout status --timeout 4m statefulset/postgres deployment/mailpit deployment/web deployment/keycloak deployment/api > rollout.log 2>&1; then
+            (cat rollout.log; kubectl version) 2>&1 | note rollout
+            kubectl get pods,pvc -o wide | note pods
+            kubectl get events --sort-by .lastTimestamp | grep -v Normal | tail -20 | note events
+            kubectl describe pods | grep -A12 '^Events' | cut -c1-250 | tail -60 | note describe
+            exit 1
+          fi
+          (date; cat rollout.log) | note rollout
           kubectl wait --for condition=complete --timeout 5m job/seed
           # The ingress controller of k3s starts by itself, beside our pods.
           curl -fsS --retry 60 --retry-delay 2 --retry-all-errors http://localhost:8091/api/health/ready
