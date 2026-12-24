@@ -48,6 +48,7 @@ jobs:
 
   # The manifests, on a throwaway Kubernetes cluster inside the runner.
   kubernetes:
+    # TEMPORARY: is it green every time?
     strategy:
       fail-fast: false
       matrix:
@@ -86,25 +87,18 @@ jobs:
         run: |
           k3d cluster create fh --port "127.0.0.1:8091:80@loadbalancer" --timeout 5m
           k3d image import --cluster fh feedbackhub-api:local feedbackhub-web:local
-      - name: Apply and wait
+      - name: Apply
         run: |
           cp deploy/k8s/overlays/local/secrets.env.example deploy/k8s/overlays/local/secrets.env
           kubectl apply -k deploy/k8s/overlays/local
           kubectl config set-context --current --namespace feedbackhub
-          # TEMPORARY diagnosis
-          note() { printf '::notice title=%s::%s\n' "$1" "$(head -c 3500 | sed -e 's/%/%25/g' | sed -z 's/\n/%0A/g')"; }
-          if ! kubectl rollout status --timeout 4m statefulset/postgres deployment/mailpit deployment/web deployment/keycloak deployment/api > rollout.log 2>&1; then
-            (cat rollout.log; kubectl version) 2>&1 | note rollout
-            kubectl get pods,pvc -o wide | note pods
-            kubectl get events --sort-by .lastTimestamp | grep -v Normal | tail -20 | note events
-            kubectl describe pods | grep -A12 '^Events' | cut -c1-250 | tail -60 | note describe
-            for a in postgres keycloak api seed; do kubectl logs --selector "app=$a" --all-containers --prefix --tail 14 2>&1 | cut -c1-250 | note "$a"; done
-            exit 1
-          fi
-          (date; cat rollout.log) | note rollout
-          kubectl wait --for condition=complete --timeout 2m job/seed || { kubectl describe job/seed | tail -20 | note job; kubectl get pods | note pods2; exit 1; }
-          # The ingress controller of k3s starts by itself, beside our pods.
-          curl -fsS --retry 60 --retry-delay 2 --retry-all-errors http://localhost:8091/api/health/ready
+      - name: Wait for the pods
+        run: kubectl rollout status --timeout 5m statefulset/postgres deployment/mailpit deployment/web deployment/keycloak deployment/api
+      - name: Wait for the demo data
+        run: kubectl wait --for condition=complete --timeout 5m job/seed
+      # The ingress controller of k3s starts by itself, beside our pods.
+      - name: Wait for the ingress
+        run: curl -fsS --max-time 5 --retry 60 --retry-delay 2 --retry-all-errors http://localhost:8091/api/health/ready
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
@@ -124,7 +118,7 @@ jobs:
         run: |
           kubectl delete pod --selector app=api
           kubectl rollout status --timeout 5m deployment/api
-          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8091/api/health/ready
+          curl -fsS --max-time 5 --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8091/api/health/ready
       - name: Journey 0 after the restart
         run: npm run e2e -- journey-0
         working-directory: e2e
