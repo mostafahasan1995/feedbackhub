@@ -1,4 +1,9 @@
-import { ApiProperty, ApiPropertyOptional, OmitType } from '@nestjs/swagger';
+import {
+  ApiProperty,
+  ApiPropertyOptional,
+  OmitType,
+  PickType,
+} from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   IsBoolean,
@@ -76,6 +81,11 @@ export class ListRequestsQuery {
 
 const title = { min: 8, max: 90 };
 const description = { min: 20, max: 1200 };
+
+export class SimilarRequestsQuery {
+  @Text({ min: 3, max: title.max }, { example: 'export reports' })
+  title: string;
+}
 
 export class CreateRequestDto {
   @Text(title, { example: 'Export expense reports to PDF' })
@@ -175,6 +185,13 @@ export class VoteDto {
   @ApiProperty()
   hasVoted: boolean;
 }
+
+/** Enough for a link. */
+export class SimilarRequestDto extends PickType(RequestDto, [
+  'id',
+  'title',
+  'voteCount',
+]) {}
 
 export class RequestPageDto {
   @ApiProperty({ type: [RequestDto] })

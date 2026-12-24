@@ -17,6 +17,7 @@ import type {
   ListRequestsQuery,
   RequestDto,
   RequestPageDto,
+  SimilarRequestDto,
   Sort,
   TriageRequestDto,
   UpdateRequestDto,
@@ -68,6 +69,30 @@ export class RequestsService {
     );
     if (!request) throw requestNotFound();
     return request;
+  }
+
+  /**
+   * Titles that share groups of three letters with this one. `similarity` compares the whole
+   * titles; `word_similarity` finds the few words that somebody has typed so far.
+   */
+  async similar(title: string): Promise<SimilarRequestDto[]> {
+    if (!(await this.settings.get('features.similarRequests'))) {
+      throw new NotFoundException('Similar requests are switched off.', {
+        errorCode: 'feature_disabled',
+      });
+    }
+    // Both operators use the index. Their limits are those of PostgreSQL: 0.3 and 0.6.
+    return this.prisma.$queryRaw<SimilarRequestDto[]>`
+      SELECT
+        r.id, r.title,
+        (SELECT count(*)::int FROM votes v WHERE v.request_id = r.id) AS "voteCount"
+      FROM requests r
+      WHERE r.title % ${title} OR ${title} <% r.title
+      ORDER BY
+        greatest(similarity(r.title, ${title}), word_similarity(${title}, r.title)) DESC,
+        similarity(r.title, ${title}) DESC,
+        r.id
+      LIMIT 5`;
   }
 
   /** For the other modules. Throws the 404. */
