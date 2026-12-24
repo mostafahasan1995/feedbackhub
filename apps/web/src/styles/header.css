@@ -5,7 +5,7 @@
 /* Header */
 .top{background:var(--band);color:#fff;position:sticky;top:0;z-index:5}
 .top .wrap{display:flex;align-items:center;gap:8px 20px;min-height:68px;flex-wrap:wrap}
-.top nav{display:flex;gap:2px}
+.top nav{display:flex;gap:10px}
 .top nav a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:var(--r-s);text-decoration:none;font-weight:600}
 .top nav a:hover{background:#ffffff26}
 .top nav a[aria-current]{background:#fff;color:#1f2fd0}
