@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { AuthenticatedUser } from '../modules/identity/index.js';
+import { AuthenticatedUser } from '../common/auth/index.js';
 import { ClientSettingsDto, FeaturesDto } from '../modules/settings/index.js';
 import { CategoryDto, StatusDto } from '../modules/taxonomy/index.js';
 

@@ -1,8 +1,8 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
+import type { AuthenticatedUser } from '../../common/auth/index.js';
 import { PrismaService } from '../../database/prisma.service.js';
 import { SettingsService } from '../settings/index.js';
 import type { TokenClaims } from './token.service.js';
-import type { AuthenticatedUser } from './user.dto.js';
 
 class RegistrationRefusedException extends ForbiddenException {
   constructor(reason: string) {

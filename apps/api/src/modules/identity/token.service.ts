@@ -7,8 +7,8 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { isUUID } from 'class-validator';
 import { createRemoteJWKSet, errors, jwtVerify } from 'jose';
+import { type Role, roles } from '../../common/auth/index.js';
 import type { Env } from '../../config/env.js';
-import { type Role, roles } from './roles.js';
 
 /** The claims that the API relies on, after the check. */
 export interface TokenClaims {

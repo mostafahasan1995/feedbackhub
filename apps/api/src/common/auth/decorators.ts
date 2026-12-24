@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 import type { Role } from './roles.js';
-import type { AuthenticatedUser } from './user.dto.js';
+import type { AuthenticatedUser } from './authenticated-user.dto.js';
 
 export const IS_PUBLIC = 'isPublic';
 export const REQUIRED_ROLES = 'requiredRoles';

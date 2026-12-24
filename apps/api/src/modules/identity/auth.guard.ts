@@ -9,8 +9,8 @@ import {
   type AuthenticatedRequest,
   IS_PUBLIC,
   REQUIRED_ROLES,
-} from './decorators.js';
-import type { Role } from './roles.js';
+  type Role,
+} from '../../common/auth/index.js';
 import { InvalidTokenException, TokenService } from './token.service.js';
 import { UsersService } from './users.service.js';
 
