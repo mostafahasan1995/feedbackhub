@@ -8,7 +8,9 @@ import { FeedbackRequest } from './request';
 @Component({
   selector: 'app-byline',
   imports: [AgoPipe, AuthorPipe, TranslocoPipe],
-  template: `{{ 'request.byline' | transloco: { name: author() | author, when: date() | ago } }}`,
+  // `bdi`: an Arabic name must not pull the number behind it to its other side.
+  template: `<bdi>{{ author() | author }}</bdi
+    >{{ 'request.byline' | transloco: { when: date() | ago } }}`,
 })
 export class Byline {
   readonly author = input.required<FeedbackRequest['author']>();

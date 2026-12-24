@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { TranslocoService } from '@jsverse/transloco';
+import { Translation, TranslocoService } from '@jsverse/transloco';
+import { Subject } from 'rxjs';
 import { provideTestTranslations } from '../../testing/translations';
 import themeInit from '../../../public/theme-init.js' with { loader: 'text' };
 import { Appearance } from './appearance';
@@ -44,6 +45,56 @@ describe('Appearance', () => {
     expect(TestBed.inject(TranslocoService).getActiveLang()).toBe('ar');
     appearance.apply('system', 'en');
     expect([html.lang, html.dir]).toEqual(['en', 'ltr']);
+  });
+
+  describe('while the texts of a language are on their way', () => {
+    const file = () => {
+      const texts = new Subject<Translation>();
+      const transloco = TestBed.inject(TranslocoService);
+      vi.spyOn(transloco, 'load').mockReturnValue(texts);
+      const loaded = vi.spyOn(transloco, 'getTranslation').mockReturnValue({} as never);
+      return {
+        texts,
+        arrive: () => {
+          loaded.mockReturnValue({ a: 'b' } as never);
+          texts.next({ a: 'b' });
+        },
+      };
+    };
+
+    it('stays in the old one, and then changes everything together', () => {
+      const { arrive } = file();
+      appearance.apply('dark', 'ar');
+      expect(html.dataset['mode']).toBe('dark');
+      expect(html.lang).toBe('en');
+      expect(TestBed.inject(TranslocoService).getActiveLang()).toBe('en');
+      arrive();
+      expect([html.lang, html.dir]).toEqual(['ar', 'rtl']);
+      expect(TestBed.inject(TranslocoService).getActiveLang()).toBe('ar');
+      reset();
+      runThemeInit();
+      expect([html.dataset['mode'], html.lang]).toEqual(['dark', 'ar']);
+    });
+
+    it('stays in the old one when they do not come', () => {
+      const { texts } = file();
+      appearance.apply('system', 'ar');
+      // Transloco falls back to English and reports that as loaded.
+      texts.next({});
+      texts.error(new Error('offline'));
+      expect(html.lang).toBe('en');
+    });
+
+    it('does not change any more when the user has gone back meanwhile', () => {
+      const { arrive } = file();
+      appearance.apply('system', 'ar');
+      vi.mocked(TestBed.inject(TranslocoService).getTranslation).mockReturnValue({
+        a: 'b',
+      } as never);
+      appearance.apply('system', 'en');
+      arrive();
+      expect(html.lang).toBe('en');
+    });
   });
 
   it('stays in English for a language without a file', () => {

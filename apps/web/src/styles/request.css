@@ -6,7 +6,7 @@
 .track{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:0;padding:0;list-style:none}
 .track li{border-top:6px solid var(--line);padding-top:8px;font-size:14px;color:var(--soft);line-height:1.25}
 .track li.past{border-color:var(--band)}.track li.now{border-color:var(--band);color:var(--ink);font-weight:700}
-.track li.now::before{content:"";display:block;width:14px;height:14px;background:var(--band);transform:rotate(45deg);border-radius:4px 0 0 0;margin:-17px 0 3px 14px}
+.track li.now::before{content:"";display:block;width:14px;height:14px;background:var(--band);transform:rotate(45deg);border-radius:4px 0 0 0;margin-block:-17px 3px;margin-inline-start:14px}
 .box{background:var(--wash);border-radius:var(--r-l);padding:20px;display:grid;gap:14px}
 .box+.box,app-triage+.box{margin-top:16px}
 .dl{display:grid;gap:10px;margin:0}.dl div{display:flex;justify-content:space-between;gap:12px}.dl dt{color:var(--soft);flex:none}.dl dd{margin:0;font-weight:600;text-align:end}

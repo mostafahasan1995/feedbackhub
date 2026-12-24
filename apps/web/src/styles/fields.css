@@ -11,7 +11,7 @@ select.in{appearance:none;padding-inline-end:40px;background-image:linear-gradie
 .err{color:var(--danger);font-size:14px;font-weight:600;display:flex;gap:6px;align-items:flex-start}.err:empty{display:none}
 .err .ic{width:18px;height:18px;margin-top:2px}
 .sw{appearance:none;width:52px;height:32px;margin:0;border-radius:16px;background:var(--edge);position:relative;flex:none;cursor:pointer;transition:background var(--base)}
-.sw::after{content:"";position:absolute;inset:4px auto 4px 4px;width:24px;border-radius:12px;background:#fff;transition:transform var(--base) var(--spring)}
+.sw::after{content:"";position:absolute;inset-block:4px;inset-inline:4px auto;width:24px;border-radius:12px;background:#fff;transition:transform var(--base) var(--spring)}
 .sw:checked{background:var(--band)}.sw:checked::after{transform:translateX(20px)}
 .sw:focus-visible{border-radius:16px}
 /* Not in the prototype: its glow around a focused field is too weak, about 1.5:1. */

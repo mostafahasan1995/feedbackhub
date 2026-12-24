@@ -26,11 +26,13 @@ export type IconName = keyof typeof PATHS;
 
 @Component({
   selector: 'app-icon',
-  template: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+  template: `<svg class="ic" [class.turns]="turns()" viewBox="0 0 24 24" aria-hidden="true">
     <path [attr.d]="path()" />
   </svg>`,
 })
 export class Icon {
   readonly name = input.required<IconName>();
+  /** An arrow that points along the line of text. In a right-to-left page it points the other way. */
+  protected readonly turns = computed(() => this.name() === 'back' || this.name() === 'out');
   protected readonly path = computed(() => PATHS[this.name()]);
 }

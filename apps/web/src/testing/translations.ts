@@ -6,10 +6,9 @@ import {
   TranslocoMissingHandler,
   TranslocoService,
 } from '@jsverse/transloco';
+import { forkJoin } from 'rxjs';
+import ar from '../app/i18n/ar.json';
 import en from '../app/i18n/en.json';
-
-// A second language with one text of its own, to see that a change of language arrives.
-const ar = { ...en, board: { ...en.board, title: 'اللوحة' } };
 
 class TestLoader implements TranslocoLoader {
   getTranslation = async (lang: string) => (lang === 'en' ? en : ar);
@@ -29,6 +28,9 @@ export function provideTestTranslations(): (Provider | EnvironmentProviders)[] {
       loader: TestLoader,
     }),
     provideTranslocoMissingHandler(FailOnMissing),
-    provideAppInitializer(() => inject(TranslocoService).load('en')),
+    provideAppInitializer(() => {
+      const transloco = inject(TranslocoService);
+      return forkJoin([transloco.load('en'), transloco.load('ar')]);
+    }),
   ];
 }

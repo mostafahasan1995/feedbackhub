@@ -71,7 +71,7 @@
     "pinned": "Pinned",
     "you": "You",
     "noAuthor": "Deleted user",
-    "byline": "{{name}}, {{when}}",
+    "byline": ", {{when}}",
     "votes": {
       "one": "{{count}} vote",
       "other": "{{count}} votes"

@@ -18,6 +18,7 @@ import {
 /** One entry per language. The build turns each file into a script with a hash in its name. */
 const FILES: Record<string, () => Promise<{ default: Translation }>> = {
   en: () => import('./en.json'),
+  ar: () => import('./ar.json'),
 };
 
 class FileLoader implements TranslocoLoader {
