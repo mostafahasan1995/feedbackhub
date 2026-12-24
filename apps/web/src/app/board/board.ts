@@ -19,7 +19,9 @@ import { KeepFocus } from '../layout/keep-focus';
 import { calm, Slide } from '../layout/slide';
 import { State } from '../layout/state';
 import { NewRequest } from '../requests/new-request';
+import { FeedbackRequest } from '../requests/request';
 import { RequestsApi } from '../requests/requests-api';
+import { Votes } from '../requests/votes';
 import { Chart } from './chart';
 import { Filters } from './filters';
 import { OpenRequests } from './open-requests';
@@ -54,6 +56,7 @@ export class Board {
   protected readonly list = inject(RequestList);
   protected readonly open = inject(OpenRequests);
   protected readonly newRequest = inject(NewRequest);
+  private readonly votes = inject(Votes);
   private readonly version = inject(RequestsApi).version;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -110,6 +113,14 @@ export class Board {
       if (!page || page.items.length > 0 || page.total === 0) return;
       const last = Math.ceil(page.total / page.pageSize);
       untracked(() => this.go({ page: `${last}` }, true));
+    });
+  }
+
+  /** The rows keep their order, also in "Most voted": the user's place must not jump away. */
+  protected toggleVote(request: FeedbackRequest): void {
+    this.votes.toggle(request, (id, votes) => {
+      this.list.change(id, votes);
+      this.open.change(id, votes);
     });
   }
 

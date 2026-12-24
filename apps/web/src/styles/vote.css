@@ -7,3 +7,5 @@
 .vote:hover{transform:translateY(-4px)}.vote:hover path{stroke:var(--blue)}
 .vote[aria-pressed=true] path{fill:var(--band);stroke:var(--band)}.vote[aria-pressed=true] span{color:#fff}
 .vote.big{width:92px;height:104px}.vote.big span{font-size:32px;margin-top:12px}
+/* The number that rolls away. In the prototype, a style attribute. */
+.vote .old{position:absolute;inset:3px 0 auto;text-align:center}

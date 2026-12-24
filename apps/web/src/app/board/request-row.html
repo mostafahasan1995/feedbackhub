@@ -1,4 +1,4 @@
-<app-vote [request]="request()" />
+<app-vote [request]="request()" (toggled)="voteToggled.emit()" />
 <div>
   <h3>
     <a [routerLink]="['/requests', request().id]"

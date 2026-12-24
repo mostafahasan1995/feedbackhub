@@ -28,6 +28,7 @@ describe('Board', () => {
       expect(pressed()).toEqual(['Everyone', 'Any status', 'Any category']);
       expect(app.find<HTMLSelectElement>('#sort')?.value).toBe('new');
       expect(app.texts('app-request-row h3')).toHaveLength(3);
+      expect(app.find('nav [aria-current="page"]')?.textContent).toContain('Board');
     });
 
     it('starts with the defaults of the user', async () => {

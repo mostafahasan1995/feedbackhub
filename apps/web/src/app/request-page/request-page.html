@@ -4,7 +4,7 @@
     <div class="two">
       <div>
         <div class="lead">
-          <app-vote [request]="request" [big]="true" />
+          <app-vote [request]="request" [big]="true" (toggled)="toggleVote(request)" />
           <div>
             @if (editing(); as start) {
               <h1 class="sr" tabindex="-1">{{ request.title }}</h1>

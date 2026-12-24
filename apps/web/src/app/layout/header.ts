@@ -1,6 +1,8 @@
 import { Component, computed, inject } from '@angular/core';
-import { IsActiveMatchOptions, RouterLink, RouterLinkActive } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { filter, map } from 'rxjs';
 import { Session } from '../auth/session';
 import { BootstrapStore } from '../bootstrap/bootstrap-store';
 import { NewRequest } from '../requests/new-request';
@@ -10,11 +12,12 @@ import { Mark } from './mark';
 
 @Component({
   selector: 'app-header',
-  imports: [Avatar, Icon, Mark, RouterLink, RouterLinkActive, TranslocoPipe],
+  imports: [Avatar, Icon, Mark, RouterLink, TranslocoPipe],
   templateUrl: './header.html',
 })
 export class Header {
   protected readonly session = inject(Session);
+  private readonly router = inject(Router);
   protected readonly newRequest = inject(NewRequest);
   protected readonly bootstrap = inject(BootstrapStore);
 
@@ -25,11 +28,17 @@ export class Header {
 
   protected readonly initials = computed(() => initials(this.name()));
 
-  /** The board stays the current page when its filters change the query. */
-  protected readonly samePath: IsActiveMatchOptions = {
-    paths: 'exact',
-    queryParams: 'ignored',
-    matrixParams: 'ignored',
-    fragment: 'ignored',
-  };
+  /** The board is the current page whatever its filters are, and also the place of each request. */
+  private readonly address = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map(() => this.router.url),
+    ),
+    { initialValue: this.router.url },
+  );
+  protected readonly onBoard = computed(() => {
+    const [path] = this.address().split(/[?#]/);
+    if (path === '/') return 'page';
+    return path.startsWith('/requests/') ? 'true' : null;
+  });
 }

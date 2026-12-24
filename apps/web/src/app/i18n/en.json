@@ -97,7 +97,8 @@
     "goneTitle": "This request is gone",
     "goneText": "It may have been deleted by its author or an admin.",
     "errorTitle": "The request did not load",
-    "errorText": "The connection dropped before it arrived."
+    "errorText": "The connection dropped before it arrived.",
+    "upvote": "Upvote: {{title}}, {{votes}}"
   },
   "admin": {
     "title": "Admin",

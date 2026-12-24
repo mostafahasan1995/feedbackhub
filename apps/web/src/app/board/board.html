@@ -84,7 +84,11 @@
         @if (page.items.length > 0) {
           <div [appSlide]="page" [attr.aria-busy]="list.busy()">
             @for (request of page.items; track request.id) {
-              <app-request-row [request]="request" [search]="view()?.q ?? ''" />
+              <app-request-row
+                [request]="request"
+                [search]="view()?.q ?? ''"
+                (voteToggled)="toggleVote(request)"
+              />
             }
           </div>
           <app-pager [list]="page" (open)="turnTo($event)" />

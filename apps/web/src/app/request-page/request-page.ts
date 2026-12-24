@@ -26,9 +26,11 @@ import { State } from '../layout/state';
 import { Messages } from '../messages/messages';
 import { Byline } from '../requests/byline';
 import { RequestForm } from '../requests/request-form';
+import { FeedbackRequest } from '../requests/request';
 import { RequestDraft, RequestsApi } from '../requests/requests-api';
 import { StatusName } from '../requests/status-name';
 import { Vote } from '../requests/vote';
+import { Votes } from '../requests/votes';
 import { Progress } from './progress';
 import { RequestStore } from './request-store';
 
@@ -61,6 +63,7 @@ export class RequestPage {
   private readonly router = inject(Router);
   private readonly session = inject(Session);
 
+  private readonly votes = inject(Votes);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap, { requireSync: true });
   private readonly editButton = viewChild<ElementRef<HTMLElement>>('editButton');
 
@@ -82,6 +85,12 @@ export class RequestPage {
         this.store.load(id);
       });
     });
+  }
+
+  protected toggleVote(request: FeedbackRequest): void {
+    this.votes.toggle(request, (id, votes) =>
+      this.store.update((shown) => (shown.id === id ? { ...shown, ...votes } : shown)),
+    );
   }
 
   protected edit(): void {

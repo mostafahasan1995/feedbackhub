@@ -47,7 +47,10 @@ describe('Request page', () => {
     expect(app.find('.prose img')).toBeNull();
     expect(textOf(app.find('.lead .meta'))).toBe('BMBob Miller, 3 days agoBugPinned');
     expect(app.texts('.dl dd')).toEqual(['New', 'Bug', '2', 'now']);
-    expect(app.find('.vote')?.getAttribute('aria-label')).toBe('2 votes');
+    expect(app.find('.vote')?.getAttribute('aria-label')).toBe(
+      'Upvote: <b>Bold</b> title, 2 votes',
+    );
+    expect(app.find('nav [aria-current]')?.getAttribute('aria-current')).toBe('true');
     expect(document.title).toBe('Request · FeedbackHub');
   });
 

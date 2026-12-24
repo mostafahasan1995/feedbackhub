@@ -28,3 +28,13 @@ export interface RequestPage {
   /** All requests that match, on every page. */
   total: number;
 }
+
+/** The same page with other values in one row. */
+export const changed = (
+  page: RequestPage,
+  id: string,
+  change: Partial<FeedbackRequest>,
+): RequestPage => ({
+  ...page,
+  items: page.items.map((item) => (item.id === id ? { ...item, ...change } : item)),
+});

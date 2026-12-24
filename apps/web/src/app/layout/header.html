@@ -2,13 +2,7 @@
   <div class="wrap">
     <a class="logo" routerLink="/"><app-mark />FeedbackHub</a>
     <nav [attr.aria-label]="'shell.mainNav' | transloco">
-      <a
-        routerLink="/"
-        routerLinkActive
-        ariaCurrentWhenActive="page"
-        [routerLinkActiveOptions]="samePath"
-        >{{ 'board.title' | transloco }}</a
-      >
+      <a routerLink="/" [attr.aria-current]="onBoard()">{{ 'board.title' | transloco }}</a>
     </nav>
     @if (bootstrap.data()) {
       <button

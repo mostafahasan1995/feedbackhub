@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { PluralPipe } from '../i18n/pipes';
@@ -24,4 +24,5 @@ export class RequestRow {
   readonly request = input.required<FeedbackRequest>();
   /** Its matches are marked. */
   readonly search = input('');
+  readonly voteToggled = output();
 }
