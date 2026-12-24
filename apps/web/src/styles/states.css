@@ -1,0 +1,20 @@
+/* States */
+.state{display:grid;justify-items:center;text-align:center;gap:12px;padding:56px 20px}
+.state p{max-width:44ch;color:var(--soft)}
+.state .art{width:112px;height:104px}
+.sk{display:grid;grid-template-columns:60px minmax(0,1fr);gap:18px;padding:16px 14px}
+.sk i{display:block;border-radius:8px;background:linear-gradient(90deg,var(--wash) 25%,var(--line) 50%,var(--wash) 75%) 0/300% 100%;animation:shine 1.4s linear infinite;height:14px}
+.sk i.v{height:62px;margin-top:4px;border-radius:12px}.sk div{display:grid;gap:10px;align-content:center}
+.sk div i:nth-child(1){width:52%;height:18px}.sk div i:nth-child(2){width:88%}.sk div i:nth-child(3){width:34%}
+/* A state that is the whole page has an h1, in the size of the others. */
+.state h1{font-size:26px}
+
+/* Messages */
+#toasts{position:fixed;inset:auto 16px 16px auto;z-index:20;display:grid;gap:8px;justify-items:end;pointer-events:none;border:0;padding:0;margin:0;background:none;overflow:visible}
+.toast{pointer-events:auto;background:var(--ink);color:var(--paper);border-radius:var(--r-m);padding:6px 8px 6px 18px;display:flex;align-items:center;gap:12px;min-height:52px;font-weight:500;box-shadow:var(--shadow);animation:rise var(--slow) var(--spring)}
+.toast button{flex:none;border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;min-height:44px;padding:0 10px}
+/* Not in the prototype: its blue ring is too weak on this background, 2.7:1 and 2.2:1. */
+.toast :focus-visible{outline-color:currentColor}
+@media(max-width:600px){
+  #toasts{inset-inline:12px}
+}

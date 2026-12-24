@@ -2,7 +2,7 @@
 
 An internal product feedback board. People submit requests, vote and comment; admins set the status, pin and moderate.
 
-Status: project setup. The sign-in service, the database and the API skeleton run; the web app comes next. The first runnable version is v0.1.
+Status: project setup. The sign-in service, the database, the API skeleton and the web app's shell run. The first runnable version is v0.1.
 
 ## Documents
 - `DECISIONS.md`: what was chosen, the options, and why.
@@ -58,6 +58,19 @@ npm run start:dev
 - `npm run seed` adds demo data: the three users, 22 requests, votes and comments. It never changes a row that is there, so it can run again.
 - `npm run check` runs lint, type check and tests. The tests empty `feedbackhub_test` at every start. They refuse a database whose name does not end in `_test`.
 - The settings are environment variables; `.env.example` lists them. The API stops at the start when one is missing or wrong, and names it.
+
+### The web app
+Needs Node 24.22.2 (`.nvmrc`) and the stack above. In `apps/web`:
+
+```
+npm ci --ignore-scripts
+npm start
+```
+
+- Open `http://localhost:8090`, not port 4200: sign-in works only on the gateway's address.
+- On Linux the gateway cannot reach a server that listens on `localhost` only. Use `npm start -- --host 0.0.0.0` there. This opens port 4200 to your network, so never do it on a server.
+- `npm run check` runs lint, type check and tests.
+- The app has no settings of its own: the API and Keycloak are on the same address, under `/api` and `/auth`.
 
 ## Commit convention
 - Conventional Commits, for example `feat(api): add vote endpoint`.
