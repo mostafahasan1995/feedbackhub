@@ -103,8 +103,8 @@
   },
   "admin": {
     "title": "Admin",
-    "emptyTitle": "Nothing to set up yet",
-    "emptyText": "The rules, the categories and the statuses will be here."
+    "sections": "Admin sections",
+    "rules": "Rules and features"
   },
   "notFound": {
     "title": "Page not found",
@@ -162,5 +162,46 @@
     "moved": "Status changed",
     "pinned": "Pinned to the top of the board",
     "unpinned": "Unpinned"
+  },
+  "rules": {
+    "register": "Who can register",
+    "registerText": "Applies to new accounts. People who already have one are not affected.",
+    "policy": "Registration policy",
+    "open": "Anyone with the link",
+    "openText": "No restrictions on email address.",
+    "domainsOnly": "Specific email domains",
+    "domainsOnlyText": "Only addresses from the domains you list.",
+    "domains": "Allowed domains",
+    "domainsHint": "Separate several domains with commas.",
+    "domainsMissing": "Not active yet. Add at least one domain.",
+    "domainsEmpty": "Add at least one domain, for example acme.example.",
+    "domainWrong": "“{{domain}}” is not a domain. Write it like acme.example.",
+    "moderation": "Moderation",
+    "moderationText": "Keep the board useful without slowing people down.",
+    "approve": "Approve comments first",
+    "approveText": "New comments wait until an admin approves them.",
+    "limit": "Requests per person per day",
+    "limitWrong": "Use a whole number from 1 to 50.",
+    "defaults": "Company defaults",
+    "defaultsText": "Used for everyone who has not chosen their own setting.",
+    "features": "Features",
+    "featuresText": "Switches take effect for everyone immediately.",
+    "similar": "Duplicate suggestions",
+    "similarText": "Shows similar requests while someone types a new one."
+  },
+  "settings": {
+    "loading": "Loading the settings",
+    "errorTitle": "The settings did not load",
+    "errorText": "The connection dropped before they arrived. Nothing has changed.",
+    "saved": "Saved",
+    "notSaved": "Not saved yet. Press Enter to try again.",
+    "sort": "Board sorting",
+    "status": "Status filter",
+    "category": "Category filter",
+    "theme": "Theme",
+    "themeSystem": "System",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "language": "Language"
   }
 }

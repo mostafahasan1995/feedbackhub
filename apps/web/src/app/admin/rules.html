@@ -1,0 +1,148 @@
+@if (failed()) {
+  <app-state
+    kind="error"
+    heading="settings.errorTitle"
+    text="settings.errorText"
+    [canRetry]="true"
+    [busy]="store.retrying() || bootstrap.retrying()"
+    (retry)="retry()"
+  />
+} @else if (bootstrap.data() && store.shown(); as settings) {
+  <section class="set" aria-labelledby="rules-register">
+    <div>
+      <h2 id="rules-register">{{ 'rules.register' | transloco }}</h2>
+      <p>{{ 'rules.registerText' | transloco }}</p>
+    </div>
+    <div class="fields">
+      <div class="rad" role="radiogroup" [attr.aria-label]="'rules.policy' | transloco">
+        <label>
+          <input
+            type="radio"
+            name="policy"
+            id="policy-open"
+            [checked]="!wantsDomains()"
+            (change)="choosePolicy('open')"
+          />
+          <div>
+            {{ 'rules.open' | transloco }}<span>{{ 'rules.openText' | transloco }}</span>
+          </div>
+        </label>
+        <label>
+          <input
+            type="radio"
+            name="policy"
+            id="policy-domain_restricted"
+            [checked]="wantsDomains()"
+            (change)="choosePolicy('domain_restricted')"
+          />
+          <div>
+            {{ 'rules.domainsOnly' | transloco
+            }}<span>{{ 'rules.domainsOnlyText' | transloco }}</span>
+          </div>
+        </label>
+      </div>
+      <!-- Always there: a screen reader reads only what changes in it. -->
+      <p role="status">
+        {{ (wantsDomains() && !restricted() ? 'rules.domainsMissing' : '') | transloco }}
+      </p>
+      @if (wantsDomains()) {
+        <app-text-setting
+          name="domains"
+          label="rules.domains"
+          hint="rules.domainsHint"
+          [value]="store.value()?.['registration.allowedDomains']?.join(', ') ?? ''"
+          [failed]="store.failed('registration.allowedDomains')"
+          [tidy]="tidyDomains"
+          [check]="checkDomains"
+          (write)="saveDomains($event)"
+        />
+      }
+    </div>
+  </section>
+  <section class="set" aria-labelledby="rules-moderation">
+    <div>
+      <h2 id="rules-moderation">{{ 'rules.moderation' | transloco }}</h2>
+      <p>{{ 'rules.moderationText' | transloco }}</p>
+    </div>
+    <div class="fields">
+      <app-switch
+        name="approval"
+        label="rules.approve"
+        text="rules.approveText"
+        [on]="settings['comments.requireApproval']"
+        (turned)="save('comments.requireApproval', $event)"
+      />
+      <app-text-setting
+        name="limit"
+        label="rules.limit"
+        type="number"
+        [min]="1"
+        [max]="50"
+        [value]="'' + store.value()?.['submissions.maxPerDay']"
+        [failed]="store.failed('submissions.maxPerDay')"
+        [check]="checkLimit"
+        (write)="save('submissions.maxPerDay', +$event)"
+      />
+    </div>
+  </section>
+  <section class="set" aria-labelledby="rules-defaults">
+    <div>
+      <h2 id="rules-defaults">{{ 'rules.defaults' | transloco }}</h2>
+      <p>{{ 'rules.defaultsText' | transloco }}</p>
+    </div>
+    <div class="fields">
+      <app-choice
+        name="sort"
+        label="settings.sort"
+        [options]="sorts"
+        [value]="settings['list.sort']"
+        (chosen)="save('list.sort', $any($event))"
+      />
+      <app-choice
+        name="status"
+        label="settings.status"
+        [options]="statuses()"
+        [value]="settings['list.status'] ?? ''"
+        (chosen)="save('list.status', $event || null)"
+      />
+      <app-choice
+        name="category"
+        label="settings.category"
+        [options]="categories()"
+        [value]="settings['list.category'] ?? ''"
+        (chosen)="save('list.category', $event || null)"
+      />
+      <app-choice
+        name="theme"
+        label="settings.theme"
+        [options]="themes"
+        [value]="settings['ui.theme']"
+        (chosen)="save('ui.theme', $any($event))"
+      />
+      <app-choice
+        name="language"
+        label="settings.language"
+        [options]="languages"
+        [value]="settings['ui.language']"
+        (chosen)="save('ui.language', $any($event))"
+      />
+    </div>
+  </section>
+  <section class="set" aria-labelledby="rules-features">
+    <div>
+      <h2 id="rules-features">{{ 'rules.features' | transloco }}</h2>
+      <p>{{ 'rules.featuresText' | transloco }}</p>
+    </div>
+    <div class="fields">
+      <app-switch
+        name="similar"
+        label="rules.similar"
+        text="rules.similarText"
+        [on]="settings['features.similarRequests']"
+        (turned)="save('features.similarRequests', $event)"
+      />
+    </div>
+  </section>
+} @else {
+  <app-state kind="loading" heading="settings.loading" />
+}

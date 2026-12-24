@@ -35,6 +35,13 @@ describe('routes', () => {
   );
 
   it('let an admin in', async () => {
-    expect(await open('/admin', ['user', 'admin'])).toEqual({ heading: 'Admin', url: '/admin' });
+    expect(await open('/admin', ['user', 'admin'])).toEqual({
+      heading: 'Admin',
+      url: '/admin/settings',
+    });
+  });
+
+  it('show "not found" to an admin on a page that the admin area does not have', async () => {
+    expect((await open('/admin/x', ['user', 'admin'])).heading).toBe('Page not found');
   });
 });

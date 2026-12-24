@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, inject, Service, signal } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { ApiError, showsItsOwnErrors } from '../api/api-error';
 import { messageFor } from '../api/error-interceptor';
 import { Appearance } from '../appearance/appearance';
@@ -21,6 +22,7 @@ export class BootstrapStore {
   private readonly messages = inject(Messages);
   private readonly state = signal<State>({ status: 'loading' });
   private running = false;
+  private refreshing?: Subscription;
   private readonly again = signal(false);
 
   readonly status = computed(() => this.state().status);
@@ -47,8 +49,7 @@ export class BootstrapStore {
     this.http.get<BootstrapData>('/api/bootstrap', { context: showsItsOwnErrors() }).subscribe({
       next: (data) => {
         this.finish();
-        this.appearance.apply(data.settings['ui.theme'], data.settings['ui.language']);
-        this.state.set({ status: 'ready', data });
+        this.show(data);
       },
       error: (error: unknown) => {
         const again = this.again();
@@ -72,6 +73,24 @@ export class BootstrapStore {
     }
     this.again.set(true);
     this.load();
+  }
+
+  /**
+   * After a change of settings or lists: the whole app gets the new values without a reload.
+   * It fails in silence, because the change itself is saved.
+   */
+  refresh(): void {
+    if (!this.data()) return;
+    // An answer from before the last change must not come last.
+    this.refreshing?.unsubscribe();
+    this.refreshing = this.http
+      .get<BootstrapData>('/api/bootstrap', { context: showsItsOwnErrors() })
+      .subscribe({ next: (data) => this.show(data), error: () => undefined });
+  }
+
+  private show(data: BootstrapData): void {
+    this.appearance.apply(data.settings['ui.theme'], data.settings['ui.language']);
+    this.state.set({ status: 'ready', data });
   }
 
   private finish(): void {

@@ -1,0 +1,22 @@
+/* Admin and preferences */
+.tabs{display:flex;gap:4px;overflow-x:auto;margin-bottom:28px;border-bottom:1px solid var(--line)}
+.tabs a{flex:none;min-height:44px;display:flex;align-items:center;gap:8px;padding:0 14px;text-decoration:none;font-weight:600;color:var(--soft);border-bottom:3px solid transparent}
+.tabs a[aria-current]{color:var(--ink);border-color:var(--blue)}
+.set{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px clamp(24px,5vw,72px);padding-block:28px;border-top:1px solid var(--line)}
+.set:first-of-type{border-top:0;padding-top:0}
+.set h2{font-size:22px}.set>div:first-child p{color:var(--soft);margin-top:8px;font-size:15px}
+.fields{display:grid;gap:20px;max-width:620px}
+.line2 span{display:block;font-weight:400;color:var(--soft);font-size:15px}
+.rad{display:grid;gap:10px}
+.rad label{display:flex;gap:12px;padding:12px 14px;border-radius:var(--r-m);box-shadow:inset 0 0 0 1.5px var(--line);cursor:pointer}
+.rad label:has(:checked){box-shadow:inset 0 0 0 2.5px var(--blue)}
+.rad input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--blue);flex:none}.rad span{display:block;font-weight:400;color:var(--soft);font-size:15px}
+/* In the prototype, a style attribute. */
+.in[type=number]{max-width:140px}
+/* Not in the prototype: the scrolling row cuts the focus ring off, so the ring is inside. */
+.tabs a:focus-visible{outline-offset:-3px}
+.fields [role=status]:empty{display:none}
+
+@media(max-width:960px){
+  .set{grid-template-columns:minmax(0,1fr)}
+}

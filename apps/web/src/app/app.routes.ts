@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { CanMatchFn, Routes } from '@angular/router';
 import { Admin } from './admin/admin';
+import { Rules } from './admin/rules';
 import { Session } from './auth/session';
 import { Board } from './board/board';
 import { NotFound } from './pages/not-found';
@@ -13,7 +14,15 @@ const adminOnly: CanMatchFn = () => inject(Session).isAdmin;
 export const routes: Routes = [
   { path: '', component: Board, title: 'board.title' },
   { path: 'requests/:id', component: RequestPage, title: 'request.title' },
-  { path: 'admin', component: Admin, title: 'admin.title', canMatch: [adminOnly] },
+  {
+    path: 'admin',
+    component: Admin,
+    canMatch: [adminOnly],
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'settings' },
+      { path: 'settings', component: Rules, title: 'admin.rules' },
+    ],
+  },
   // Without this route, the router would drop an unknown address and show the board's.
   { path: '**', component: NotFound, title: 'notFound.title' },
 ];

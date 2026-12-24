@@ -127,16 +127,20 @@ The rules in the database:
 - Infrastructure is in environment variables. They are checked at the start: the API stops and names the wrong key.
 - App settings and user preferences are in one typed registry, `apps/api/src/modules/settings/registry.ts`: key, default, validator, who may override it, and whether the web app may see it.
 - The server resolves the values, and the web app gets the result from one `GET /api/bootstrap`, with the user, the feature flags and the lists. App-only keys, for example the registration policy, are never sent.
-- For now every setting has its default from the code. T-17 adds the values in the database.
+- A value is looked up in three steps: the default in the code, then the app's row in `app_settings`, then the user's row in `user_settings`. The last one that is there counts. A key that only an admin may set has no third step.
+- Both tables hold only what somebody has changed. "Reset" deletes the user's row; it does not copy the default into it.
+- The API reads the settings from the database on every request that needs one, and keeps nothing in memory.
 
 **Why.**
 - A wrong address or a missing secret is found at the start, not by the first user.
 - One registry means that a new setting is one line, and nobody has to search for its default or its rules.
 - Resolution in one place: the web app cannot disagree with the API about which value wins.
+- Rows only for changes: when an admin changes a default, it reaches everybody who has not chosen, also people who have used the app for a year. With a full copy per user it would reach new users only, and nobody could tell a choice from a copy.
+- No cache: with two copies of the API, the one that did not handle the admin's change would go on with the old limit or let in people who are refused now. A test runs two copies against one database.
 
-**Cost.** The answer of `/api/bootstrap` grows with every client setting. A setting changed on another device is seen after a reload.
+**Cost.** The answer of `/api/bootstrap` grows with every client setting. A setting changed on another device is seen after a reload. `/api/bootstrap` makes two small queries for the settings, a submit and a first sign-in make one or two; the tables have at most some ten rows for the app and for each user. PostgreSQL does not check the values, because they are JSON: the registry checks them when they are written and again when they are read, and skips one that is not valid any more.
 
-**When to revisit.** When the start becomes slow because of it, or a setting must reach open pages at once.
+**When to revisit.** The one request: when the start becomes slow because of it, or a setting must reach open pages at once. No cache: when these queries show up in the measured load. Then a short cache with a message from PostgreSQL (`LISTEN`/`NOTIFY`) to every copy, not one per process.
 
 ## Deployment
 

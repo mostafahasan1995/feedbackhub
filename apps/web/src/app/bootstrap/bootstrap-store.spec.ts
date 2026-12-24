@@ -93,4 +93,44 @@ describe('BootstrapStore', () => {
     expect(document.documentElement.dataset['mode']).toBe('dark');
     expect(localStorage.getItem('feedbackhub.appearance')).toBe('{"theme":"dark","language":"en"}');
   });
+
+  describe('refresh', () => {
+    const dark = bootstrapData({ 'ui.theme': 'dark' });
+    const start = () => {
+      store.load();
+      backend.expectOne('/api/bootstrap').flush(bootstrapData());
+    };
+
+    it('replaces the data, and never shows the loading state again', () => {
+      start();
+      store.refresh();
+      expect(store.status()).toBe('ready');
+      backend.expectOne('/api/bootstrap').flush(dark);
+      expect(store.data()).toEqual(dark);
+      expect(document.documentElement.dataset['mode']).toBe('dark');
+    });
+
+    it('keeps the old data when it fails, without a message', () => {
+      start();
+      store.refresh();
+      answer(500);
+      expect(store.data()).toEqual(bootstrapData());
+      expect(TestBed.inject(Messages).list()).toEqual([]);
+    });
+
+    it('takes the newest of two answers', () => {
+      start();
+      store.refresh();
+      store.refresh();
+      const [old, last] = backend.match('/api/bootstrap');
+      expect(old.cancelled).toBe(true);
+      last.flush(dark);
+      expect(store.data()).toEqual(dark);
+    });
+
+    it('sends nothing before the app has started', () => {
+      store.refresh();
+      backend.verify();
+    });
+  });
 });

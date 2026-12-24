@@ -6,6 +6,9 @@
       @if (recent(); as queryParams) {
         <a routerLink="/" [queryParams]="queryParams">{{ 'board.recent' | transloco }}</a>
       }
+      @if (session.isAdmin) {
+        <a routerLink="/admin" [attr.aria-current]="onAdmin()">{{ 'admin.title' | transloco }}</a>
+      }
     </nav>
     @if (bootstrap.data()) {
       <button
