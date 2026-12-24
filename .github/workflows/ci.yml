@@ -1,0 +1,31 @@
+name: CI
+
+# One job per app. A push covers a pull request too: GitHub shows the result of the last commit there.
+on: push
+
+permissions:
+  contents: read
+
+# A newer push to the same branch replaces the run. On main every commit is checked.
+concurrency:
+  group: ci-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: docker build --tag feedbackhub-web:ci .
+      - run: sh test/image.sh feedbackhub-web:ci
