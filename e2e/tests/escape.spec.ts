@@ -50,6 +50,7 @@ test('Escape does not hide a delete that is running', async ({ page }) => {
   await page.getByRole('button', { name: 'Delete request' }).click();
   const question = page.getByRole('dialog');
   await question.getByRole('button', { name: 'Delete request' }).click();
+  await expect(question.getByRole('button', { name: 'Delete request' })).toBeDisabled();
   await pressEscape(page);
   await expect(question).toBeVisible();
   fail();
