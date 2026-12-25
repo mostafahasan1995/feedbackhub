@@ -123,7 +123,7 @@ npm start
 - Conventional Commits, for example `feat(api): add vote endpoint`.
 - Every pull request is merged with a merge commit. Nothing is squashed, so the history is the real history.
 - AI use is marked with a trailer on every commit:
-  - `AI-Assisted: heavy`: an AI agent wrote most of the change. The owner reviewed and accepted it.
+  - `AI-Assisted: heavy`: an AI agent wrote most of the change. How the changes were reviewed is in `AI_COLLABORATION.md`.
   - `AI-Assisted: light`: the owner wrote the change. AI helped with small edits or wording.
   - no trailer: no AI was used.
 - To list the AI-heavy commits: `git log --grep="AI-Assisted: heavy"`.
