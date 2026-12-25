@@ -3,6 +3,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError } from '../api/api-error';
 import { messageFor } from '../api/error-interceptor';
 import { BootstrapStore } from '../bootstrap/bootstrap-store';
+import { isolated } from '../i18n/isolated';
 import { Icon } from '../layout/icon';
 import { Messages } from '../messages/messages';
 import { FeedbackRequest, RequestStatus } from '../requests/request';
@@ -19,7 +20,7 @@ import { RequestsApi, TriageChange } from '../requests/requests-api';
       <select class="in" id="triage-status" (change)="move(status)" #status>
         @for (choice of statuses(); track choice.id) {
           <option [value]="choice.id" [selected]="choice.id === request().status.id">
-            {{ choice.name }}
+            {{ isolated(choice.name) }}
           </option>
         }
       </select>
@@ -58,6 +59,8 @@ export class Triage {
     const inUse: RequestStatus[] = this.bootstrap.data()?.statuses ?? [];
     return inUse.some(({ id }) => id === now.id) ? inUse : [...inUse, now];
   });
+
+  protected readonly isolated = isolated;
 
   protected move(select: HTMLSelectElement): void {
     this.send(
