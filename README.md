@@ -1,21 +1,18 @@
 # FeedbackHub
 
-An internal product feedback board. People submit requests, vote and comment; admins set the status, pin and moderate.
+An internal product feedback board. People submit requests, vote and comment; admins set the status, pin and moderate. In English and Arabic.
 
-Status: the board works. People find, submit, edit and delete requests, vote and comment, see similar requests while they write, and set their name, theme and defaults. An admin sets the status, pins, moderates, and changes the categories, the statuses and the rules of the board. Comments can wait for approval, registration can be by invitation, a new comment sends an email, people can delete their account, and everything is there in English and Arabic.
-
-## Documents
-- `DECISIONS.md`: what was chosen, the options, and why.
-- `SCOPE.md`: what is built, what was cut, what comes next.
-- `AI_COLLABORATION.md`: how AI tools were used, with real examples and failures.
-- `CLAUDE.md`: the workflow every AI agent follows in this repo.
-- `docs/plan/tickets.md`: frozen decisions, contracts and tickets.
-- `docs/design/`: the owner's design prototype and how the app uses it.
-- `docs/backlog/`: the first AI-generated backlog, kept as it was received.
-- `docs/ai-log/`: one log per ticket: the prompt, what went wrong, what the owner changed.
+Built with Angular 22, NestJS 12, PostgreSQL 17 and Keycloak 26.8. One address serves everything: `/` is the web app, `/api` the API, `/auth` Keycloak.
 
 ## How to run
-Needs Docker with Compose, nothing else.
+You need Git and Docker with Compose, nothing else. Tested with Docker 29.1 and Compose 2.40, on an amd64 processor. The ports 8090, 5432, 8025 and 1025 must be free.
+
+```
+git clone https://github.com/mostafahasan1995/feedbackhub.git
+cd feedbackhub
+```
+
+Then three commands:
 
 ```
 cp .env.example .env
@@ -23,40 +20,115 @@ docker compose --profile full up -d --build --wait
 docker compose exec api node dist/seed/main.js
 ```
 
-Then open `http://localhost:8090` and sign in as `alice@feedbackhub.test`, password `local-only-user`. The third command adds demo data: 22 requests with votes and comments. It never changes a row that is there, so it can run again. It leaves out the requests whose category or status an admin has deleted.
+The second command takes about 5 minutes the first time, longer on a slow connection: it downloads and builds the images, and Keycloak sets itself up. It ends when everything is healthy. The third adds the demo data and prints `Demo data is in place: 22 requests.`
 
-The first start takes some minutes: Docker builds both images, and Keycloak creates its tables and imports `deploy/keycloak/realm-feedbackhub.json`.
+Open **http://localhost:8090** and sign in:
+
+| User | Password | Role |
+| --- | --- | --- |
+| `alice@feedbackhub.test` | `local-only-user` | user |
+| `bob@feedbackhub.test` | `local-only-user` | user |
+| `admin@feedbackhub.test` | `local-only-admin` | admin: also sees "Recent", "Triage" and "Admin" |
+
+To stop: `docker compose --profile full down`. The data stays, and the second command starts it again. **To start again from zero**, run `docker compose --profile full down -v`, which deletes all local data, then the second and the third command.
+
+### Look around
+- **Register:** "Register" on the sign-in page. The email arrives in Mailpit, `http://localhost:8025`; no real email is sent. Open its link within 5 minutes, then choose a password.
+- **As admin:** open a request to change its status or pin it. "Admin" holds the categories, the statuses, the rules of the board and the invitations.
 
 | Address | What |
 | --- | --- |
-| `http://localhost:8090` | the app; `/api/docs` shows the routes of the API |
-| `http://localhost:8090/auth/realms/feedbackhub/account/` | account page: sign in or register |
-| `http://localhost:8090/auth/admin/` | Keycloak console, user `admin`, password `KEYCLOAK_BOOTSTRAP_ADMIN_PASSWORD` |
-| `http://localhost:8025` | Mailpit: every email the stack sends, from Keycloak and from the app. None leaves the machine |
-| `localhost:5432` | PostgreSQL: databases `feedbackhub`, `feedbackhub_test` (tests) and `feedbackhub_shadow` (`prisma migrate dev`), user `feedbackhub`, password `APP_DB_PASSWORD` |
+| `http://localhost:8090` | the app |
+| `http://localhost:8090/api/docs` | the routes of the API |
+| `http://localhost:8090/auth/realms/feedbackhub/account/` | your Keycloak account: sign in or register |
+| `http://localhost:8090/auth/admin/` | Keycloak console: user `admin`, password `local-only-console`. Choose the realm `feedbackhub` under "Manage realms" |
+| `http://localhost:8025` | Mailpit: every email that Keycloak and the app send |
+| `localhost:5432` | PostgreSQL: user `feedbackhub`, password `local-only-app-db`, databases `feedbackhub`, `feedbackhub_test` (tests) and `feedbackhub_shadow` (`prisma migrate dev`) |
 
-- Sign in as `admin@feedbackhub.test` (password `SEED_ADMIN_PASSWORD`), `alice@feedbackhub.test` or `bob@feedbackhub.test` (password `SEED_USER_PASSWORD`).
-- A new user first confirms the email from Mailpit, then chooses a password.
-- The values in `.env.example` are public. They are for a machine where only you can reach the ports.
-- Passwords, the list of databases, `PUBLIC_URL` and the realm file are read only when the database is empty. After changing them, or the GitHub keys: `docker compose --profile full down -v`, then start again. This deletes all local data.
-- A database volume from before 24 December 2026 has no `feedbackhub_shadow`, which `prisma migrate dev` needs. Add it without losing data:
+### Good to know
+- All passwords come from `.env`. The values in `.env.example` are public: use them only on a machine where nobody else can reach the ports.
+- The passwords, `PUBLIC_URL`, the GitHub keys and the realm file are read only when the database is empty. After a change, start again from zero.
+- The demo data never changes a row that is there, so the third command can run again. It does not undo your changes.
+- After a restart of PostgreSQL alone, the first sign-in can be refused as if the password were wrong. Try again, or run `docker compose restart keycloak`.
+
+## Tests
+Needs Node 24.22.2 (`.nvmrc`). Each block starts in the root of the repository.
+
+| What | Where | Command | Needs |
+| --- | --- | --- | --- |
+| Lint, types and tests of the API | `apps/api` | `npm ci`, then `npm run check` | the running stack and `.env` |
+| Lint, types and tests of the web app | `apps/web` | `npm ci --ignore-scripts`, then `npm run check` | nothing else |
+| Browser tests | `e2e` | see below | the full stack with fresh demo data |
+
+The API tests take about 3 minutes, the web check and the browser tests about 2 minutes each. The API tests empty the database `feedbackhub_test` at every start and refuse one whose name does not end in `_test`. They do not touch your data.
+
+### The browser tests
 
 ```
-docker compose exec postgres psql -U postgres -c "CREATE DATABASE feedbackhub_shadow OWNER feedbackhub" -c "REVOKE CONNECT ON DATABASE feedbackhub_shadow FROM PUBLIC"
+cd e2e
+npm ci --ignore-scripts
+npx playwright install chromium
+npm run e2e
 ```
 
-  Or start again with `docker compose --profile full down -v`, which deletes all local data.
-- After a restart of PostgreSQL alone, the first sign-in can be refused as if the password were wrong. Try again, or avoid it with `docker compose restart keycloak`.
+- They count the demo requests, so run them **before you change something in the app**. If you did, start again from zero first.
+- On Windows leave out the `playwright install` line: the tests use Edge.
+- On Linux the browser may need system packages: `npx playwright install --with-deps chromium`.
+- One journey only: `npm run e2e -- journey-0`. The address of the stack is `PUBLIC_URL` in `.env`. Journey 3 looks for its email in Mailpit, on `http://localhost:8025` or on `MAILPIT_URL`.
 
-### A released version
-Each version tag has its images in GitHub's registry. To run them instead of building, check out that tag, set `VERSION` in `.env` to it, for example `VERSION=v0.1.0`, and add the release file:
+## Sign in with GitHub
+The button is hidden until you set your own keys.
+
+1. On GitHub: Settings, Developer settings, OAuth apps, "New OAuth App". The homepage URL is `http://localhost:8090`. The authorization callback URL is `http://localhost:8090/auth/realms/feedbackhub/broker/github/endpoint`.
+2. Copy the client ID and a client secret from the page of that app into `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` in `.env`.
+3. Start again from zero (see "How to run"). This deletes all local data.
+4. Choose GitHub on the sign-in page, then confirm the email in Mailpit like any new user.
+
+This was checked with made-up keys as far as GitHub's page, never with real ones.
+
+## Develop
+### A part of it on your own machine
+Needs Node 24.22.2 and the stack from "How to run". The gateway on port 8090 sends each path to an address in `.env`. To use your own process instead of a container:
+
+1. Set its line in `.env`: `API_UPSTREAM=host.docker.internal:3000` or `WEB_UPSTREAM=host.docker.internal:4200`.
+2. Run `docker compose up -d --wait`, without `--profile full`.
+3. Start the API or the web app as below. Until it runs, its path answers 502.
+
+To go back, restore the line and run step 2 again. Without the full stack, step 2 starts only PostgreSQL, Keycloak, Mailpit and the gateway.
+
+**Never do this on a server:** the API, and on Linux the web app, then listen on every network address of the machine.
+
+### The API
 
 ```
-docker compose -f compose.yaml -f deploy/compose/compose.release.yaml --profile full up -d --wait
+cd apps/api
+npm ci
+npx prisma migrate deploy
+npm run start:dev
 ```
 
-Another version: change `VERSION`, check out its tag and run the same command. The database moves forward only: an older version runs on the newer tables. The images are for amd64 processors only; on another one, for example an Apple M-series, build them as above.
+- It listens on port 3000. If that is taken, change `PORT` and `API_UPSTREAM` in `.env`.
+- `http://localhost:8090/api/health/live` and `/api/health/ready` show the state. Port 8090 shows your API only after the three steps above.
+- `npm ci` reports 4 high findings. They are known, see [SCOPE.md](SCOPE.md#known-limits).
+- `npm run seed` adds the demo data without the container.
+- Emails go to `SMTP_HOST` and `SMTP_PORT`, plain SMTP without a password: Mailpit here. They leave a few seconds after the comment. One that fails is tried again after 1, 2, 4 and 8 minutes, and the log names it.
+- Addresses and secrets are environment variables; `.env.example` lists them. The API stops at the start when one is missing or wrong, and names it.
+- The rules of the board, for example who can register and how many requests a person may submit in 24 hours, are in the database. An admin changes them in the app under "Admin", and they count from the next request on.
+- A database from before 24 December 2026 has no `feedbackhub_shadow`, which `prisma migrate dev` needs. Start again from zero.
 
+### The web app
+
+```
+cd apps/web
+npm ci --ignore-scripts
+npm start
+```
+
+- Open `http://localhost:8090`, not port 4200: sign-in works only on the gateway's address.
+- On Linux the gateway cannot reach a server that listens on `localhost` only. Use `npm start -- --host 0.0.0.0` there. This opens port 4200 to your network, so never do it on a server.
+- The app has no settings of its own: the API and Keycloak are on the same address, under `/api` and `/auth`.
+
+## Other ways to run it
 ### On Kubernetes
 Needs Docker, `kubectl` and k3d 5.9.0, and about 3 GB of free memory. Stop the Compose stack first (`docker compose --profile full down`). In the root of the repository (skip the first line if you have a `.env`):
 
@@ -70,54 +142,28 @@ kubectl apply -k deploy/k8s/overlays/local
 kubectl get pods --namespace feedbackhub --watch
 ```
 
-Open `http://localhost:8091` when all pods are ready, after a few minutes. The demo data is there. The pods `api` and `seed` fail a few times at first: they try again until the database is ready. `k3d cluster delete fh` removes everything. After a change in `secrets.env`, run `kubectl delete namespace feedbackhub` (it deletes the data), then apply again: Kubernetes does not replace a database pod that never became ready.
+The last command keeps running: end it with Ctrl+C when all pods are ready, after a few minutes. The pods `api` and `seed` fail a few times at first: they try again until the database is ready. Then open `http://localhost:8091` and sign in with the same users. The demo data is there.
 
-A new user confirms the email in Mailpit, which has no address of its own here. `kubectl port-forward --namespace feedbackhub service/mailpit 8026:8025` opens it on `http://localhost:8026`.
+- Emails: `kubectl port-forward --namespace feedbackhub service/mailpit 8026:8025` opens Mailpit on `http://localhost:8026`.
+- After a change in `secrets.env`, run `kubectl delete namespace feedbackhub` (it deletes the data), then apply again: Kubernetes does not replace a database pod that never became ready.
+- `k3d cluster delete fh` removes everything.
 
-### A part of it on your own machine
-Without `--profile full`, only PostgreSQL, Keycloak, Mailpit and the gateway start, and `/` and `/api` answer 502. The gateway asks the addresses `WEB_UPSTREAM` and `API_UPSTREAM` in `.env`. To run the web app or the API yourself, set its line to `host.docker.internal:4200` or `host.docker.internal:3000`, then run `docker compose up -d --wait` again.
-
-### The browser tests
-Needs Node 24.22.2 (`.nvmrc`) and the full stack with the demo data. In `e2e`:
-
-```
-npm ci --ignore-scripts
-npx playwright install chromium
-npm run e2e
-```
-
-- On Windows leave out the second line: the tests use Edge.
-- On Linux the browser may need system packages: `npx playwright install --with-deps chromium`.
-- One journey only: `npm run e2e -- journey-0`. The address of the stack is `PUBLIC_URL` in `.env`. Journey 3 looks for its email in Mailpit, on `http://localhost:8025` or on `MAILPIT_URL`.
-
-### The API
-Needs Node 24.22.2 (`.nvmrc`) and the stack above. In `apps/api`:
+### A released version
+This works from the first version tag on. If `git tag` prints nothing, there is no release yet: build as above. Each tag has its images in GitHub's registry. Check out the tag, set `VERSION` in `.env` to it, for example `VERSION=v0.1.0`, and run:
 
 ```
-npm ci
-npx prisma migrate deploy
-npm run start:dev
+docker compose -f compose.yaml -f deploy/compose/compose.release.yaml --profile full up -d --wait
 ```
 
-- `http://localhost:8090/api/docs` shows the routes; `/api/health/live` and `/api/health/ready` show the state.
-- `npm run seed` adds demo data: the three users, 22 requests, votes and comments. It never changes a row that is there, so it can run again. It leaves out the requests whose category or status an admin has deleted.
-- `npm run check` runs lint, type check and tests. The tests empty `feedbackhub_test` at every start. They refuse a database whose name does not end in `_test`.
-- Emails go to `SMTP_HOST` and `SMTP_PORT`, plain SMTP without a password: Mailpit here. They leave a few seconds after the comment. One that fails is tried again after 1, 2, 4 and 8 minutes, and the log names it.
-- Addresses and secrets are environment variables; `.env.example` lists them. The API stops at the start when one is missing or wrong, and names it.
-- The rules of the board, for example who can register and how many requests a person may submit in 24 hours, are in the database. An admin changes them in the app under "Admin", and they count from the next request on.
+Another version: change `VERSION`, check out its tag and run the same command. The database moves forward only: an older version runs on the newer tables. The images are for amd64 processors only; on another one, for example an Apple M-series, build them as above.
 
-### The web app
-Needs Node 24.22.2 (`.nvmrc`) and the stack above. In `apps/web`:
+## Known limits
+- Sign-in with GitHub was never tried with real keys.
+- Keycloak has its defaults: no lock after many wrong passwords, no password rules, no "forgot password". Decide this before anything public.
+- There is no public demo.
+- No screen reader was used. The browser tests run in Chromium.
 
-```
-npm ci --ignore-scripts
-npm start
-```
-
-- Open `http://localhost:8090`, not port 4200: sign-in works only on the gateway's address.
-- On Linux the gateway cannot reach a server that listens on `localhost` only. Use `npm start -- --host 0.0.0.0` there. This opens port 4200 to your network, so never do it on a server.
-- `npm run check` runs lint, type check and tests.
-- The app has no settings of its own: the API and Keycloak are on the same address, under `/api` and `/auth`.
+The full list, and what was cut and why: [SCOPE.md](SCOPE.md).
 
 ## Commit convention
 - Conventional Commits, for example `feat(api): add vote endpoint`.
@@ -127,3 +173,13 @@ npm start
   - `AI-Assisted: light`: the owner wrote the change. AI helped with small edits or wording.
   - no trailer: no AI was used.
 - To list the AI-heavy commits: `git log --grep="AI-Assisted: heavy"`.
+
+## Documents
+- [DECISIONS.md](DECISIONS.md): what was chosen, the options, and why.
+- [SCOPE.md](SCOPE.md): what is built, what was cut, what comes next.
+- [AI_COLLABORATION.md](AI_COLLABORATION.md): how AI tools were used, with real examples and failures.
+- [CLAUDE.md](CLAUDE.md): the workflow every AI agent follows in this repo.
+- [docs/plan/tickets.md](docs/plan/tickets.md): frozen decisions, contracts and tickets.
+- [docs/design/](docs/design): the owner's design prototype and how the app uses it.
+- [docs/backlog/](docs/backlog): the first AI-generated backlog, kept as it was received.
+- [docs/ai-log/](docs/ai-log): one log per ticket: the prompt, what went wrong, what the owner changed.
