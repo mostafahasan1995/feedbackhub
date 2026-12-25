@@ -1,6 +1,11 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client.js';
-import { categories, statuses } from '../src/seed/demo-data.js';
+import {
+  categories,
+  requests,
+  statuses,
+  users,
+} from '../src/seed/demo-data.js';
 import { seed } from '../src/seed/seed.js';
 import { resetTaxonomy } from './support/board.js';
 
@@ -45,6 +50,32 @@ describe('seed', () => {
     expect(
       await prisma.category.count({ where: { requests: { none: {} } } }),
     ).toBe(0);
+  });
+
+  it('does not bring back a user who has deleted the account', async () => {
+    const { id } = users.bob;
+    const votes = await prisma.vote.count({ where: { userId: id } });
+    expect(votes).toBeGreaterThan(0);
+    const before = await counts();
+    try {
+      await prisma.user.delete({ where: { id } });
+      await prisma.deletedUser.create({ data: { id } });
+      const deleted = { ...before, users: 2, votes: before.votes - votes };
+      await seed(prisma);
+      expect(await counts()).toEqual(deleted);
+      // Also on an empty board: what bob wrote is there, as after a deletion.
+      await prisma.request.deleteMany();
+      await seed(prisma);
+      expect(await counts()).toEqual(deleted);
+      const authorId = null;
+      expect(await prisma.request.count({ where: { authorId } })).toBe(
+        requests.filter(({ author }) => author === 'bob').length,
+      );
+    } finally {
+      await prisma.deletedUser.deleteMany();
+      await clear();
+      await seed(prisma);
+    }
   });
 
   it('runs again after an admin has deleted a category and a status', async () => {

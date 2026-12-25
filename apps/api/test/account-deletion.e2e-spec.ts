@@ -57,6 +57,15 @@ describe('DELETE /api/me', () => {
     return id;
   }
 
+  // The two calls to Keycloak may take that long, and Prisma ends a transaction after 5 seconds.
+  it('waits for a slow Keycloak', { timeout: 15_000 }, async () => {
+    deleteUser.mockImplementation(
+      () => new Promise((resolve) => setTimeout(resolve, 5500)),
+    );
+    expect((await leave()).status).toBe(204);
+    expect(await isThere()).toBe(false);
+  });
+
   it('removes me, my votes and my settings, and keeps what I wrote', async () => {
     const id = await fillBoard();
     const { status, body } = await leave();

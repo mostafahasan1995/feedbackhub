@@ -1,3 +1,5 @@
+import { inspect } from 'node:util';
+import { Logger } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { JWTPayload } from 'jose';
 import { PrismaService } from '../src/database/prisma.service.js';
@@ -6,6 +8,7 @@ import {
   type Mail,
   Mailer,
   MailWorker,
+  NotificationsService,
 } from '../src/modules/notifications/index.js';
 import { createTestApp } from './support/app.js';
 import { addRequest, emptyBoard, waitForBlocked } from './support/board.js';
@@ -39,6 +42,7 @@ describe('the email about a new comment', () => {
   });
   beforeEach(async () => {
     await emptyBoard(prisma);
+    vi.restoreAllMocks();
     deliver.mockReset().mockResolvedValue();
     requestId = await addRequest(prisma, { title: 'Dark mode' });
   });
@@ -127,6 +131,20 @@ describe('the email about a new comment', () => {
     expect(mails()).toHaveLength(count);
   });
 
+  // Another connection would not see this change, and would have to wait for a free one.
+  it('reads the preference on the connection of the comment', async () => {
+    const id = await post(alice);
+    await prisma.comment.update({ where: { id }, data: { authorId: bob.sub } });
+    const key = 'notifications.emailOnComment';
+    await prisma.$transaction(async (transaction) => {
+      await transaction.userSetting.create({
+        data: { userId: alice.sub, key, value: false },
+      });
+      await app.get(NotificationsService).commentAppeared(transaction, id);
+    });
+    expect(await prisma.outboxEmail.count()).toBe(0);
+  });
+
   it('speaks the language of its reader', async () => {
     await send('patch', '/api/me/settings', alice, { 'ui.language': 'ar' });
     await post(bob);
@@ -199,6 +217,31 @@ describe('the email about a new comment', () => {
       expect(mails()[0].text).toContain('> Not harmless');
     });
 
+    it('is not sent when the comment changes just before the sending', async () => {
+      const id = await post(bob, 'Harmless');
+      await approve(id);
+      const worker = app.get(MailWorker) as unknown as {
+        take(): Promise<unknown>;
+      };
+      const take = worker.take.bind(worker);
+      vi.spyOn(worker, 'take').mockImplementationOnce(async () => {
+        const row = await take();
+        await edit(id, 'Not harmless');
+        return row;
+      });
+      await work();
+      expect(mails()).toEqual([]);
+    });
+
+    it('goes also when the writer has deleted the account meanwhile', async () => {
+      const id = await post(bob);
+      expect((await send('delete', '/api/me', bob)).status).toBe(204);
+      await approve(id);
+      await work();
+      expect(mails()).toHaveLength(1);
+      expect(mails()[0].text).toContain('Deleted user commented');
+    });
+
     it('goes out when an edit makes the comment visible', async () => {
       const id = await post(bob);
       await requireApproval(false);
@@ -243,6 +286,28 @@ describe('the email about a new comment', () => {
     for (const [index, wait] of waits.entries()) {
       expect(wait).toBeGreaterThan((waits[index - 1] ?? 30_000) * 1.5);
     }
+  });
+
+  it('says in the log why it failed, but never the address', async () => {
+    const log = (['error', 'warn', 'log', 'debug'] as const).map((level) =>
+      vi.spyOn(Logger.prototype, level),
+    );
+    const answer = `550 5.1.1 <${alice.email}>: no such mailbox`;
+    deliver.mockRejectedValue(
+      Object.assign(new Error(answer), {
+        code: 'EENVELOPE',
+        responseCode: 550,
+        response: answer,
+      }),
+    );
+    const id = await post(bob);
+    await work();
+    const text = inspect(
+      log.flatMap(({ mock }) => mock.calls),
+      { depth: 9 },
+    );
+    expect(text).toContain(`comment ${id}: try 1 of 5 failed (EENVELOPE 550)`);
+    expect(text).not.toContain(alice.email);
   });
 
   it('is sent once when a later try works', async () => {
@@ -326,6 +391,8 @@ describe('the email about a new comment', () => {
     await post(bob);
     worker.start();
     await vi.waitFor(() => expect(mails()).toHaveLength(1));
+    // The round that `start` began. While it still runs, "run" below would begin no new one.
+    await worker.run();
     let release = () => {};
     deliver.mockImplementation(
       () => new Promise((resolve) => (release = resolve)),

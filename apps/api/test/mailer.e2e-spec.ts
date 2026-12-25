@@ -115,7 +115,7 @@ describe('the mailer', () => {
       .spyOn(AbortSignal, 'timeout')
       .mockImplementation(() => timeout(100));
     await expect(mailer.send(mail)).rejects.toThrow();
-    // Less than the first waiting time of the worker, or a second copy would send it too.
-    expect(patience.mock.calls[0][0]).toBeLessThan(60_000);
+    // A container has 10 seconds to stop, and the app waits for the mail that is on its way.
+    expect(patience.mock.calls[0][0]).toBeLessThan(10_000);
   });
 });
