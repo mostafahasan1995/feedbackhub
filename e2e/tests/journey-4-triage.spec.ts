@@ -32,7 +32,7 @@ test('journey 4: an admin changes the status, pins, and deletes a comment', asyn
   const status = page.getByLabel('Status');
   await status.focus();
   await expectVisibleFocusRing(page);
-  await status.selectOption('Planned');
+  await status.selectOption('\u2068Planned\u2069');
   await expect(page.locator('.track [aria-current="step"]')).toHaveText('Planned');
   await page.getByLabel('Pin to the top').press('Space');
   await expect(page.getByText('Pinned to the top of the board')).toBeVisible();

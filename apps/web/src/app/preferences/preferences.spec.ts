@@ -64,7 +64,7 @@ describe('Preferences', () => {
     await app.press('Try again');
     await app.answer(BOOTSTRAP, bootstrapData());
     expect(input('status').value).toBe('s1');
-    expect(app.texts('#status option')).toEqual(['Any status', 'New']);
+    expect(app.texts('#status option')).toEqual(['Any status', '\u2068New\u2069']);
     await app.expectNoCall();
   });
 

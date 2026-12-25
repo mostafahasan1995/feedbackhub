@@ -1,10 +1,10 @@
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, NEVER } from 'rxjs';
 import { Messages } from '../messages/messages';
 import { ApiError, showsItsOwnErrors } from './api-error';
-import { errorInterceptor } from './error-interceptor';
+import { errorInterceptor, messageFor } from './error-interceptor';
 
 describe('errorInterceptor', () => {
   let http: HttpClient;
@@ -52,6 +52,61 @@ describe('errorInterceptor', () => {
     http.get('/api/x').subscribe({ error: () => undefined });
     const { request } = backend.expectOne('/api/x');
     expect(request.timeout).toBe(30_000);
+  });
+
+  describe('when the answer does not come in time', () => {
+    const tooLate = () => new DOMException('signal timed out', 'TimeoutError') as unknown;
+
+    it.each(['POST', 'PUT', 'PATCH', 'DELETE'])(
+      'says after a %s that it may be saved already',
+      async (method) => {
+        const result = firstValueFrom(http.request(method, '/api/x')).catch((e: unknown) => e);
+        backend.expectOne('/api/x').error(tooLate() as ProgressEvent);
+        const error = (await result) as ApiError;
+        expect(error.status).toBe(0);
+        expect(shown()).toEqual(['errors.noAnswer']);
+        // A form shows its errors itself, with the same text.
+        expect(messageFor(error)).toBe('errors.noAnswer');
+      },
+    );
+
+    it('says after a GET that there is no connection', async () => {
+      const result = firstValueFrom(http.get('/api/x')).catch((e: unknown) => e);
+      backend.expectOne('/api/x').error(tooLate() as ProgressEvent);
+      await result;
+      expect(shown()).toEqual(['errors.offline']);
+    });
+  });
+
+  describe('the wait for a fresh token', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it('ends too, and nothing was sent', () => {
+      TestBed.resetTestingModule().configureTestingModule({
+        providers: [
+          // The second one stands for the step that adds the token.
+          provideHttpClient(withInterceptors([errorInterceptor, () => NEVER])),
+          provideHttpClientTesting(),
+        ],
+      });
+      messages = TestBed.inject(Messages);
+      const failed = vi.fn();
+      TestBed.inject(HttpClient).post('/api/x', {}).subscribe({ error: failed });
+      vi.advanceTimersByTime(29_000);
+      expect(failed).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(2_000);
+      expect(failed).toHaveBeenCalledWith(expect.any(ApiError));
+      expect(shown()).toEqual(['errors.offline']);
+    });
+
+    it('has a limit of its own: a call that was sent is not "no connection"', () => {
+      const failed = vi.fn();
+      http.post('/api/x', {}).subscribe({ error: failed });
+      backend.expectOne('/api/x');
+      vi.advanceTimersByTime(31_000);
+      expect(failed).not.toHaveBeenCalled();
+    });
   });
 
   it('gives the form its field errors and shows no message', async () => {
