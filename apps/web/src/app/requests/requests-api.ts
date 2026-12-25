@@ -1,6 +1,16 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service, signal } from '@angular/core';
-import { MonoTypeOperatorFunction, Observable, Subject, tap } from 'rxjs';
+import {
+  catchError,
+  concatMap,
+  EMPTY,
+  groupBy,
+  mergeMap,
+  MonoTypeOperatorFunction,
+  Observable,
+  Subject,
+  tap,
+} from 'rxjs';
 import { showsItsOwnErrors } from '../api/api-error';
 import { FeedbackRequest } from './request';
 
@@ -30,6 +40,22 @@ export class RequestsApi {
    */
   readonly saved = this.saves.asObservable();
 
+  /** Changes of requests that are there already. */
+  private readonly queue = new Subject<{ id: string; call: Observable<unknown> }>();
+
+  constructor() {
+    // An older answer must not come last, also when the page was left and opened again meanwhile.
+    // So the changes of one request go one after the other. Those of another one do not wait.
+    this.queue
+      .pipe(
+        groupBy(({ id }) => id),
+        mergeMap((ofOne) =>
+          ofOne.pipe(concatMap(({ call }) => call.pipe(catchError(() => EMPTY)))),
+        ),
+      )
+      .subscribe();
+  }
+
   create(draft: RequestDraft): Observable<FeedbackRequest> {
     // The form shows the errors: its dialog covers the messages at the edge of the screen.
     return this.http
@@ -37,8 +63,9 @@ export class RequestsApi {
       .pipe(this.counted());
   }
 
-  update(id: string, draft: RequestDraft): Observable<FeedbackRequest> {
-    return this.http
+  /** Only what the user has changed: another change can still be on its way. */
+  update(id: string, draft: Partial<RequestDraft>): Observable<FeedbackRequest> {
+    const call = this.http
       .patch<FeedbackRequest>(`/api/requests/${id}`, draft, { context: showsItsOwnErrors() })
       .pipe(
         this.counted(),
@@ -46,19 +73,26 @@ export class RequestsApi {
           this.saves.next({ id, change: { title, description, category, updatedAt } }),
         ),
       );
+    return this.inTurn(id, call);
   }
 
   triage(id: string, change: TriageChange): Observable<FeedbackRequest> {
-    return this.http.patch<FeedbackRequest>(`/api/admin/requests/${id}`, change).pipe(
+    const call = this.http.patch<FeedbackRequest>(`/api/admin/requests/${id}`, change).pipe(
       this.counted(),
       tap(({ status, pinned, updatedAt }) =>
         this.saves.next({ id, change: { status, pinned, updatedAt } }),
       ),
     );
+    return this.inTurn(id, call);
   }
 
   remove(id: string): Observable<void> {
     return this.http.delete<void>(`/api/requests/${id}`).pipe(this.counted());
+  }
+
+  /** Sends the call when the ones before it, for the same request, are done. Nobody can take it back. */
+  private inTurn<Answer>(id: string, call: Observable<Answer>): Observable<Answer> {
+    return new Observable((caller) => this.queue.next({ id, call: call.pipe(tap(caller)) }));
   }
 
   private counted<Answer>(): MonoTypeOperatorFunction<Answer> {

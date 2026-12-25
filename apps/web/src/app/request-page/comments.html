@@ -51,7 +51,11 @@
             </div>
           </form>
         } @else {
-          <article class="cm" [attr.data-k]="comment.id">
+          <article
+            class="cm"
+            [class.wait]="comment.status === 'pending'"
+            [attr.data-k]="comment.id"
+          >
             <app-avatar
               [userId]="comment.author?.id ?? ''"
               [name]="comment.author?.displayName ?? ''"
@@ -66,6 +70,9 @@
                     {{ comment.createdAt | ago }}
                   }
                 </span>
+                @if (comment.status === 'pending') {
+                  <span class="tag pinned">{{ 'comment.waits' | transloco }}</span>
+                }
               </div>
               <p>{{ comment.body }}</p>
               @if (isMine(comment) || session.isAdmin) {
@@ -100,13 +107,18 @@
           class="in"
           id="comment-new"
           maxlength="600"
-          aria-describedby="comment-new-error"
+          [attr.aria-describedby]="
+            approval() ? 'comment-new-hint comment-new-error' : 'comment-new-error'
+          "
           [placeholder]="'comment.example' | transloco"
           [attr.aria-invalid]="textError() ? true : null"
           [value]="text()"
           (input)="write(body.value)"
           #body
         ></textarea>
+        @if (approval()) {
+          <span class="hint" id="comment-new-hint">{{ 'comment.approval' | transloco }}</span>
+        }
         <span class="err" id="comment-new-error">
           @if (textError(); as message) {
             <app-icon name="warn" />{{ message | transloco }}

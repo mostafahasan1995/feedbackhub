@@ -48,6 +48,12 @@ describe('errorInterceptor', () => {
     expect(shown()).toEqual([text]);
   });
 
+  it('does not wait for ever for an answer', () => {
+    http.get('/api/x').subscribe({ error: () => undefined });
+    const { request } = backend.expectOne('/api/x');
+    expect(request.timeout).toBe(30_000);
+  });
+
   it('gives the form its field errors and shows no message', async () => {
     const error = await fail(400, {
       status: 400,

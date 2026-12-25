@@ -1,0 +1,17 @@
+/// The emails that still have to go out, and the ones that went. A row is written in the transaction
+/// that makes the comment visible, so there is no email without a comment and no comment without its
+/// email. The text is made when it is sent.
+model OutboxEmail {
+  /// One email for each comment, also when it is approved a second time after an edit.
+  commentId   String    @id @map("comment_id") @db.Uuid
+  recipientId String    @map("recipient_id") @db.Uuid
+  attempts    Int       @default(0) @db.SmallInt
+  /// Not before this moment. A worker moves it on before it sends, so no other one takes the row.
+  nextTryAt   DateTime  @default(now()) @map("next_try_at") @db.Timestamptz(3)
+  sentAt      DateTime? @map("sent_at") @db.Timestamptz(3)
+  comment     Comment   @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  recipient   User      @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId])
+  @@map("outbox")
+}

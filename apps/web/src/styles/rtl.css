@@ -1,0 +1,20 @@
+/* Right to left. What a logical property cannot say. */
+[dir=rtl] select.in{background-position:14px 52%,20px 52%}
+[dir=rtl] .sw:checked::after{transform:translateX(-20px)}
+[dir=rtl] .ic.turns{transform:scaleX(-1)}
+
+/* Gabarito and Figtree have no Arabic letters. These are plain fonts that do, on Windows, on Apple's
+   devices and on Linux, before the browser takes any font it finds. */
+html[lang=ar]{
+  --display:Gabarito,system-ui,"Segoe UI","SF Arabic","Geeza Pro","Noto Sans Arabic",Tahoma,sans-serif;
+  --body:Figtree,system-ui,"Segoe UI","SF Arabic","Geeza Pro","Noto Sans Arabic",Tahoma,sans-serif;
+}
+
+/* Arabic letters are joined, and their dots need room above and below. */
+[lang=ar] :is(h1,h2,h3){letter-spacing:0;line-height:1.35}
+
+/* Text that people write: its own first letter decides how it is read, so a sentence in the other
+   direction keeps its full stop at its end. It still stands at the side where the page begins. */
+.item h3,.item .d,.lead h1,.prose,.col span,.cm p,.q p,.q b,.q a,.cm .by b,.dl dd,input.in,textarea.in{unicode-bidi:plaintext}
+[dir=ltr] :is(.item h3,.item .d,.lead h1,.prose,.cm p,.q p){text-align:left}
+[dir=rtl] :is(.item h3,.item .d,.lead h1,.prose,.cm p,.q p){text-align:right}

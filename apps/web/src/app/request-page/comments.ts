@@ -58,9 +58,15 @@ export class Comments {
   private readonly messages = inject(Messages);
   private readonly requestId = computed(() => this.request().id);
 
-  /** Until the comments are there, the number that came with the request. */
+  /** Without those that wait. Until the comments are there, the number that came with the request. */
   protected readonly count = computed(
-    () => this.store.value()?.length ?? this.request().commentCount,
+    () =>
+      this.store.value()?.filter(({ status }) => status === 'visible').length ??
+      this.request().commentCount,
+  );
+  /** The user's comments wait for an admin. */
+  protected readonly approval = computed(
+    () => !this.session.isAdmin && this.bootstrap.data()?.settings['comments.requireApproval'],
   );
   protected readonly myName = computed(
     () => this.bootstrap.data()?.user.displayName ?? this.session.name,
@@ -108,12 +114,12 @@ export class Comments {
       .add(this.requestId(), body)
       .pipe(finalize(() => this.posting.set(false)))
       .subscribe({
-        next: () => {
+        next: ({ status }) => {
           // What the user has typed meanwhile stays.
           this.text.update((text) =>
             text.startsWith(written) ? text.slice(written.length).trimStart() : text,
           );
-          this.messages.show('comment.posted');
+          this.messages.show(status === 'pending' ? 'comment.sent' : 'comment.posted');
         },
         error: (error: ApiError) => this.textError.set(refusal(error)),
       });
@@ -148,10 +154,10 @@ export class Comments {
       .edit(id, body)
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
-        next: () => {
+        next: ({ status }) => {
           this.saving.set(false);
           this.stopEditing();
-          this.messages.show('comment.saved');
+          this.messages.show(status === 'pending' ? 'comment.sent' : 'comment.saved');
         },
         error: (error: ApiError) => {
           if (error.status === 404) this.store.drop(id);

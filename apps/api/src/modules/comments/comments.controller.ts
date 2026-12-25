@@ -34,8 +34,11 @@ export class CommentsController {
   @Get('requests/:id/comments')
   @ApiOkResponse({ type: [CommentDto] })
   @ApiProblem(404)
-  list(@IdParam() requestId: string): Promise<CommentDto[]> {
-    return this.comments.list(requestId);
+  list(
+    @IdParam() requestId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<CommentDto[]> {
+    return this.comments.list(requestId, user);
   }
 
   @Post('requests/:id/comments')
@@ -47,7 +50,7 @@ export class CommentsController {
     @Body() { body }: WriteCommentDto,
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<CommentDto> {
-    return this.comments.create(requestId, body, user.id);
+    return this.comments.create(requestId, body, user);
   }
 
   @Patch('comments/:id')
@@ -60,7 +63,7 @@ export class CommentsController {
     @Body() { body }: WriteCommentDto,
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<CommentDto> {
-    return this.comments.update(id, body, user.id);
+    return this.comments.update(id, body, user);
   }
 
   @Delete('comments/:id')

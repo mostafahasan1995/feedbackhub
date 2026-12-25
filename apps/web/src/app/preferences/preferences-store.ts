@@ -6,7 +6,7 @@ import { BootstrapData } from '../bootstrap/bootstrap-data';
 import { BootstrapStore } from '../bootstrap/bootstrap-store';
 import { SettingsStore } from '../settings/settings-store';
 
-type Values = BootstrapData['settings'];
+type Values = Omit<BootstrapData['settings'], 'comments.requireApproval'>;
 
 /** The answer of `GET /api/me`. */
 export interface Me {

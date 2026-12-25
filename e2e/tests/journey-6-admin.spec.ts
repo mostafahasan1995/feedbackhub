@@ -67,6 +67,13 @@ test('journey 6: an admin switches the similar requests off and on, and mistypes
   await progress.press('Enter');
   await expect(page.getByText('Use 0 to 100, or nothing.')).toBeVisible();
   await page.reload();
+  // In an empty field the browser sees no change at all.
+  const empty = page.getByLabel('Progress of Declined in percent', { exact: true });
+  await expect(empty).toHaveValue('');
+  await empty.pressSequentially('5-');
+  await empty.press('Tab');
+  await expect(page.getByText('Use 0 to 100, or nothing.')).toBeVisible();
+  await page.reload();
   await expect(progress).toHaveValue(before);
   expect(changes).toBe(0);
 });

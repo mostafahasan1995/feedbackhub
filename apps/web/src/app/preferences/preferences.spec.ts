@@ -53,7 +53,7 @@ describe('Preferences', () => {
     expect(textOf(app.find('main h2'))).toBe('The settings did not load');
     await app.press('Try again');
     await app.answer(GET, me());
-    expect(app.all('.set')).toHaveLength(4);
+    expect(app.all('.set')).toHaveLength(5);
     expect(app.focused).toBe('Preferences');
   });
 
@@ -96,7 +96,9 @@ describe('Preferences', () => {
 
     const label = textOf(app.find(`label[for="${id}"]`));
     await app.press(`Use the default for: ${label}`);
-    expect(originOf(id)).toBe('Company default');
+    // The app's language is Arabic here, and the page follows it at once.
+    const byDefault = id === 'language' ? 'إعداد الشركة' : 'Company default';
+    await vi.waitFor(() => expect(originOf(id)).toBe(byDefault));
     // The button is gone. The keyboard goes on at the control.
     expect(document.activeElement).toBe(input(id));
     expect(await saved(SETTINGS, me({}, { defaults }))).toEqual({ [key]: null });

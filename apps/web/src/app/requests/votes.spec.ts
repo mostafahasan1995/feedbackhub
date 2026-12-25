@@ -163,6 +163,28 @@ describe('Votes', () => {
     expect(shown()).toEqual(['3', 'true']);
   });
 
+  it('that fails after an older list has arrived goes back to the last saved one', async () => {
+    await openBoard();
+    await app.press('Bug', '.rail');
+    await press();
+    await app.answer(PUT, { voteCount: 3, hasVoted: true });
+    await press();
+    // This list left before the vote was saved.
+    await app.answer('GET /api/requests', requestPage([feedbackRequest()]));
+    expect(shown()).toEqual(['2', 'false']);
+    await app.fail(DELETE, 503);
+    expect(shown()).toEqual(['3', 'true']);
+  });
+
+  it('pressed twice: the first is saved, the second fails, and the first stays', async () => {
+    await openBoard();
+    await press();
+    await press();
+    await app.answer(PUT, { voteCount: 3, hasVoted: true });
+    await app.fail(DELETE, 503);
+    expect(shown()).toEqual(['3', 'true']);
+  });
+
   it('hops and rolls the number, but not when the device asks for less motion', async () => {
     const animate = vi.spyOn(Element.prototype, 'animate').mockReturnValue({} as Animation);
     const animated = () =>

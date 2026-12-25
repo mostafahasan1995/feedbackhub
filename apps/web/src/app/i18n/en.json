@@ -70,8 +70,8 @@
     "category": "Category",
     "pinned": "Pinned",
     "you": "You",
-    "noAuthor": "Deleted account",
-    "byline": "{{name}}, {{when}}",
+    "noAuthor": "Deleted user",
+    "byline": ", {{when}}",
     "votes": {
       "one": "{{count}} vote",
       "other": "{{count}} votes"
@@ -107,6 +107,26 @@
     "sections": "Admin sections",
     "rules": "Rules and features",
     "lists": "Categories and statuses"
+  },
+  "invite": {
+    "title": "Invitations",
+    "text": "An invited person can register with exactly this email address, once. The app sends no email, so tell them yourself.",
+    "when": "Invitations are needed while “Invited people only” is chosen in",
+    "loading": "Loading the invitations",
+    "errorTitle": "The invitations did not load",
+    "empty": "Nobody is invited yet.",
+    "email": "Email address",
+    "add": "Invite",
+    "added": "Invitation added",
+    "wrong": "Write one email address, for example name@company.com.",
+    "taken": "This address is already invited.",
+    "open": "Not used yet",
+    "accepted": "Registered {{when}}",
+    "removeOf": "Remove the invitation for {{email}}",
+    "removeTitle": "Remove this invitation?",
+    "removeText": "An account that was made with it stays.",
+    "removeAction": "Remove invitation",
+    "removed": "Invitation removed"
   },
   "notFound": {
     "title": "Page not found",
@@ -151,6 +171,9 @@
     "example": "Share how this affects your work",
     "post": "Post comment",
     "posted": "Comment posted",
+    "sent": "Sent for approval",
+    "waits": "Waiting for approval",
+    "approval": "An admin approves comments before others see them.",
     "empty": "Write something before posting.",
     "emptyEdit": "A comment cannot be empty. Delete it instead.",
     "refused": "Write 1 to 600 characters.",
@@ -163,6 +186,16 @@
     "deleteTitle": "Delete this comment?",
     "deleteText": "This cannot be undone.",
     "deleteAction": "Delete comment"
+  },
+  "queue": {
+    "title": "Comments waiting for approval",
+    "on": "on",
+    "approve": "Approve",
+    "approved": "Comment approved",
+    "changed": "The author has just changed this comment. Read it again before you approve it.",
+    "empty": "None right now.",
+    "off": "Comments are published immediately. You can require approval in",
+    "errorTitle": "The queue did not load"
   },
   "triage": {
     "title": "Triage",
@@ -179,6 +212,8 @@
     "openText": "No restrictions on email address.",
     "domainsOnly": "Specific email domains",
     "domainsOnlyText": "Only addresses from the domains you list.",
+    "invited": "Invited people only",
+    "invitedText": "New accounts need an invitation from an admin.",
     "domains": "Allowed domains",
     "domainsHint": "Separate several domains with commas.",
     "domainsMissing": "Not active yet. Add at least one domain.",
@@ -230,7 +265,12 @@
     "default": "Company default",
     "yours": "Yours",
     "reset": "Use the default",
-    "resetOf": "Use the default for: {{setting}}"
+    "resetOf": "Use the default for: {{setting}}",
+    "delete": "Delete account",
+    "deleteText": "Your profile, votes and settings are removed. Your requests and comments stay on the board without your name.",
+    "deleteWord": "Type {{word}} to confirm",
+    "deleteWrong": "Type {{word}} in capital letters to confirm.",
+    "deleteAction": "Delete my account"
   },
   "lists": {
     "loading": "Loading the list",

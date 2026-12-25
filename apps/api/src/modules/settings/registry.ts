@@ -63,7 +63,7 @@ const perUser = <T>(defaultValue: T, rule: Rule<T>): Setting<T> => ({
   clientVisible: true,
 });
 
-export const policies = ['open', 'domain_restricted'] as const;
+export const policies = ['open', 'domain_restricted', 'invite_only'] as const;
 export const themes = ['system', 'light', 'dark'] as const;
 export const languages = ['en', 'ar'] as const;
 export const sorts = ['new', 'top'] as const;
@@ -75,7 +75,7 @@ export const registry = {
     oneOf(...policies),
   ),
   'registration.allowedDomains': appOnly<string[]>([], domains),
-  'comments.requireApproval': appOnly<boolean>(false, yesOrNo),
+  'comments.requireApproval': appOnly<boolean>(false, yesOrNo, true),
   'submissions.maxPerDay': appOnly<number>(10, wholeNumber(1, 50)),
   'features.similarRequests': appOnly<boolean>(true, yesOrNo, true),
 

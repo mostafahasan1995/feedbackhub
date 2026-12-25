@@ -38,6 +38,15 @@ const { port } = server.address() as AddressInfo;
 process.env.OIDC_ISSUER = issuerUrl;
 process.env.OIDC_AUDIENCE = audience;
 process.env.OIDC_JWKS_URI = `http://127.0.0.1:${port}/certs`;
+// Port 9 answers nobody: a test that deletes an account puts a fake in the place of Keycloak.
+process.env.PUBLIC_URL = 'http://board.test';
+process.env.SMTP_HOST = '127.0.0.1';
+process.env.SMTP_PORT = '9';
+process.env.MAIL_FROM = 'FeedbackHub <no-reply@board.test>';
+process.env.KEYCLOAK_ADMIN_URL =
+  'http://127.0.0.1:9/auth/admin/realms/feedbackhub';
+process.env.KEYCLOAK_ADMIN_CLIENT_ID = 'feedbackhub-api';
+process.env.KEYCLOAK_ADMIN_CLIENT_SECRET = 'test-secret';
 
 export const admin = {
   sub: '00000000-0000-4000-8000-000000000001',

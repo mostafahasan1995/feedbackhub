@@ -8,6 +8,7 @@ import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
 import { CommentsModule } from './modules/comments/index.js';
 import { IdentityModule } from './modules/identity/index.js';
+import { NotificationsModule } from './modules/notifications/index.js';
 import { RequestsModule } from './modules/requests/index.js';
 
 @Module({
@@ -29,6 +30,7 @@ import { RequestsModule } from './modules/requests/index.js';
     BootstrapModule,
     RequestsModule,
     CommentsModule,
+    NotificationsModule,
   ],
 })
 export class AppModule {}

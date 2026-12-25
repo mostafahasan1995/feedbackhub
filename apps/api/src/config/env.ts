@@ -1,5 +1,6 @@
 import { plainToInstance, Type } from 'class-transformer';
 import {
+  IsEmail,
   IsIn,
   IsInt,
   IsNotEmpty,
@@ -38,6 +39,39 @@ export class Env {
 
   @IsNotEmpty({ message: 'must not be empty' })
   OIDC_AUDIENCE: string;
+
+  /** The address in the browser, for the links in emails. */
+  @Matches(/^https?:\/\/[^/]+$/, {
+    message: 'must be an http address without a slash at the end',
+  })
+  PUBLIC_URL: string;
+
+  @IsNotEmpty({ message: 'must not be empty' })
+  SMTP_HOST: string;
+
+  @Type(() => Number)
+  @IsInt({ message: 'must be a port number' })
+  @Min(1, { message: 'must be a port number' })
+  @Max(65535, { message: 'must be a port number' })
+  SMTP_PORT: number;
+
+  @IsEmail(
+    { allow_display_name: true, require_tld: false },
+    { message: 'must be "Name <address>" or an address' },
+  )
+  MAIL_FROM: string;
+
+  /** The admin API of our realm. Only for deleting an account. Usually an internal address. */
+  @Matches(/^https?:\/\/.+\/admin\/realms\/[^/]+$/, {
+    message: 'must be an http address that ends in /admin/realms/<realm>',
+  })
+  KEYCLOAK_ADMIN_URL: string;
+
+  @IsNotEmpty({ message: 'must not be empty' })
+  KEYCLOAK_ADMIN_CLIENT_ID: string;
+
+  @IsNotEmpty({ message: 'must not be empty' })
+  KEYCLOAK_ADMIN_CLIENT_SECRET: string;
 
   @Type(() => Number)
   @IsInt({ message: 'must be a port number' })

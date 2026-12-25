@@ -6,7 +6,7 @@
 .track{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:0;padding:0;list-style:none}
 .track li{border-top:6px solid var(--line);padding-top:8px;font-size:14px;color:var(--soft);line-height:1.25}
 .track li.past{border-color:var(--band)}.track li.now{border-color:var(--band);color:var(--ink);font-weight:700}
-.track li.now::before{content:"";display:block;width:14px;height:14px;background:var(--band);transform:rotate(45deg);border-radius:4px 0 0 0;margin:-17px 0 3px 14px}
+.track li.now::before{content:"";display:block;width:14px;height:14px;background:var(--band);transform:rotate(45deg);border-radius:4px 0 0 0;margin-block:-17px 3px;margin-inline-start:14px}
 .box{background:var(--wash);border-radius:var(--r-l);padding:20px;display:grid;gap:14px}
 .box+.box,app-triage+.box{margin-top:16px}
 .dl{display:grid;gap:10px;margin:0}.dl div{display:flex;justify-content:space-between;gap:12px}.dl dt{color:var(--soft);flex:none}.dl dd{margin:0;font-weight:600;text-align:end}
@@ -34,3 +34,10 @@
   .lead{grid-template-columns:minmax(0,1fr);gap:14px}
   .track{grid-auto-flow:row}.track li{border-top:0;border-inline-start:6px solid var(--line);padding:4px 12px}.track li.now::before{display:none}
 }
+.cm.wait{background:var(--pink-wash);border-radius:var(--r-m);padding:16px;border:0;margin-block:8px}
+/* The queue of the triage page */
+.queue{margin-top:14px}
+.q{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:16px;align-items:center;padding:16px 0;border-top:1px solid var(--line)}
+.q p{white-space:pre-line;margin-top:2px;max-width:66ch}.q p,.q b,.q a{overflow-wrap:anywhere}
+#queue+p{margin-top:14px}
+@media(max-width:760px){.q{grid-template-columns:minmax(0,1fr) auto}.q>div:first-child{grid-column:1/-1}.q .btn{justify-self:start}}

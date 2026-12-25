@@ -10,7 +10,7 @@ import { RequestStatus } from './request';
       [style.--c]="'var(--st-' + status().color + ')'"
       [style.--p]="status().progress ?? 0"
     ></i
-    >{{ status().name }}`,
+    ><bdi>{{ status().name }}</bdi>`,
   host: { class: 'stat' },
 })
 export class StatusName {

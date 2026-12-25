@@ -89,6 +89,53 @@
         "tags": [
           "me"
         ]
+      },
+      "delete": {
+        "operationId": "MeController_remove",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "code \"admin_account\": an admin cannot leave this way",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Keycloak did not delete the user, so nothing was deleted",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "me"
+        ]
       }
     },
     "/api/me/settings": {
@@ -144,6 +191,187 @@
         ],
         "tags": [
           "me"
+        ]
+      }
+    },
+    "/api/admin/invitations": {
+      "get": {
+        "operationId": "InvitationsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InvitationDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an admin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "admin"
+        ]
+      },
+      "post": {
+        "operationId": "InvitationsController_add",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an admin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "code \"already_invited\"",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/invitations/{id}": {
+      "delete": {
+        "operationId": "InvitationsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an admin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "admin"
         ]
       }
     },
@@ -2001,6 +2229,173 @@
           "comments"
         ]
       }
+    },
+    "/api/admin/comments": {
+      "get": {
+        "operationId": "CommentsAdminController_queue",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "pending",
+              "type": "string",
+              "enum": [
+                "pending"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/QueuedCommentDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an admin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/comments/{id}/approve": {
+      "post": {
+        "operationId": "CommentsAdminController_approve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveCommentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an admin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "code \"comment_changed\": the author has just changed it",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "admin"
+        ]
+      }
     }
   },
   "info": {
@@ -2068,7 +2463,7 @@
           "code"
         ]
       },
-      "ClientSettingsDto": {
+      "PersonalSettingsDto": {
         "type": "object",
         "properties": {
           "ui.theme": {
@@ -2175,7 +2570,7 @@
             "description": "The app's values",
             "allOf": [
               {
-                "$ref": "#/components/schemas/ClientSettingsDto"
+                "$ref": "#/components/schemas/PersonalSettingsDto"
               }
             ]
           },
@@ -2247,6 +2642,48 @@
           }
         }
       },
+      "InvitationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "description": "In small letters"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "acceptedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Null until somebody has registered with it"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "createdAt",
+          "acceptedAt"
+        ]
+      },
+      "InviteDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "carol@example.com"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
       "AppSettingsDto": {
         "type": "object",
         "properties": {
@@ -2285,11 +2722,15 @@
           "notifications.emailOnComment": {
             "type": "boolean"
           },
+          "comments.requireApproval": {
+            "type": "boolean"
+          },
           "registration.policy": {
             "type": "string",
             "enum": [
               "open",
-              "domain_restricted"
+              "domain_restricted",
+              "invite_only"
             ]
           },
           "registration.allowedDomains": {
@@ -2300,9 +2741,6 @@
             "items": {
               "type": "string"
             }
-          },
-          "comments.requireApproval": {
-            "type": "boolean"
           },
           "submissions.maxPerDay": {
             "type": "integer",
@@ -2320,9 +2758,9 @@
           "list.status",
           "list.category",
           "notifications.emailOnComment",
+          "comments.requireApproval",
           "registration.policy",
           "registration.allowedDomains",
-          "comments.requireApproval",
           "submissions.maxPerDay",
           "features.similarRequests"
         ]
@@ -2365,11 +2803,15 @@
           "notifications.emailOnComment": {
             "type": "boolean"
           },
+          "comments.requireApproval": {
+            "type": "boolean"
+          },
           "registration.policy": {
             "type": "string",
             "enum": [
               "open",
-              "domain_restricted"
+              "domain_restricted",
+              "invite_only"
             ]
           },
           "registration.allowedDomains": {
@@ -2380,9 +2822,6 @@
             "items": {
               "type": "string"
             }
-          },
-          "comments.requireApproval": {
-            "type": "boolean"
           },
           "submissions.maxPerDay": {
             "type": "integer",
@@ -2637,6 +3076,58 @@
           "email",
           "displayName",
           "roles"
+        ]
+      },
+      "ClientSettingsDto": {
+        "type": "object",
+        "properties": {
+          "ui.theme": {
+            "type": "string",
+            "enum": [
+              "system",
+              "light",
+              "dark"
+            ]
+          },
+          "ui.language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ar"
+            ]
+          },
+          "list.sort": {
+            "type": "string",
+            "enum": [
+              "new",
+              "top"
+            ]
+          },
+          "list.status": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "list.category": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "notifications.emailOnComment": {
+            "type": "boolean"
+          },
+          "comments.requireApproval": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ui.theme",
+          "ui.language",
+          "list.sort",
+          "list.status",
+          "list.category",
+          "notifications.emailOnComment",
+          "comments.requireApproval"
         ]
       },
       "FeaturesDto": {
@@ -3005,6 +3496,14 @@
               }
             ]
           },
+          "status": {
+            "type": "string",
+            "enum": [
+              "visible",
+              "pending"
+            ],
+            "description": "Only its author and admins receive a pending one"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -3018,6 +3517,7 @@
           "id",
           "body",
           "author",
+          "status",
           "createdAt",
           "edited"
         ]
@@ -3034,6 +3534,87 @@
         "required": [
           "body"
         ]
+      },
+      "QueuedRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ]
+      },
+      "QueuedCommentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "body": {
+            "type": "string"
+          },
+          "author": {
+            "nullable": true,
+            "description": "Null when the user was deleted",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuthorDto"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "visible",
+              "pending"
+            ],
+            "description": "Only its author and admins receive a pending one"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "edited": {
+            "type": "boolean",
+            "description": "The author changed it later"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "request": {
+            "$ref": "#/components/schemas/QueuedRequestDto"
+          }
+        },
+        "required": [
+          "id",
+          "body",
+          "author",
+          "status",
+          "createdAt",
+          "edited",
+          "updatedAt",
+          "request"
+        ]
+      },
+      "ApproveCommentDto": {
+        "type": "object",
+        "properties": {
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The time of the last change, as the queue sent it. A newer text is not approved."
+          }
+        }
       }
     }
   }

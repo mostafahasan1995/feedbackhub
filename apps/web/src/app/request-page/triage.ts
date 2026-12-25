@@ -1,6 +1,5 @@
 import { Component, computed, inject, input, output } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { catchError, concatMap, EMPTY, Subject, tap } from 'rxjs';
 import { ApiError } from '../api/api-error';
 import { messageFor } from '../api/error-interceptor';
 import { BootstrapStore } from '../bootstrap/bootstrap-store';
@@ -8,15 +7,6 @@ import { Icon } from '../layout/icon';
 import { Messages } from '../messages/messages';
 import { FeedbackRequest, RequestStatus } from '../requests/request';
 import { RequestsApi, TriageChange } from '../requests/requests-api';
-
-interface Change {
-  id: string;
-  body: TriageChange;
-  /** The translation key of the message when it worked. */
-  done: string;
-  /** Puts the control back when it did not work. */
-  undo: () => void;
-}
 
 /** What an admin does with a request: status, pin, delete. A change is saved at once. */
 @Component({
@@ -61,7 +51,6 @@ export class Triage {
   private readonly bootstrap = inject(BootstrapStore);
   private readonly api = inject(RequestsApi);
   private readonly messages = inject(Messages);
-  private readonly changes = new Subject<Change>();
 
   /** The statuses in use, and the request's own when it is retired. */
   protected readonly statuses = computed(() => {
@@ -70,41 +59,34 @@ export class Triage {
     return inUse.some(({ id }) => id === now.id) ? inUse : [...inUse, now];
   });
 
-  constructor() {
-    // One after the other: an older answer must not come last.
-    // It does not end with the page. What the admin changed is saved, also after leaving.
-    this.changes
-      .pipe(
-        concatMap(({ id, body, done, undo }) =>
-          this.api.triage(id, body).pipe(
-            tap(() => this.messages.show(done)),
-            catchError((error: ApiError) => {
-              undo();
-              // The interceptor leaves a refused field to a form, and there is none here.
-              if (Object.keys(error.fields).length > 0) this.messages.show(messageFor(error));
-              return EMPTY;
-            }),
-          ),
-        ),
-      )
-      .subscribe();
-  }
-
   protected move(select: HTMLSelectElement): void {
-    this.changes.next({
-      id: this.request().id,
-      body: { statusId: select.value },
-      done: 'triage.moved',
-      undo: () => (select.value = this.request().status.id),
-    });
+    this.send(
+      { statusId: select.value },
+      'triage.moved',
+      () => (select.value = this.request().status.id),
+    );
   }
 
   protected pin(box: HTMLInputElement): void {
-    this.changes.next({
-      id: this.request().id,
-      body: { pinned: box.checked },
-      done: box.checked ? 'triage.pinned' : 'triage.unpinned',
-      undo: () => (box.checked = this.request().pinned),
+    this.send(
+      { pinned: box.checked },
+      box.checked ? 'triage.pinned' : 'triage.unpinned',
+      () => (box.checked = this.request().pinned),
+    );
+  }
+
+  /**
+   * It does not end with the page. What the admin changed is saved, also after leaving.
+   * `done` is the translation key of the message, and `undo` puts the control back.
+   */
+  private send(change: TriageChange, done: string, undo: () => void): void {
+    this.api.triage(this.request().id, change).subscribe({
+      next: () => this.messages.show(done),
+      error: (error: ApiError) => {
+        undo();
+        // The interceptor leaves a refused field to a form, and there is none here.
+        if (Object.keys(error.fields).length > 0) this.messages.show(messageFor(error));
+      },
     });
   }
 }

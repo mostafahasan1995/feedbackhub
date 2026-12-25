@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { RealApp, textOf } from '../../testing/real-app';
+import { RequestsApi } from '../requests/requests-api';
 import { ALICE, comment, feedbackRequest, requestPage } from '../../testing/requests';
 
 const PATCH = 'PATCH /api/admin/requests/r1';
@@ -111,6 +112,39 @@ describe('Triage', () => {
     await app.answer(PATCH, feedbackRequest({ status, pinned: true }));
     expect(pin().checked).toBe(true);
     expect(textOf(app.find('.track [aria-current="step"]'))).toBe('Planned');
+  });
+
+  it('keeps the order also when the admin leaves and opens the page again', async () => {
+    await open();
+    await app.fill('#triage-status', 's3', 'change');
+    await app.press('Board', 'header');
+    await app.answerBoard(requestPage([feedbackRequest()]));
+    await app.press('Dark mode for the reports', '.item');
+    await app.answer('GET /api/requests/r1', feedbackRequest());
+    await app.answer('GET /api/requests/r1/comments', []);
+    await togglePin();
+    // Exactly one call: the second change waits for the first.
+    const status = { ...statuses[1] };
+    const first = await app.answer(PATCH, feedbackRequest({ status }));
+    expect(first.request.body).toEqual({ statusId: 's3' });
+    const second = await app.fail(PATCH, 500);
+    expect(second.request.body).toEqual({ pinned: true });
+    expect(pin().checked).toBe(false);
+    expect(textOf(app.find('.track [aria-current="step"]'))).toBe('Planned');
+  });
+
+  it('without an answer does not hold back a change of another request', async () => {
+    await open();
+    await togglePin();
+    const api = TestBed.inject(RequestsApi);
+    api.triage('r1', { statusId: 's3' }).subscribe({ error: () => undefined });
+    api.triage('r2', { pinned: true }).subscribe();
+    await app.answer('PATCH /api/admin/requests/r2', feedbackRequest({ id: 'r2', pinned: true }));
+    // The next one of the same request still waits.
+    const first = await app.fail(PATCH, 0);
+    expect(first.request.body).toEqual({ pinned: true });
+    expect(pin().checked).toBe(false);
+    expect((await app.call(PATCH)).request.body).toEqual({ statusId: 's3' });
   });
 
   it('is on the board also when the user leaves before the answer', async () => {

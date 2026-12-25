@@ -23,13 +23,13 @@ svg{display:block;flex:none}
 .soft{color:var(--soft)}.small{font-size:14px}
 .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .push{margin-inline-start:auto}
-.skip{position:fixed;inset:8px auto auto 8px;z-index:9;background:#fff;color:#12143a;padding:10px 16px;border-radius:10px;transform:translateY(-80px)}
+.skip{position:fixed;inset-block:8px auto;inset-inline:8px auto;z-index:9;background:#fff;color:#12143a;padding:10px 16px;border-radius:10px;transform:translateY(-80px)}
 .skip:focus{transform:none}
 
 /* The skip link moves the focus here. The ring would go around the whole page. */
 main:focus{outline:0}
 /* These components draw one element of the prototype. Their own tag must not change the layout. */
-app-icon,app-mark,app-header,app-state,app-toasts,app-vote,app-filters,app-chart,app-pager,app-request-form,app-confirm,app-new-request,app-progress,app-comments,app-triage{display:contents}
+app-icon,app-mark,app-header,app-state,app-toasts,app-vote,app-filters,app-chart,app-pager,app-request-form,app-confirm,app-new-request,app-progress,app-comments,app-triage,app-delete-account{display:contents}
 
 /* Text that people write. A word can be longer than its place, for example the name of a file. */
 .item h3,.item .d,.meta,.col span,.cm .by b,.menu .who b,.dl dd{overflow-wrap:anywhere}

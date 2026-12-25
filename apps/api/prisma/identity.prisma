@@ -8,8 +8,34 @@ model User {
   votes         Vote[]
   comments      Comment[]
   settings      UserSetting[]
+  invitations   Invitation[]
+  emails        OutboxEmail[]
   /// The app settings that this admin changed last.
   savedSettings AppSetting[]
 
   @@map("users")
+}
+
+/// Accounts that were deleted. A token outlives its account by some minutes, and without this
+/// its next request would look like a first sign-in and create the user again.
+model DeletedUser {
+  id        String   @id @db.Uuid
+  deletedAt DateTime @default(now()) @map("deleted_at") @db.Timestamptz(3)
+
+  @@map("deleted_users")
+}
+
+/// Who may register while the policy is `invite_only`. Used up by the first account that comes.
+model Invitation {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// In small letters, which a check in the migration makes sure of.
+  email      String    @unique
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  acceptedAt DateTime? @map("accepted_at") @db.Timestamptz(3)
+  acceptedBy String?   @map("accepted_by") @db.Uuid
+  /// The address belongs to a person, so it goes with their account.
+  user       User?     @relation(fields: [acceptedBy], references: [id], onDelete: Cascade)
+
+  @@index([acceptedBy])
+  @@map("invitations")
 }

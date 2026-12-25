@@ -29,7 +29,7 @@ describe('Comments', () => {
     ]);
     expect(heading()).toBe('3 comments');
     expect(app.find('app-comments article p')?.textContent).toBe('<b>Me</b> too\nplease');
-    expect(app.texts('app-comments article b')).toEqual(['Bob Miller', 'You', 'Deleted account']);
+    expect(app.texts('app-comments article b')).toEqual(['Bob Miller', 'You', 'Deleted user']);
     expect(app.texts('app-comments .by .small')).toEqual([
       '2 days ago, edited',
       '2 days ago',
@@ -101,6 +101,70 @@ describe('Comments', () => {
       await app.press('Post comment');
       await app.fail(POST, 400, 'validation_failed', { body: 'In English.' });
       expect(errorOf('comment-new')).toBe('Write 1 to 600 characters.');
+    });
+  });
+
+  describe('with approval', () => {
+    const waits = comment({ id: 'k2', author: ALICE, body: 'Mine', status: 'pending' });
+    const labels = () => app.texts('app-comments article .tag');
+
+    async function openWith(roles: ('user' | 'admin')[], on = true) {
+      app = await RealApp.open('/requests/r1', {
+        roles,
+        settings: { 'comments.requireApproval': on },
+      });
+      await app.answer('GET /api/requests/r1', feedbackRequest({ commentCount: 1 }));
+      await app.answer(LIST, [comment(), waits]);
+    }
+
+    it('marks what waits, and does not count it', async () => {
+      await openWith(['user']);
+      expect(labels()).toEqual(['Waiting for approval']);
+      expect(app.texts('app-comments article.wait p')).toEqual(['Mine']);
+      expect(heading()).toBe('1 comment');
+    });
+
+    it.each([
+      [['user'], true, true],
+      [['user'], false, false],
+      [['user', 'admin'], true, false],
+    ] as [('user' | 'admin')[], boolean, boolean][])(
+      'tells %j with approval %s before they write: %s',
+      async (roles, on, told) => {
+        await openWith(roles, on);
+        expect(app.texts('#comment-new-hint')).toEqual(
+          told ? ['An admin approves comments before others see them.'] : [],
+        );
+        expect(field('comment-new').getAttribute('aria-describedby')).toBe(
+          told ? 'comment-new-hint comment-new-error' : 'comment-new-error',
+        );
+      },
+    );
+
+    // The answer decides, not the setting: it can be older than the page.
+    it.each([
+      ['pending', 'Sent for approval', 1],
+      ['visible', 'Comment posted', 2],
+    ] as const)('says what happened to a new one: %s', async (status, message, count) => {
+      await openWith(['user'], false);
+      await app.fill('#comment-new', 'New');
+      await app.press('Post comment');
+      await app.answer(POST, comment({ id: 'k3', author: ALICE, body: 'New', status }), 201);
+      expect(app.toasts).toEqual([message]);
+      expect(bodies()).toContain('New');
+      expect(heading()).toBe(count === 1 ? '1 comment' : '2 comments');
+    });
+
+    it('says when an edit waits again', async () => {
+      await open();
+      await app.press('Edit this comment');
+      await app.fill('#comment-edit', 'Better');
+      await app.press('Save');
+      const saved = comment({ id: 'k2', author: ALICE, body: 'Better', status: 'pending' });
+      await app.answer('PATCH /api/comments/k2', saved);
+      expect(app.toasts).toEqual(['Sent for approval']);
+      expect(labels()).toEqual(['Waiting for approval']);
+      expect(heading()).toBe('1 comment');
     });
   });
 

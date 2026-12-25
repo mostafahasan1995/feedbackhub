@@ -6,11 +6,11 @@ import {
   IsBoolean,
   IsEnum,
   IsInt,
-  IsUUID,
   Max,
   Min,
   ValidateIf,
 } from 'class-validator';
+import { IsId } from '../../common/id.js';
 import { Text } from '../../common/text.js';
 import { StatusColor } from '../../generated/prisma/enums.js';
 import { CategoryDto, StatusDto } from './taxonomy.dto.js';
@@ -92,6 +92,6 @@ export class OrderDto {
   })
   @IsArray()
   @ArrayUnique()
-  @IsUUID(undefined, { each: true })
+  @IsId({ each: true })
   ids: string[];
 }

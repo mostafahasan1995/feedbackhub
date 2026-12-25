@@ -5,13 +5,13 @@
       ><app-marked [text]="request().title" [search]="search()"
     /></a>
   </h3>
-  <p class="d"><app-marked [text]="request().description" [search]="search()" /></p>
+  <p class="d" dir="auto"><app-marked [text]="request().description" [search]="search()" /></p>
   <div class="meta">
     @if (request().pinned) {
       <span class="tag pinned"><app-icon name="pin" />{{ 'request.pinned' | transloco }}</span>
     }
     <app-status-name [status]="request().status" />
-    <span>{{ request().category.name }}</span>
+    <bdi>{{ request().category.name }}</bdi>
     <app-byline [author]="request().author" [date]="request().createdAt" />
   </div>
 </div>

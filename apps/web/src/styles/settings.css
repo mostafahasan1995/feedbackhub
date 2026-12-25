@@ -41,9 +41,11 @@
 .bar{display:flex;align-items:start;gap:8px}
 .tx .bar{align-items:center}.tx .bar .pip,.tx .bar .n{flex:none}
 .tx app-text-setting,.bar .f{flex:1 1 150px;max-width:280px;min-width:0}
-.tx .off{min-width:0;overflow-wrap:anywhere}
+.tx .off,.tx .mail{min-width:0;overflow-wrap:anywhere}
 .tx .more{flex-wrap:wrap}.tx .more app-text-setting{flex:none;width:96px}
 app-admin-list+app-admin-list .set:first-of-type{border-top:1px solid var(--line);padding-top:28px}
+app-delete-account .set:first-of-type{border-top:1px solid var(--line);padding-top:28px}
+#delete-word{max-width:260px}
 @media(min-width:761px){.tx.short li{grid-template-columns:minmax(0,1fr) 150px;align-items:center}}
 
 /* Not in the prototype: a name can be 24 or 40 letters without a space. */

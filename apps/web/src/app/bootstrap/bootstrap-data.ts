@@ -2,6 +2,7 @@
 export interface BootstrapData {
   user: { id: string; email: string; displayName: string; roles: ('user' | 'admin')[] };
   settings: {
+    'comments.requireApproval': boolean;
     'ui.theme': 'system' | 'light' | 'dark';
     'ui.language': 'en' | 'ar';
     'list.sort': 'new' | 'top';

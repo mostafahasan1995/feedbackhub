@@ -1,7 +1,7 @@
 /* Board */
 .board{display:grid;grid-template-columns:220px minmax(0,1fr);gap:clamp(24px,4vw,56px);padding-block:32px 56px}
 .rail{display:grid;gap:24px;align-content:start;position:sticky;top:92px;align-self:start}
-.rail h2{font:600 14px/1 var(--body);color:var(--soft);margin:0 0 8px 12px;letter-spacing:0}
+.rail h2{font:600 14px/1 var(--body);color:var(--soft);margin:0 0 8px;margin-inline-start:12px;letter-spacing:0}
 .opts{display:grid;gap:2px}
 .opt{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:0;border-radius:var(--r-s);background:none;font-weight:500;text-align:start;white-space:nowrap}
 .opt:hover{background:var(--wash)}
@@ -12,9 +12,9 @@
 .opt[aria-pressed=true] .pip{--c:currentColor!important}
 .stat{display:inline-flex;align-items:center;gap:7px;font-weight:600;color:var(--ink);white-space:nowrap}
 .tools{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:12px;margin-bottom:8px}
-.find{position:relative}.find .ic{position:absolute;inset:14px auto auto 14px;color:var(--soft);pointer-events:none}
+.find{position:relative}.find .ic{position:absolute;inset-block:14px auto;inset-inline:14px auto;color:var(--soft);pointer-events:none}
 .find .in{padding-inline:44px}
-.find kbd{position:absolute;inset:12px 12px auto auto;pointer-events:none}
+.find kbd{position:absolute;inset-block:12px auto;inset-inline:auto 12px;pointer-events:none}
 kbd{font:600 13px/22px var(--body);min-width:24px;text-align:center;border:1.5px solid var(--line);border-radius:6px;color:var(--soft);padding:0 6px;display:inline-block}
 .item{display:grid;grid-template-columns:60px minmax(0,1fr) auto;gap:18px;align-items:center;padding:16px 14px;border-radius:var(--r-m);position:relative;transition:background var(--fast)}
 .item+.item::before{content:"";position:absolute;inset:0 14px auto;height:1px;background:var(--line)}
@@ -23,7 +23,9 @@ kbd{font:600 13px/22px var(--body);min-width:24px;text-align:center;border:1.5px
 .item h3 a{text-decoration:none}.item h3 a::after{content:"";position:absolute;inset:0;border-radius:var(--r-m)}
 .item h3 a:focus-visible{outline:0}.item h3 a:focus-visible::after{outline:3px solid var(--blue)}
 .item .vote{z-index:1}
-.item .d{color:var(--soft);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;margin:3px 0 7px}
+/* One line. The prototype cuts it with -webkit-line-clamp, and then Chromium loses the … of an English text on
+   a page in Arabic. */
+.item .d{color:var(--soft);white-space:nowrap;text-overflow:ellipsis;overflow:hidden;margin:3px 0 7px}
 .meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--soft);align-items:center}
 .cc{display:flex;align-items:center;gap:7px;color:var(--soft);font-weight:600;font-variant-numeric:tabular-nums}
 .tag{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600}

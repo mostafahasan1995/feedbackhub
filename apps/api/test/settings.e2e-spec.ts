@@ -145,6 +145,7 @@ describe('settings', () => {
 
     it.each<[Key, unknown]>([
       ['registration.policy', 'domain_restricted'],
+      ['registration.policy', 'invite_only'],
       ['registration.allowedDomains', ['acme.example', 'sub.acme.example']],
       ['registration.allowedDomains', []],
       ['comments.requireApproval', true],
@@ -196,7 +197,7 @@ describe('settings', () => {
     it.each<[string, unknown]>([
       ['no.such.key', true],
       ['ui', { theme: 'dark' }],
-      ['registration.policy', 'invite_only'],
+      ['registration.policy', 'closed'],
       ['registration.policy', null],
       ['registration.allowedDomains', 'acme.example'],
       ['registration.allowedDomains', ['no domain']],

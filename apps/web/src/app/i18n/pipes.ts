@@ -18,6 +18,9 @@ export class PluralPipe implements PipeTransform {
   }
 }
 
+/** Arabic with the digits 1 2 3, as in the counts and in the fields of the app. */
+const withOurDigits = (language: string) => `${language}-u-nu-latn`;
+
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -26,9 +29,12 @@ const DAY = 24 * HOUR;
 export function ago(date: string, now: number, language: string): string {
   // The clocks of the server and of this device differ: never "in 2 seconds".
   const seconds = Math.max(0, (now - Date.parse(date)) / 1000);
-  const words = new Intl.RelativeTimeFormat(language, { numeric: 'always' });
+  const words = new Intl.RelativeTimeFormat(withOurDigits(language), { numeric: 'always' });
   if (seconds < MINUTE)
-    return new Intl.RelativeTimeFormat(language, { numeric: 'auto' }).format(0, 'second');
+    return new Intl.RelativeTimeFormat(withOurDigits(language), { numeric: 'auto' }).format(
+      0,
+      'second',
+    );
   if (seconds < HOUR) return words.format(-Math.floor(seconds / MINUTE), 'minute');
   if (seconds < DAY) return words.format(-Math.floor(seconds / HOUR), 'hour');
   const days = Math.floor(seconds / DAY);
@@ -39,7 +45,7 @@ export function ago(date: string, now: number, language: string): string {
 
 /** "in 4 hours", never too early. */
 export function inTime(seconds: number, language: string): string {
-  const words = new Intl.RelativeTimeFormat(language);
+  const words = new Intl.RelativeTimeFormat(withOurDigits(language));
   return seconds < HOUR
     ? words.format(Math.ceil(seconds / MINUTE), 'minute')
     : words.format(Math.ceil(seconds / HOUR), 'hour');

@@ -1,10 +1,12 @@
 import {
+  afterNextRender,
   Component,
   computed,
   DestroyRef,
   effect,
   ElementRef,
   inject,
+  Injector,
   signal,
   untracked,
   viewChild,
@@ -88,6 +90,9 @@ export class Board {
   private readonly tools = viewChild<ElementRef<HTMLElement>>('tools');
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
+
   constructor() {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
 
@@ -106,6 +111,16 @@ export class Board {
       if (inAddress === this.searchInAddress) return;
       this.searchInAddress = inAddress;
       this.search.set(inAddress);
+    });
+    // The browser takes the focus away from a row, or a column of the chart, that moves. This runs
+    // before they change.
+    effect(() => {
+      this.list.value();
+      this.open.mostVoted();
+      const focused = document.activeElement;
+      if (!(focused instanceof HTMLElement) || !this.host.contains(focused)) return;
+      // Does nothing for a row that is gone. That one is the task of `KeepFocus`.
+      afterNextRender(() => focused.focus({ preventScroll: true }), { injector: this.injector });
     });
     // The last request of the last page is gone, or somebody wrote a number that is too high.
     effect(() => {

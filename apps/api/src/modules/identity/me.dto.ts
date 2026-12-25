@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Text } from '../../common/text.js';
-import { ClientSettingsDto, OwnSettingsDto } from '../settings/index.js';
+import { OwnSettingsDto, PersonalSettingsDto } from '../settings/index.js';
 
 /** The signed-in user, with what they chose and what counts where they chose nothing. */
 export class MeDto {
@@ -14,7 +14,7 @@ export class MeDto {
   displayName: string;
 
   @ApiProperty({ description: "The app's values" })
-  defaults: ClientSettingsDto;
+  defaults: PersonalSettingsDto;
 
   @ApiProperty({ description: 'Only what the user has chosen' })
   own: OwnSettingsDto;

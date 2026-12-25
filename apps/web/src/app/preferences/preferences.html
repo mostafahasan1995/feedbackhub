@@ -23,7 +23,7 @@
       </div>
       <div class="fields">
         <div class="named">
-          <app-avatar [userId]="userId" [name]="name()" />
+          <app-avatar [userId]="session.userId" [name]="name()" />
           <app-text-setting
             name="name"
             label="preferences.name"
@@ -159,6 +159,10 @@
         </div>
       </div>
     </section>
+    <!-- The API refuses an admin. -->
+    @if (!session.isAdmin) {
+      <app-delete-account />
+    }
   } @else {
     <app-state kind="loading" heading="settings.loading" />
   }

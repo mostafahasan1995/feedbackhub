@@ -1,12 +1,18 @@
 import {
+  BadGatewayException,
+  ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import type { AuthenticatedUser } from '../../common/auth/index.js';
 import { PrismaService } from '../../database/prisma.service.js';
-import { SettingsService } from '../settings/index.js';
-import type { TokenClaims } from './token.service.js';
+import type { Prisma } from '../../generated/prisma/client.js';
+import { SettingsService, type SettingValue } from '../settings/index.js';
+import { IdentityAdmin } from './identity-admin.js';
+import { InvitationsService } from './invitations.service.js';
+import { InvalidTokenException, type TokenClaims } from './token.service.js';
 
 class RegistrationRefusedException extends ForbiddenException {
   constructor(reason: string) {
@@ -16,8 +22,12 @@ class RegistrationRefusedException extends ForbiddenException {
 
 @Injectable()
 export class UsersService {
+  private readonly logger = new Logger(UsersService.name);
+
   constructor(
     private readonly prisma: PrismaService,
+    private readonly identity: IdentityAdmin,
+    private readonly invitations: InvitationsService,
     private readonly settings: SettingsService,
   ) {}
 
@@ -44,35 +54,117 @@ export class UsersService {
     await this.prisma.user.updateMany({ where: { id }, data: { displayName } });
   }
 
-  private async register(claims: TokenClaims) {
-    await this.checkPolicy(claims);
-    // Two first requests can arrive together: the second insert does nothing.
-    await this.prisma.user.createMany({
-      data: {
-        id: claims.sub,
-        email: claims.email,
-        displayName: claims.name ?? claims.email.split('@')[0],
+  /**
+   * Deletes the account here and in Keycloak, or in neither. Votes and settings go with the user,
+   * and requests and comments stay without an author, by the rules of the database.
+   *
+   * One case is left: Keycloak has deleted the user, and then its answer or our commit is lost.
+   * The user is still here and can call this again as long as the token lives.
+   */
+  async remove({ id, roles }: AuthenticatedUser): Promise<void> {
+    if (roles.includes('admin')) {
+      throw new ConflictException('An admin cannot delete their own account.', {
+        errorCode: 'admin_account',
+      });
+    }
+    await this.alone(
+      id,
+      async (transaction) => {
+        // The requests first, as when somebody deletes one of them. In another order the two
+        // could wait for each other in a circle.
+        await transaction.$queryRaw`
+          SELECT 1 FROM requests r
+          WHERE r.author_id = ${id}::uuid
+            OR EXISTS (
+              SELECT 1 FROM comments c
+              WHERE c.request_id = r.id AND c.author_id = ${id}::uuid
+            )
+          ORDER BY r.id
+          FOR NO KEY UPDATE`;
+        const { count } = await transaction.user.deleteMany({ where: { id } });
+        // A second call of the same moment. The first one did everything.
+        if (count === 0) return;
+        await transaction.deletedUser.create({ data: { id } });
+        await this.identity.deleteUser(id).catch((error: unknown) => {
+          this.logger.error(error);
+          throw new BadGatewayException(
+            'The sign-in service did not delete the account, so nothing was deleted.',
+            { errorCode: 'identity_provider_failed' },
+          );
+        });
       },
-      skipDuplicates: true,
-    });
-    return this.prisma.user.findUniqueOrThrow({ where: { id: claims.sub } });
+      // More than the calls to Keycloak may take: it must not end between them and the commit.
+      { timeout: 30_000 },
+    );
   }
 
-  private async checkPolicy({ roles, email, emailVerified }: TokenClaims) {
-    if (roles.includes('admin')) return;
-    if ((await this.settings.get('registration.policy')) === 'open') return;
+  private async register(claims: TokenClaims) {
+    const { sub: id, email } = claims;
+    // Before the transaction: the settings would need a second connection inside of it.
+    const policy = await this.settings.get('registration.policy');
+    const refusal = await this.refusal(claims, policy);
+    return this.alone(id, async (transaction) => {
+      const existing = await transaction.user.findUnique({ where: { id } });
+      if (existing) return existing;
+      if (await transaction.deletedUser.findUnique({ where: { id } })) {
+        throw new InvalidTokenException();
+      }
+      if (refusal) throw refusal;
+      const user = await transaction.user.create({
+        data: {
+          id,
+          email,
+          displayName: claims.name ?? email.split('@')[0],
+        },
+      });
+      // Also when anyone may register: the admin's list says who has come.
+      const invited =
+        claims.emailVerified &&
+        (await this.invitations.accept(transaction, email, id));
+      if (policy === 'invite_only' && !invited && !isAdmin(claims)) {
+        // The user that was just written goes with the transaction.
+        throw new RegistrationRefusedException(
+          'Registration is by invitation only, and there is no open invitation for your email address.',
+        );
+      }
+      return user;
+    });
+  }
+
+  /** The first sign-in and the deletion of one account wait for each other. */
+  private alone<T>(
+    id: string,
+    work: (transaction: Prisma.TransactionClient) => Promise<T>,
+    options?: { timeout: number },
+  ): Promise<T> {
+    return this.prisma.$transaction(async (transaction) => {
+      await transaction.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`account ${id}`}, 0))`;
+      return work(transaction);
+    }, options);
+  }
+
+  /** Why the policy keeps this new person out, or nothing. The invitation comes later. */
+  private async refusal(
+    claims: TokenClaims,
+    policy: SettingValue<'registration.policy'>,
+  ) {
+    if (policy === 'open' || isAdmin(claims)) return;
+    const { email, emailVerified } = claims;
 
     if (!emailVerified) {
-      throw new RegistrationRefusedException(
+      return new RegistrationRefusedException(
         'Your email address is not verified.',
       );
     }
+    if (policy === 'invite_only') return;
     const allowed = await this.settings.get('registration.allowedDomains');
     const domain = email.slice(email.lastIndexOf('@') + 1).toLowerCase();
-    if (!allowed.some((item) => item.toLowerCase() === domain)) {
-      throw new RegistrationRefusedException(
-        'Registration is not open for the domain of your email address.',
-      );
-    }
+    if (allowed.some((item) => item.toLowerCase() === domain)) return;
+    return new RegistrationRefusedException(
+      'Registration is not open for the domain of your email address.',
+    );
   }
 }
+
+const isAdmin = ({ roles }: Pick<TokenClaims, 'roles'>) =>
+  roles.includes('admin');

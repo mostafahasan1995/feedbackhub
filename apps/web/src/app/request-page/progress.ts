@@ -21,7 +21,7 @@ import { StatusName } from '../requests/status-name';
             [class.now]="index === at()"
             [attr.aria-current]="index === at() ? 'step' : null"
           >
-            {{ step.name }}
+            <bdi>{{ step.name }}</bdi>
           </li>
         }
       </ol>

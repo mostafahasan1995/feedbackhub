@@ -24,7 +24,7 @@ import { FeedbackRequest } from '../requests/request';
         [style.height.px]="height(request)"
       >
         <b aria-hidden="true">{{ request.voteCount }}</b>
-        <span>{{ request.title }}</span>
+        <span dir="auto">{{ request.title }}</span>
         <span class="sr">{{ 'request.votes' | plural: request.voteCount }}</span>
       </a>
     }

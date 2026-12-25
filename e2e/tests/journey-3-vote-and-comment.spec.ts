@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { expectAccessible, expectVisibleFocusRing, tabTo } from '../support/accessibility.ts';
+import { mailpit } from '../support/env.ts';
 import { signIn } from '../support/sign-in.ts';
 
-test('journey 3: open a request, vote, comment, edit, delete', async ({ page }) => {
+test('journey 3: open a request, vote, comment, edit, delete', async ({ page, request }) => {
   const title = 'Printing cuts off the last column';
   const text = `Journey three ${Date.now()}`;
   await signIn(page, 'bob', '/?q=Printing+cuts');
@@ -43,6 +44,13 @@ test('journey 3: open a request, vote, comment, edit, delete', async ({ page }) 
   const comment = page.getByRole('article').filter({ hasText: text });
   await expect(comment).toContainText('You');
   await expect(field).toHaveValue('');
+
+  // Alice wrote the request. The API looks for new emails every five seconds.
+  const search = new URLSearchParams({ query: `to:alice@feedbackhub.test "${text}"` });
+  const emails = async () => (await request.get(`${mailpit}/api/v1/search?${search}`)).json();
+  await expect.poll(emails, { timeout: 20_000 }).toMatchObject({
+    messages: [{ Subject: `New comment on “${title}”` }],
+  });
 
   await comment.getByRole('button', { name: 'Edit this comment' }).press('Enter');
   const edit = page.getByLabel('Edit comment');

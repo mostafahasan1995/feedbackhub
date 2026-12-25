@@ -2,7 +2,7 @@
 
 An internal product feedback board. People submit requests, vote and comment; admins set the status, pin and moderate.
 
-Status: the board works. People find, submit, edit and delete requests, vote and comment, see similar requests while they write, and set their name, theme and defaults. An admin sets the status, pins, moderates, and changes the categories, the statuses and the rules of the board.
+Status: the board works. People find, submit, edit and delete requests, vote and comment, see similar requests while they write, and set their name, theme and defaults. An admin sets the status, pins, moderates, and changes the categories, the statuses and the rules of the board. Comments can wait for approval, registration can be by invitation, a new comment sends an email, people can delete their account, and everything is there in English and Arabic.
 
 ## Documents
 - `DECISIONS.md`: what was chosen, the options, and why.
@@ -32,7 +32,7 @@ The first start takes some minutes: Docker builds both images, and Keycloak crea
 | `http://localhost:8090` | the app; `/api/docs` shows the routes of the API |
 | `http://localhost:8090/auth/realms/feedbackhub/account/` | account page: sign in or register |
 | `http://localhost:8090/auth/admin/` | Keycloak console, user `admin`, password `KEYCLOAK_BOOTSTRAP_ADMIN_PASSWORD` |
-| `http://localhost:8025` | Mailpit: every email the stack sends |
+| `http://localhost:8025` | Mailpit: every email the stack sends, from Keycloak and from the app. None leaves the machine |
 | `localhost:5432` | PostgreSQL: databases `feedbackhub`, `feedbackhub_test` (tests) and `feedbackhub_shadow` (`prisma migrate dev`), user `feedbackhub`, password `APP_DB_PASSWORD` |
 
 - Sign in as `admin@feedbackhub.test` (password `SEED_ADMIN_PASSWORD`), `alice@feedbackhub.test` or `bob@feedbackhub.test` (password `SEED_USER_PASSWORD`).
@@ -87,7 +87,7 @@ npm run e2e
 
 - On Windows leave out the second line: the tests use Edge.
 - On Linux the browser may need system packages: `npx playwright install --with-deps chromium`.
-- One journey only: `npm run e2e -- journey-0`. The address of the stack is `PUBLIC_URL` in `.env`.
+- One journey only: `npm run e2e -- journey-0`. The address of the stack is `PUBLIC_URL` in `.env`. Journey 3 looks for its email in Mailpit, on `http://localhost:8025` or on `MAILPIT_URL`.
 
 ### The API
 Needs Node 24.22.2 (`.nvmrc`) and the stack above. In `apps/api`:
@@ -101,6 +101,7 @@ npm run start:dev
 - `http://localhost:8090/api/docs` shows the routes; `/api/health/live` and `/api/health/ready` show the state.
 - `npm run seed` adds demo data: the three users, 22 requests, votes and comments. It never changes a row that is there, so it can run again. It leaves out the requests whose category or status an admin has deleted.
 - `npm run check` runs lint, type check and tests. The tests empty `feedbackhub_test` at every start. They refuse a database whose name does not end in `_test`.
+- Emails go to `SMTP_HOST` and `SMTP_PORT`, plain SMTP without a password: Mailpit here. They leave a few seconds after the comment. One that fails is tried again after 1, 2, 4 and 8 minutes, and the log names it.
 - Addresses and secrets are environment variables; `.env.example` lists them. The API stops at the start when one is missing or wrong, and names it.
 - The rules of the board, for example who can register and how many requests a person may submit in 24 hours, are in the database. An admin changes them in the app under "Admin", and they count from the next request on.
 

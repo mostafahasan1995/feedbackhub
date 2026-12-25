@@ -2,6 +2,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { createTestApp } from './support/app.js';
 import { PrismaService } from '../src/database/prisma.service.js';
+import { IdentityAdmin } from '../src/modules/identity/index.js';
 import {
   addRequest,
   categories,
@@ -24,6 +25,7 @@ const matrix: Row[] = [
   ['GET /api/me', 401, 200, 200],
   ['PATCH /api/me', 401, 200, 200],
   ['PATCH /api/me/settings', 401, 200, 200],
+  ['DELETE /api/me', 401, 204, 409],
   ['GET /api/requests', 401, 200, 200],
   ['POST /api/requests', 401, 201, 201],
   ['GET /api/requests/similar', 401, 200, 200],
@@ -32,6 +34,11 @@ const matrix: Row[] = [
   ['DELETE /api/requests/:id', 401, 403, 204],
   ['PUT /api/requests/:id/vote', 401, 200, 200],
   ['DELETE /api/requests/:id/vote', 401, 200, 200],
+  ['GET /api/admin/comments', 401, 403, 200],
+  ['POST /api/admin/comments/:id/approve', 401, 403, 200],
+  ['GET /api/admin/invitations', 401, 403, 200],
+  ['POST /api/admin/invitations', 401, 403, 201],
+  ['DELETE /api/admin/invitations/:id', 401, 403, 204],
   ['PATCH /api/admin/requests/:id', 401, 403, 200],
   ['GET /api/admin/settings', 401, 403, 200],
   ['PATCH /api/admin/settings', 401, 403, 200],
@@ -70,6 +77,7 @@ const bodies: Record<string, object> = {
   'POST /api/requests/:id/comments': { body: 'Hello' },
   'PATCH /api/comments/:id': { body: 'Changed' },
   'PATCH /api/admin/requests/:id': { pinned: true },
+  'POST /api/admin/invitations': { email: 'dave@example.com' },
   'PATCH /api/admin/settings': { 'ui.theme': 'dark' },
   'POST /api/admin/categories': { name: 'From the matrix' },
   'PUT /api/admin/categories/order': { ids: Object.values(categories) },
@@ -117,7 +125,12 @@ describe('role matrix', () => {
   let prisma: PrismaService;
 
   beforeAll(async () => {
-    app = await createTestApp();
+    app = await createTestApp({
+      override: (builder) =>
+        builder
+          .overrideProvider(IdentityAdmin)
+          .useValue({ deleteUser: async () => undefined }),
+    });
     prisma = app.get(PrismaService);
   });
   afterAll(async () => {
@@ -145,10 +158,14 @@ describe('role matrix', () => {
         comments: ['visible'],
       });
       const comment = await prisma.comment.findFirstOrThrow();
+      const invitation = await prisma.invitation.create({
+        data: { email: 'carol@example.com' },
+      });
       // Not used by bob's request, so that it can be deleted.
       const idOf: Record<string, string> = {
         requests: id,
         comments: comment.id,
+        invitations: invitation.id,
         categories: categories.question,
         statuses: statuses.planned,
       };

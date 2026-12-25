@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { reducedMotion } from '../../testing/browser';
 import { RealApp, textOf } from '../../testing/real-app';
 import { ALICE, feedbackRequest, manyRequests, requestPage } from '../../testing/requests';
+import { RequestsApi } from '../requests/requests-api';
 
 const LIST = 'GET /api/requests';
 
@@ -192,6 +193,23 @@ describe('Board', () => {
     expect(app.texts('app-request-row h3')).toEqual(['A bug']);
   });
 
+  // On a page in Arabic, an English "Bug (old)" would end in the wrong bracket at the wrong end.
+  it('reads what people wrote in its own direction', async () => {
+    const category = { id: 'c1', name: 'Bug (old)' };
+    const status = { id: 's1', name: 'New (2)', color: 'blue', progress: 0 } as const;
+    app = await RealApp.open('/', {
+      open: [feedbackRequest()],
+      data: { categories: [category], statuses: [{ ...status, isDefault: true }] },
+    });
+    await app.answer(LIST, requestPage([feedbackRequest({ category, status })]));
+    // The browser puts the "…" of a text that is too long where this direction ends.
+    expect(app.find('.item .d')?.getAttribute('dir')).toBe('auto');
+    expect(app.find('.col span')?.getAttribute('dir')).toBe('auto');
+    expect(app.texts('.item .meta bdi').slice(0, 2)).toEqual(['New (2)', 'Bug (old)']);
+    expect(app.texts('.rail bdi')).toEqual(['New (2)', 'Bug (old)']);
+    expect(app.texts('.who bdi')).toHaveLength(1);
+  });
+
   it('shows on a row what the API says', async () => {
     app = await RealApp.open('/');
     const items = [
@@ -209,7 +227,7 @@ describe('Board', () => {
     expect(first.classList).toContain('pin');
     expect(textOf(first.querySelector('.cc'))).toBe('11 comment');
     expect(meta(second)).toEqual(['New', 'Bug', 'You, 3 days ago']);
-    expect(meta(third)).toEqual(['New', 'Bug', 'Deleted account, 3 days ago']);
+    expect(meta(third)).toEqual(['New', 'Bug', 'Deleted user, 3 days ago']);
     expect(textOf(app.find('.board [role="status"]'))).toBe('3 requests found');
   });
 
@@ -305,6 +323,55 @@ describe('Board', () => {
     expect(query(await app.answer(LIST, next))).toMatchObject({ page: '3' });
     expect(app.texts('app-request-row')).toHaveLength(3);
     expect(app.texts('.pager .soft')).toEqual(['21 to 23 of 23']);
+  });
+
+  it('keeps the focus on a title whose row moves when the board loads again', async () => {
+    app = await RealApp.open('/');
+    const [one, two, three] = manyRequests(3);
+    await app.answer(LIST, requestPage([one, two, three]));
+    for (const items of [
+      [three, one, two],
+      [two, three, one],
+    ]) {
+      const title = app.control(three.title, '.item');
+      title.focus();
+      TestBed.inject(RequestsApi).triage('r3', { pinned: true }).subscribe();
+      await app.answer('PATCH /api/admin/requests/r3', three);
+      await app.answerBoard(requestPage(items));
+      expect(app.texts('.item h3')).toEqual(items.map(({ title }) => title));
+      expect(document.activeElement).toBe(title);
+    }
+    // The user has gone on to another place meanwhile.
+    const box = app.find('#q')!;
+    box.focus();
+    TestBed.inject(RequestsApi).triage('r3', { pinned: false }).subscribe();
+    await app.answer('PATCH /api/admin/requests/r3', three);
+    await app.answerBoard(requestPage([one, two, three]));
+    expect(document.activeElement).toBe(box);
+  });
+
+  it('keeps the focus on a column of the chart that moves', async () => {
+    const [one, two, three] = manyRequests(3);
+    app = await RealApp.open('/', { open: [one, two, three] });
+    await app.answer(LIST, requestPage([one, two, three]));
+    // Only some of the columns are moved, and each of them can have the focus.
+    for (const id of ['r1', 'r2', 'r3']) {
+      for (const order of [
+        [three, one, two],
+        [two, three, one],
+        [one, two, three],
+      ]) {
+        const column = app.find(`.col[data-k="${id}"]`)!;
+        column.focus();
+        TestBed.inject(RequestsApi).triage('r1', { pinned: true }).subscribe();
+        await app.answer('PATCH /api/admin/requests/r1', one);
+        await app.answerBoard(requestPage([one, two, three]), requestPage(order));
+        expect(app.all('.col').map(({ dataset }) => dataset['k'])).toEqual(
+          order.map((request) => request.id),
+        );
+        expect(document.activeElement).toBe(column);
+      }
+    }
   });
 
   it('lets the rows slide to their new places', async () => {

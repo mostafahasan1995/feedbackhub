@@ -47,5 +47,6 @@ export class Header {
     if (this.path() === '/') return 'page';
     return this.path().startsWith('/requests/') ? 'true' : null;
   });
+  protected readonly onTriage = computed(() => (this.path() === '/triage' ? 'page' : null));
   protected readonly onAdmin = computed(() => (this.path().startsWith('/admin/') ? 'page' : null));
 }

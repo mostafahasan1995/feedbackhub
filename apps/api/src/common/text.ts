@@ -10,8 +10,12 @@ interface Limits {
   optional?: boolean;
 }
 
-/** One sign that people can see. A name of zero-width spaces would look like no name at all. */
-const VISIBLE = /[^\p{Cc}\p{Cf}\p{Cs}\p{Z}\p{Default_Ignorable_Code_Point}]/u;
+/**
+ * One sign that people can see. A name of zero-width spaces would look like no name at all.
+ * U+2800 is braille without a dot, and U+FFFC stands for a picture that is not there.
+ */
+const VISIBLE =
+  /[^\p{Cc}\p{Cf}\p{Cs}\p{Z}\p{Default_Ignorable_Code_Point}\u2800\uFFFC]/u;
 
 /**
  * Text from outside: without the spaces around it, and with a length that the database accepts.

@@ -33,6 +33,7 @@ const NO_NUMBER = 'NaN';
       [value]="text()"
       (input)="typed.emit(field.value)"
       (change)="commit(field)"
+      (blur)="leave(field)"
       (keydown.enter)="commit(field)"
       #field
     />
@@ -82,6 +83,14 @@ export class TextSetting {
     computation: ({ value, state }, before) =>
       state === 'saved' || !before ? value : before.value,
   });
+
+  /**
+   * The value of a number field is "" for text that is no number. When it was empty before, the
+   * browser sees no change, neither when such text comes nor when it goes.
+   */
+  protected leave(field: HTMLInputElement): void {
+    if (field.validity.badInput || this.refusal()) this.commit(field);
+  }
 
   protected commit(field: HTMLInputElement): void {
     // The field says "" for such text, and "" can be a good answer.

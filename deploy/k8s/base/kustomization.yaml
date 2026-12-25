@@ -17,4 +17,9 @@ configMapGenerator:
     literals:
       - OIDC_JWKS_URI=http://keycloak:8080/auth/realms/feedbackhub/protocol/openid-connect/certs
       - OIDC_AUDIENCE=feedbackhub-api
+      - KEYCLOAK_ADMIN_URL=http://keycloak:8080/auth/admin/realms/feedbackhub
+      - KEYCLOAK_ADMIN_CLIENT_ID=feedbackhub-api
+      - SMTP_HOST=mailpit
+      - SMTP_PORT=1025
+      - MAIL_FROM=FeedbackHub <no-reply@feedbackhub.test>
       - LOG_LEVEL=info

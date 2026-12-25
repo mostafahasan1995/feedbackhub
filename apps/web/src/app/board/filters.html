@@ -60,7 +60,7 @@
         [attr.aria-pressed]="view().category === category.id"
         (click)="choose.emit({ category: category.id })"
       >
-        {{ category.name }}
+        <bdi>{{ category.name }}</bdi>
       </button>
     }
   </div>

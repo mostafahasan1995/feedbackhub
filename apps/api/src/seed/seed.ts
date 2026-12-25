@@ -9,11 +9,16 @@ const demoId = (block: number, index: number) =>
 
 /**
  * Adds the demo data. It never changes or deletes a row that is there, and it does not bring back
- * a category or a status that an admin has deleted: the requests that need one are left out.
+ * a category or a status that an admin has deleted: the requests that need one are left out. Nor
+ * does it bring back a user who has deleted the account: what they wrote has no author then.
  */
 export async function seed(prisma: PrismaClient): Promise<void> {
   const now = Date.now();
   const before = (days: number) => new Date(now - days * day);
+  const deleted = await prisma.deletedUser.findMany();
+  const isHere = (id: string) => !deleted.some((user) => user.id === id);
+  const authorOf = (person: keyof typeof users) =>
+    isHere(users[person].id) ? users[person].id : null;
 
   const requestRows = requests.map((request, index) => ({
     id: demoId(3, index),
@@ -21,7 +26,7 @@ export async function seed(prisma: PrismaClient): Promise<void> {
     description: request.description,
     categoryId: categories[request.category],
     statusId: statuses[request.status],
-    authorId: users[request.author].id,
+    authorId: authorOf(request.author),
     pinned: request.pinned ?? false,
     createdAt: before(request.daysAgo),
     updatedAt: before(request.daysAgo),
@@ -40,7 +45,7 @@ export async function seed(prisma: PrismaClient): Promise<void> {
     .map(({ requestId, author, daysAgo, body }, index) => ({
       id: demoId(4, index),
       requestId,
-      authorId: users[author].id,
+      authorId: authorOf(author),
       body,
       createdAt: before(daysAgo),
       updatedAt: before(daysAgo),
@@ -60,10 +65,13 @@ export async function seed(prisma: PrismaClient): Promise<void> {
 
   const skipDuplicates = true;
   await prisma.$transaction([
-    prisma.user.createMany({ data: Object.values(users), skipDuplicates }),
+    prisma.user.createMany({
+      data: Object.values(users).filter(({ id }) => isHere(id)),
+      skipDuplicates,
+    }),
     prisma.request.createMany({ data: possible, skipDuplicates }),
     prisma.vote.createMany({
-      data: voteRows.filter(isPossible),
+      data: voteRows.filter((row) => isPossible(row) && isHere(row.userId)),
       skipDuplicates,
     }),
     prisma.comment.createMany({

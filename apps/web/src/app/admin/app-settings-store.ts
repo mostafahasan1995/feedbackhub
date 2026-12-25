@@ -6,7 +6,7 @@ import { SettingsStore } from '../settings/settings-store';
 
 /** The answer of `GET /api/admin/settings`: the app's own values, without anybody's choice. */
 export type AppSettings = BootstrapData['settings'] & {
-  'registration.policy': 'open' | 'domain_restricted';
+  'registration.policy': 'open' | 'domain_restricted' | 'invite_only';
   'registration.allowedDomains': string[];
   'comments.requireApproval': boolean;
   'submissions.maxPerDay': number;

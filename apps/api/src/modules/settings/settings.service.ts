@@ -15,6 +15,7 @@ import {
   type ClientSettingsDto,
   type FeaturesDto,
   type OwnSettingsDto,
+  type PersonalSettingsDto,
   type UpdateAppSettingsDto,
   type UpdateOwnSettingsDto,
 } from './settings.dto.js';
@@ -45,6 +46,21 @@ export class SettingsService {
   async get<K extends SettingKey>(key: K): Promise<SettingValue<K>> {
     const rows = await this.prisma.appSetting.findMany({ where: { key } });
     return { ...defaults, ...(await this.usable(rows)) }[key];
+  }
+
+  /** The value for one user: their own choice, or else the app's. */
+  async forPerson<K extends SettingKey>(
+    userId: string,
+    key: K,
+    client: Prisma.TransactionClient = this.prisma,
+  ): Promise<SettingValue<K>> {
+    const ofApp = await client.appSetting.findMany({ where: { key } });
+    const own = await client.userSetting.findMany({ where: { userId, key } });
+    return {
+      ...defaults,
+      ...(await this.usable(ofApp)),
+      ...(registry[key].overridable && (await this.usable(own))),
+    }[key];
   }
 
   /** The app's values of all settings. */
@@ -82,7 +98,7 @@ export class SettingsService {
   /** For the page of the user: what counts without them, and what they have chosen. */
   async forUser(
     userId: string,
-  ): Promise<{ defaults: ClientSettingsDto; own: OwnSettingsDto }> {
+  ): Promise<{ defaults: PersonalSettingsDto; own: OwnSettingsDto }> {
     const [ofApp, own] = await Promise.all([
       this.forAdmin(),
       this.ownValues(userId),
@@ -92,7 +108,7 @@ export class SettingsService {
         .filter((key) => registry[key].overridable)
         .map((key) => [key, ofApp[key]]),
     );
-    return { defaults: defaults as unknown as ClientSettingsDto, own };
+    return { defaults: defaults as unknown as PersonalSettingsDto, own };
   }
 
   /** Saves all of the changes or none. The keys and the types are checked already. */

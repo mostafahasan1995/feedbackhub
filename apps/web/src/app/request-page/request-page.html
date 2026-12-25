@@ -26,7 +26,7 @@
                   [name]="request.author?.displayName ?? ''"
                 />
                 <app-byline [author]="request.author" [date]="request.createdAt" />
-                <span>{{ request.category.name }}</span>
+                <bdi>{{ request.category.name }}</bdi>
                 @if (request.pinned) {
                   <span class="tag pinned"
                     ><app-icon name="pin" />{{ 'request.pinned' | transloco }}</span
