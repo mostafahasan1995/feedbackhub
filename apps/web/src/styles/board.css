@@ -23,7 +23,9 @@ kbd{font:600 13px/22px var(--body);min-width:24px;text-align:center;border:1.5px
 .item h3 a{text-decoration:none}.item h3 a::after{content:"";position:absolute;inset:0;border-radius:var(--r-m)}
 .item h3 a:focus-visible{outline:0}.item h3 a:focus-visible::after{outline:3px solid var(--blue)}
 .item .vote{z-index:1}
-.item .d{color:var(--soft);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;margin:3px 0 7px}
+/* One line. The prototype cuts it with -webkit-line-clamp, and then Chromium loses the … of an English text on
+   a page in Arabic. */
+.item .d{color:var(--soft);white-space:nowrap;text-overflow:ellipsis;overflow:hidden;margin:3px 0 7px}
 .meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--soft);align-items:center}
 .cc{display:flex;align-items:center;gap:7px;color:var(--soft);font-weight:600;font-variant-numeric:tabular-nums}
 .tag{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600}

@@ -14,6 +14,8 @@ import {
   TranslocoLoader,
   TranslocoService,
 } from '@jsverse/transloco';
+import { tap } from 'rxjs';
+import { Appearance } from '../appearance/appearance';
 
 /** One entry per language. The build turns each file into a script with a hash in its name. */
 const FILES: Record<string, () => Promise<{ default: Translation }>> = {
@@ -57,7 +59,8 @@ export function provideTranslations(): (Provider | EnvironmentProviders)[] {
     // Runs beside the sign-in, so the first screen has its texts.
     provideAppInitializer(() => {
       const transloco = inject(TranslocoService);
-      return transloco.load(transloco.getActiveLang());
+      const appearance = inject(Appearance);
+      return transloco.load(transloco.getActiveLang()).pipe(tap(() => appearance.confirm()));
     }),
   ];
 }

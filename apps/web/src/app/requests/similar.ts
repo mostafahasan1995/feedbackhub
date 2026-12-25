@@ -27,7 +27,8 @@ const AT_LEAST = 3;
         @for (request of found(); track request.id) {
           <div>
             <a [href]="'/requests/' + request.id" target="_blank"
-              >{{ request.title }}<span class="sr"> {{ 'form.newTab' | transloco }}</span></a
+              ><bdi>{{ request.title }}</bdi
+              ><span class="sr"> {{ 'form.newTab' | transloco }}</span></a
             >
             <span>{{ 'form.votes' | plural: request.voteCount }}</span>
           </div>

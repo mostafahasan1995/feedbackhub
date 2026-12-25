@@ -112,9 +112,11 @@ export class Board {
       this.searchInAddress = inAddress;
       this.search.set(inAddress);
     });
-    // The browser takes the focus away from a row that moves. This runs before the rows change.
+    // The browser takes the focus away from a row, or a column of the chart, that moves. This runs
+    // before they change.
     effect(() => {
       this.list.value();
+      this.open.mostVoted();
       const focused = document.activeElement;
       if (!(focused instanceof HTMLElement) || !this.host.contains(focused)) return;
       // Does nothing for a row that is gone. That one is the task of `KeepFocus`.

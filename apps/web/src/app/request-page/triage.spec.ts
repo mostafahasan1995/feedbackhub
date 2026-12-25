@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { RealApp, textOf } from '../../testing/real-app';
+import { RequestsApi } from '../requests/requests-api';
 import { ALICE, comment, feedbackRequest, requestPage } from '../../testing/requests';
 
 const PATCH = 'PATCH /api/admin/requests/r1';
@@ -130,6 +131,20 @@ describe('Triage', () => {
     expect(second.request.body).toEqual({ pinned: true });
     expect(pin().checked).toBe(false);
     expect(textOf(app.find('.track [aria-current="step"]'))).toBe('Planned');
+  });
+
+  it('without an answer does not hold back a change of another request', async () => {
+    await open();
+    await togglePin();
+    const api = TestBed.inject(RequestsApi);
+    api.triage('r1', { statusId: 's3' }).subscribe({ error: () => undefined });
+    api.triage('r2', { pinned: true }).subscribe();
+    await app.answer('PATCH /api/admin/requests/r2', feedbackRequest({ id: 'r2', pinned: true }));
+    // The next one of the same request still waits.
+    const first = await app.fail(PATCH, 0);
+    expect(first.request.body).toEqual({ pinned: true });
+    expect(pin().checked).toBe(false);
+    expect((await app.call(PATCH)).request.body).toEqual({ statusId: 's3' });
   });
 
   it('is on the board also when the user leaves before the answer', async () => {

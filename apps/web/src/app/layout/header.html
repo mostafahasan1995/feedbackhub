@@ -35,7 +35,9 @@
       <div class="who">
         <app-avatar [userId]="session.userId" [name]="name()" />
         <div>
-          <b>{{ name() }}</b>
+          <b
+            ><bdi>{{ name() }}</bdi></b
+          >
           <div class="small soft">
             {{ (session.isAdmin ? 'shell.admin' : 'shell.employee') | transloco }}
           </div>

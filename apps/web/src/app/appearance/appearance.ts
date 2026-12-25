@@ -35,16 +35,28 @@ export class Appearance {
     });
   }
 
+  /**
+   * At the start, theme-init.js has put the language from the memory on the page. When its texts did
+   * not come, the page is in English, and has to say so.
+   */
+  confirm(): void {
+    if (!this.hasTexts(this.html.lang)) this.turnTo('en');
+  }
+
   private hasTexts(language: string): boolean {
     return Object.keys(this.transloco.getTranslation(language)).length > 0;
   }
 
   /** Texts, direction and the memory for the next start: all together. */
   private speak({ theme, language }: { theme: Theme; language: string }): void {
+    this.turnTo(language);
+    this.remember(theme, language);
+  }
+
+  private turnTo(language: string): void {
     this.html.lang = language;
     this.html.dir = language === 'ar' ? 'rtl' : 'ltr';
     this.transloco.setActiveLang(language);
-    this.remember(theme, language);
   }
 
   private remember(theme: Theme, language: string): void {

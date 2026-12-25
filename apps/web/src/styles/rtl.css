@@ -3,6 +3,13 @@
 [dir=rtl] .sw:checked::after{transform:translateX(-20px)}
 [dir=rtl] .ic.turns{transform:scaleX(-1)}
 
+/* Gabarito and Figtree have no Arabic letters. These are plain fonts that do, on Windows, on Apple's
+   devices and on Linux, before the browser takes any font it finds. */
+html[lang=ar]{
+  --display:Gabarito,system-ui,"Segoe UI","SF Arabic","Geeza Pro","Noto Sans Arabic",Tahoma,sans-serif;
+  --body:Figtree,system-ui,"Segoe UI","SF Arabic","Geeza Pro","Noto Sans Arabic",Tahoma,sans-serif;
+}
+
 /* Arabic letters are joined, and their dots need room above and below. */
 [lang=ar] :is(h1,h2,h3){letter-spacing:0;line-height:1.35}
 

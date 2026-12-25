@@ -30,6 +30,7 @@ describe('Similar requests', () => {
       'Dark mode (opens in a new tab)',
       '{{title}} <b>x</b> (opens in a new tab)',
     ]);
+    expect(app.texts('dialog .dupe a bdi')).toEqual(found.map(({ title }) => title));
     expect(app.texts('dialog .dupe a + span')).toEqual(['3 votes', '1 vote']);
     const [link] = app.all('dialog .dupe a');
     expect(link.getAttribute('href')).toBe('/requests/r7');

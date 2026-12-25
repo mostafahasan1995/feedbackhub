@@ -49,6 +49,7 @@ describe('Request page', () => {
     expect(app.find('.prose')?.textContent).toBe('Line one\n<img src=x onerror=alert(1)>');
     expect(app.find('.prose img')).toBeNull();
     expect(textOf(app.find('.lead .meta'))).toBe('BMBob Miller, 3 days agoBugPinned');
+    expect(app.texts('.lead .meta bdi')).toEqual(['Bob Miller', 'Bug']);
     expect(app.texts('.dl dd')).toEqual(['New', 'Bug', '2', 'now']);
     expect(app.find('.vote')?.getAttribute('aria-label')).toBe(
       'Upvote: <b>Bold</b> title, 2 votes',
@@ -63,6 +64,7 @@ describe('Request page', () => {
   ])('marks the progress of status %s', async (id, name, progress, steps, past, now) => {
     await open(feedbackRequest({ status: { id, name, color: 'blue', progress } }));
     expect(app.texts('.track li')).toEqual(steps);
+    expect(app.texts('.track bdi')).toEqual(steps);
     expect(app.texts('.track .past')).toEqual(past);
     expect(app.texts('.track [aria-current="step"]')).toEqual([now]);
   });

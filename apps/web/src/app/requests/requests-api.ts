@@ -4,6 +4,8 @@ import {
   catchError,
   concatMap,
   EMPTY,
+  groupBy,
+  mergeMap,
   MonoTypeOperatorFunction,
   Observable,
   Subject,
@@ -38,12 +40,20 @@ export class RequestsApi {
    */
   readonly saved = this.saves.asObservable();
 
-  /** Changes of requests that are there already, one after the other. */
-  private readonly queue = new Subject<Observable<unknown>>();
+  /** Changes of requests that are there already. */
+  private readonly queue = new Subject<{ id: string; call: Observable<unknown> }>();
 
   constructor() {
     // An older answer must not come last, also when the page was left and opened again meanwhile.
-    this.queue.pipe(concatMap((call) => call.pipe(catchError(() => EMPTY)))).subscribe();
+    // So the changes of one request go one after the other. Those of another one do not wait.
+    this.queue
+      .pipe(
+        groupBy(({ id }) => id),
+        mergeMap((ofOne) =>
+          ofOne.pipe(concatMap(({ call }) => call.pipe(catchError(() => EMPTY)))),
+        ),
+      )
+      .subscribe();
   }
 
   create(draft: RequestDraft): Observable<FeedbackRequest> {
@@ -63,7 +73,7 @@ export class RequestsApi {
           this.saves.next({ id, change: { title, description, category, updatedAt } }),
         ),
       );
-    return this.inTurn(call);
+    return this.inTurn(id, call);
   }
 
   triage(id: string, change: TriageChange): Observable<FeedbackRequest> {
@@ -73,16 +83,16 @@ export class RequestsApi {
         this.saves.next({ id, change: { status, pinned, updatedAt } }),
       ),
     );
-    return this.inTurn(call);
+    return this.inTurn(id, call);
   }
 
   remove(id: string): Observable<void> {
     return this.http.delete<void>(`/api/requests/${id}`).pipe(this.counted());
   }
 
-  /** Sends the call when the ones before it are answered. Nobody can take it back. */
-  private inTurn<Answer>(call: Observable<Answer>): Observable<Answer> {
-    return new Observable((caller) => this.queue.next(call.pipe(tap(caller))));
+  /** Sends the call when the ones before it, for the same request, are done. Nobody can take it back. */
+  private inTurn<Answer>(id: string, call: Observable<Answer>): Observable<Answer> {
+    return new Observable((caller) => this.queue.next({ id, call: call.pipe(tap(caller)) }));
   }
 
   private counted<Answer>(): MonoTypeOperatorFunction<Answer> {
