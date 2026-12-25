@@ -57,6 +57,7 @@ The [prototype](docs/design/prototype.html) shows more than the brief asks. Thes
 
 - **Sign-in with GitHub was never tried with real keys.** The redirect to GitHub and its return address were checked with made-up keys ([T-02](docs/ai-log/T-02.md)).
 - **Keycloak has its defaults:** no lock after many wrong passwords, no password rules, no "forgot password". Decide this before anything public.
+- **After a restart of PostgreSQL alone, the first sign-in fails** ([issue #36](https://github.com/mostafahasan1995/feedbackhub/issues/36)). Tried with the images of `compose.yaml`: it failed after 5 of 5 restarts, while Keycloak said it was ready, and worked again after one to three attempts. Keycloak uses database connections that are already closed, and shows the sign-in form again as if the password were wrong. Restarting Keycloak after the database avoids it ([T-26](docs/ai-log/T-26.md)).
 - **`npm audit --omit=dev` reports four high findings in the API**, all below Prisma's command line, none reachable by a request:
   - `effect` 3.20.0 is loaded by `prisma migrate deploy`, which runs once before the API starts. The running API and the seed do not load it. The affected function, `Schema.TemplateLiteral`, is not used by Prisma's configuration package.
   - `mysql2` 3.24.4 is loaded only by `prisma studio` on a MySQL address. We use neither.

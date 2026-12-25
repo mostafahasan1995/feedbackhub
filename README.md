@@ -46,6 +46,7 @@ docker compose exec postgres psql -U postgres -c "CREATE DATABASE feedbackhub_sh
 ```
 
   Or start again with `docker compose --profile full down -v`, which deletes all local data.
+- After a restart of PostgreSQL alone, the first sign-in can be refused as if the password were wrong. Try again, or avoid it with `docker compose restart keycloak`.
 
 ### A released version
 Each version tag has its images in GitHub's registry. To run them instead of building, check out that tag, set `VERSION` in `.env` to it, for example `VERSION=v0.1.0`, and add the release file:
