@@ -237,7 +237,7 @@ The reasons in this entry are written by the agent. The owner has not discussed 
 - A mock of the database cannot show that a unique index stops the second vote. PostgreSQL can.
 - The tokens are really signed and really checked. A test that switches the check off proves nothing about it.
 - The browser finds what no other layer sees. In T-05 a deep link was lost after the sign-in while every other test was green. In T-07 axe found a button whose name did not hold its visible text.
-- A browser journey is slow, and it says that something is wrong but not where. So there are 15 browser tests beside about a thousand smaller ones.
+- A browser journey is slow, and it says that something is wrong but not where. So there are 17 browser tests beside about a thousand smaller ones.
 - No retries. A test that passes at the second try hides a race.
 
 **Cost.** The API tests need a running PostgreSQL. A fault that only the browser can find shows up after the merge to `main`, not before it: whoever changes sign-in, gateway or images runs the journeys by hand first. axe finds only a part of all accessibility faults, so each screen is also used with the keyboard. The journeys run in Chromium only, and in Edge on Windows.
