@@ -74,3 +74,18 @@ test('the board explains an address that the API refuses', async ({ page }) => {
   await expect(page.getByRole('article')).toHaveCount(10);
   await expect(page.getByRole('heading', { name: 'Requests', exact: true })).toBeFocused();
 });
+
+test('without the number of open requests, the button keeps its distance from the heading', async ({
+  page,
+}) => {
+  await page.route('**/api/requests?*', (route) => route.fulfill({ status: 500 }));
+  await signIn(page, 'alice');
+  await expect(page.getByRole('heading', { name: 'The board did not load' })).toBeVisible();
+  const heading = await page.getByRole('heading', { level: 1 }).boundingBox();
+  const button = await page
+    .getByRole('main')
+    .getByRole('button', { name: 'New request' })
+    .first()
+    .boundingBox();
+  expect(button!.y - (heading!.y + heading!.height)).toBeGreaterThanOrEqual(14);
+});
