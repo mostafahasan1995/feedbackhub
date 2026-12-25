@@ -236,15 +236,19 @@ describe('Categories and statuses', () => {
       expect(document.activeElement?.id).toBe('up-c2');
     });
 
-    it('that fails keeps the focus on a button that the admin went on to', async () => {
-      await open();
-      await app.press('Move Old up');
-      const restore = app.control('Restore Old');
-      restore.focus();
-      await app.fail(PUT, 500);
-      expect(names()).toEqual(['Bug', 'Idea', 'Old']);
-      expect(document.activeElement).toBe(restore);
-    });
+    // The browser moves only one of the two rows, and the focus must stay in both.
+    it.each(['Restore Old', 'Retire Idea'])(
+      'that fails keeps the focus on a button that the admin went on to: %s',
+      async (name) => {
+        await open();
+        await app.press('Move Old up');
+        const button = app.control(name);
+        button.focus();
+        await app.fail(PUT, 500);
+        expect(names()).toEqual(['Bug', 'Idea', 'Old']);
+        expect(document.activeElement).toBe(button);
+      },
+    );
 
     it('that fails does not take the focus from another place', async () => {
       await open();

@@ -343,12 +343,32 @@ describe('Rules and features', () => {
       expect(await saved(restricted)).toEqual({ [policy]: 'domain_restricted' });
     });
 
+    it('goes from "open" to "invited", and back', async () => {
+      await open();
+      await click('policy-invite_only');
+      expect(await saved({ [policy]: 'invite_only' })).toEqual({ [policy]: 'invite_only' });
+      expect(input('policy-invite_only').checked).toBe(true);
+      await click('policy-open');
+      expect(await saved({})).toEqual({ [policy]: 'open' });
+      expect(input('policy-open').checked).toBe(true);
+    });
+
     it('goes back to "invited" when no domain was written', async () => {
       await open({ [policy]: 'invite_only' });
       await click('policy-domain_restricted');
       await click('policy-invite_only');
       expect(input('policy-invite_only').checked).toBe(true);
       expect(app.find('#domains')).toBeNull();
+      await app.expectNoCall();
+    });
+
+    it('stays on "domains" when the choice before it could not be saved', async () => {
+      await open();
+      await click('policy-invite_only');
+      await click('policy-domain_restricted');
+      await app.fail(PATCH, 500);
+      expect(input('policy-domain_restricted').checked).toBe(true);
+      expect(app.find('#domains')).not.toBeNull();
       await app.expectNoCall();
     });
 

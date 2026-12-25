@@ -117,13 +117,8 @@ export class Board {
       this.list.value();
       const focused = document.activeElement;
       if (!(focused instanceof HTMLElement) || !this.host.contains(focused)) return;
-      afterNextRender(
-        () => {
-          // A row that is gone is the task of `KeepFocus`.
-          if (document.activeElement === document.body) focused.focus({ preventScroll: true });
-        },
-        { injector: this.injector },
-      );
+      // Does nothing for a row that is gone. That one is the task of `KeepFocus`.
+      afterNextRender(() => focused.focus({ preventScroll: true }), { injector: this.injector });
     });
     // The last request of the last page is gone, or somebody wrote a number that is too high.
     effect(() => {
