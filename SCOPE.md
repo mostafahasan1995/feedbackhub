@@ -1,11 +1,95 @@
 # Scope
 
+What is in the product, what is not, and why. Tickets (`T-NN`) are in [docs/plan/tickets.md](docs/plan/tickets.md), their logs in [docs/ai-log](docs/ai-log). The rule was: cut scope, never quality.
+
 ## Built
+
+Every journey and every setting of the brief works, and each one was used in a real browser before it was merged.
+
+| Part of the brief | What is there | Log |
+| --- | --- | --- |
+| Sign-in | Email and password, sign-up with a confirmed address, GitHub as the social provider (its button appears when you set your own keys) | [T-02](docs/ai-log/T-02.md), [T-05](docs/ai-log/T-05.md) |
+| Request list | Sorts, filters by status and category, search, pages; the address holds the whole view | [T-11](docs/ai-log/T-11.md) |
+| Requests | Submit, open, edit, delete; "My requests"; similar requests while writing | [T-12](docs/ai-log/T-12.md), [T-20](docs/ai-log/T-20.md) |
+| Votes and comments | One vote per person, held by the database; add, edit and delete comments | [T-13](docs/ai-log/T-13.md), [T-14](docs/ai-log/T-14.md) |
+| Admin | Status, pin, delete a request or a comment, categories, statuses, app settings | [T-15](docs/ai-log/T-15.md), [T-17](docs/ai-log/T-17.md), [T-19](docs/ai-log/T-19.md) |
+| User settings | Name with initials, theme, language (English and Arabic), list defaults, email on a comment, account deletion | [T-18](docs/ai-log/T-18.md), [T-21](docs/ai-log/T-21.md), [T-23](docs/ai-log/T-23.md), [T-24](docs/ai-log/T-24.md) |
+| Admin settings | Registration open, by invitation or by email domain; comment approval; submissions per day; the feature flag "Duplicate suggestions" | [T-17](docs/ai-log/T-17.md), [T-20](docs/ai-log/T-20.md), [T-22](docs/ai-log/T-22.md), [T-25](docs/ai-log/T-25.md) |
+| Running it | One Compose command with demo data, Kubernetes manifests that CI proves on a k3d cluster, a release workflow, an OpenAPI file | [T-07](docs/ai-log/T-07.md), [T-08](docs/ai-log/T-08.md), [T-16](docs/ai-log/T-16.md) |
+
+What was checked at the end, with the output: [T-26](docs/ai-log/T-26.md).
 
 ## Cut, and why
 
+- **A sign-in page in our design (T-29).** Keycloak's own page is used. It was the first item of the cut order in the plan, because sign-in works the same without it.
+- **A public demo (T-09).** It was planned as a bonus that nothing waits for, and is not done. The release file for a server is there ([T-08](docs/ai-log/T-08.md)).
+
 ## Trimmed on purpose
+
+Known, and left out because a board of this size does not need them yet:
+- **Sign-out in all tabs at once.** Another tab notices at its next token refresh, up to five minutes later.
+- **Two people editing the same thing.** The last save wins. An edit sends only the fields that changed. Approving a comment is the exception: a text that changed meanwhile is not approved.
+- **Tuning for large data.** Pages use an offset, counts are computed on read, and the comments of a request have no pages. Nothing was measured with more than the demo data.
+- **A banner when the settings cannot be loaded.** The page shows its error state with "Try again".
+- **A generated API client.** The generator needs TypeScript 5 and Angular 22 needs 6 ([T-00](docs/ai-log/T-00.md)). The types are written by hand.
+- **Metrics and tracing.** There are JSON logs with a request id, and health routes.
+- **Avatar upload.** The brief allows initials.
+- **A role editor.** Roles are given in Keycloak's console.
+
+## Designed, not built
+
+The [prototype](docs/design/prototype.html) shows more than the brief asks. These parts have no ticket:
+- The Roadmap page and its switch.
+- The sorts "Most discussed" and "Recently updated", the filter "My votes", and the counts beside filters and links.
+- The list of new requests on the Triage page. "Recent" shows the board with the newest first.
+- Undo after a delete or a status change. A delete asks first.
+- Drafts kept in the browser, and "Keep as draft".
+- "Upvote" inside the box of similar requests, and the box "Similar requests" on a request.
+- The emails "Status changes" and "Weekly summary".
+- German and French.
+- The Google button, and the animated left half of the sign-in page.
+- "Forgot password?" on the sign-in page, see the known limits.
+- The avatar colour picker. The colour comes from the user id.
+- An admin changing the category of a request.
+- The key `n` for a new request.
+
+## Known limits
+
+- **Sign-in with GitHub was never tried with real keys.** The redirect to GitHub and its return address were checked with made-up keys ([T-02](docs/ai-log/T-02.md)).
+- **Keycloak has its defaults:** no lock after many wrong passwords, no password rules, no "forgot password". Decide this before anything public.
+- **`npm audit --omit=dev` reports four high findings in the API**, all below Prisma's command line, none reachable by a request:
+  - `effect` 3.20.0 is loaded by `prisma migrate deploy`, which runs once before the API starts. The running API and the seed do not load it. The affected function, `Schema.TemplateLiteral`, is not used by Prisma's configuration package.
+  - `mysql2` 3.24.4 is loaded only by `prisma studio` on a MySQL address. We use neither.
+  - No Prisma 7 has a fix. The other option, forcing newer versions of the two (`overrides`), was tried: the audit is clean and the migrations run. It was not taken, because it puts a combination that Prisma has not tested into the tool that changes the database.
+  - When to revisit: the move to Prisma 8, as its own ticket. The evidence is in [T-26](docs/ai-log/T-26.md).
+- **Emails go out at least once**, to the address of the first sign-in. SMTP has no password and no encryption here ([T-23](docs/ai-log/T-23.md)).
+- **Account deletion covers two systems.** If the database fails right after Keycloak has said yes, the data is still there. Pressing the button again repairs it while the session lives ([T-21](docs/ai-log/T-21.md)).
+- **In Arabic, the reasons that come from the API are English:** the reason on the refusal page and some messages under a field. The fonts were not seen on real Windows, Apple or Android devices ([T-24](docs/ai-log/T-24.md)).
+- **No screen reader was used.** axe, the keyboard and the contrast of the focus were checked.
+- **The browser journeys run in Chromium.** Some single points were also tried in Firefox and WebKit.
+- **On Kubernetes only the sign-in journey runs**, with one instance of each part, and PostgreSQL there is for a demo.
+- **The images are for amd64.**
+- **The vote chart looks flat with the demo data:** it has three users, so no request has more than three votes.
 
 ## Assumptions and how unclear points were read
 
+- **"Everyone can browse"** means every signed-in person. There is no public page.
+- **"Restricted to email domains" and "invite-only"** are checked by the API at the first sign-in, not by Keycloak. So a refused person has a Keycloak account and no access to the board. Admins and people who already have an account are not affected.
+- **An invitation is a permission, not an email.** The app sends none, and says so.
+- **"Rate limits on submissions per user"** is a number of requests within 24 hours. It counts the requests that still exist, so deleting one frees a place.
+- **"Moderating content"** means that an admin may delete a request or a comment, but not rewrite somebody else's words.
+- **"Retire" is not "delete".** A retired category or status stays on old requests. Delete works only when nothing uses it. The last category in use stays: the owner's decision ([T-19](docs/ai-log/T-19.md)).
+- **"Account deletion"** removes the profile, the votes and the settings. Requests and comments stay as "Deleted user", because others have answered them. An admin cannot delete their own account in the app.
+- **The author of a request does not vote for it automatically.**
+- **The brief goes from 6.5 to 6.7.** This was read as a slip in the numbering.
+
 ## Next steps
+
+With another week, in the order that the known limits suggest:
+1. Sign-in for real use: a lock after wrong passwords, password rules, "forgot password", the sign-in page in our design.
+2. The public demo, with the release images.
+3. The move to Prisma 8, which ends the audit findings.
+4. Data at a realistic size: measure the list and the search, then decide on indexes and pages for comments.
+5. Metrics, and an alarm for emails that were given up.
+
+OWNER: Is this the order you would choose, and is there something you would do first that is not on the list?
