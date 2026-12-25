@@ -87,7 +87,7 @@ npm run e2e
 
 - On Windows leave out the second line: the tests use Edge.
 - On Linux the browser may need system packages: `npx playwright install --with-deps chromium`.
-- One journey only: `npm run e2e -- journey-0`. The address of the stack is `PUBLIC_URL` in `.env`.
+- One journey only: `npm run e2e -- journey-0`. The address of the stack is `PUBLIC_URL` in `.env`. Journey 3 looks for its email in Mailpit, on `http://localhost:8025` or on `MAILPIT_URL`.
 
 ### The API
 Needs Node 24.22.2 (`.nvmrc`) and the stack above. In `apps/api`:

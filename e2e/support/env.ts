@@ -4,6 +4,9 @@ declare const process: { env: Record<string, string | undefined>; platform: stri
 export const windows = process.platform === 'win32';
 export const ci = process.env['CI'] !== undefined;
 
+/** The page of Mailpit, which shows every email of the stack. */
+export const mailpit = process.env['MAILPIT_URL'] ?? 'http://localhost:8025';
+
 /** A value from the root `.env` or from the environment. */
 export function env(name: string): string {
   const value = process.env[name];
