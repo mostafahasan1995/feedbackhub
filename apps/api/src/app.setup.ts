@@ -12,6 +12,7 @@ import { createValidationPipe } from './common/validation.js';
 /** Everything that main.ts, the tests and the OpenAPI file share. */
 export function configureApp(app: NestExpressApplication): OpenAPIObject {
   app.useLogger(app.get(Logger));
+  app.disable('x-powered-by');
   app.setGlobalPrefix('api');
   app.useGlobalPipes(createValidationPipe());
   app.useGlobalFilters(new ProblemFilter());

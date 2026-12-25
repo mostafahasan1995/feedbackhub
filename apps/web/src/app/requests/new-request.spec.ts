@@ -40,7 +40,7 @@ describe('New request', () => {
     expect(textOf(dialog()!.querySelector('h2'))).toBe('New request');
     expect(document.activeElement).toBe(field('title'));
     expect(field('title')?.value).toBe('');
-    expect(app.texts('dialog .chips label')).toEqual(['Bug', 'Feature']);
+    expect(app.texts('dialog .chips bdi')).toEqual(['Bug', 'Feature']);
     expect(errors()).toEqual([]);
   });
 

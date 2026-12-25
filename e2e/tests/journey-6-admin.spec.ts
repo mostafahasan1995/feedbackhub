@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { expectAccessible } from '../support/accessibility.ts';
 import { signIn } from '../support/sign-in.ts';
 
 const similar = (page: Page) => page.getByRole('checkbox', { name: 'Duplicate suggestions' });
@@ -76,4 +77,20 @@ test('journey 6: an admin switches the similar requests off and on, and mistypes
   await page.reload();
   await expect(progress).toHaveValue(before);
   expect(changes).toBe(0);
+});
+
+test('the admin pages have no accessibility faults', async ({ page }) => {
+  await signIn(page, 'admin', '/triage');
+  await expect(page.getByRole('heading', { name: 'Comments waiting for approval' })).toBeVisible();
+  await expectAccessible(page);
+  const pages: [string, ReturnType<Page['getByRole']>][] = [
+    ['/admin/lists', page.getByRole('region', { name: 'Statuses' })],
+    ['/admin/settings', similar(page)],
+    ['/admin/invitations', page.getByRole('button', { name: 'Invite' })],
+  ];
+  for (const [address, ready] of pages) {
+    await page.goto(address);
+    await expect(ready).toBeVisible();
+    await expectAccessible(page);
+  }
 });

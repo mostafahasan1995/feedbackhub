@@ -64,6 +64,7 @@ describe('Categories and statuses', () => {
     expect(app.texts('.set > div h2')).toEqual(['Categories', 'Statuses']);
     expect(names()).toEqual(['Bug', 'Idea', 'Old']);
     expect(app.texts(`${list} .n`)).toEqual(['2 requests', '0 requests', '1 request']);
+    expect(app.texts(`${list} bdi`)).toEqual(['Old']);
   });
 
   it('loads each list on its own, and tries again', async () => {

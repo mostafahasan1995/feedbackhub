@@ -1,16 +1,143 @@
 # AI collaboration
 
-Written from the ticket logs in `docs/ai-log/`. Every claim links to a commit, a pull request or a log file.
+Written from the ticket logs in [docs/ai-log](docs/ai-log). Every claim links to a commit, a pull request or a log file.
 The section numbers follow the brief, which goes from 6.5 to 6.7.
+
+**In short:** AI agents wrote almost all of the code, the tests and the documents, this one included. I gave the task, brought the design, decided what is listed below, and the agents worked under written rules. For each group of tickets, a separate agent that had not written the code reviewed it before the merge.
+
+Lines that start with `OWNER:` are open questions. An agent wrote this file and may not answer them for me.
 
 ## 6.1 Tooling and division of labour
 
+The tool was Claude Code, in several sessions with different models.
+
+| Who | What | Evidence |
+| --- | --- | --- |
+| Claude Opus 4.8, on my server | The first backlog: 26 stories, before any code | [the backlog as received](docs/backlog/v1-ai-generated.md) |
+| Claude Fable 5.2, on my PC | Reviewed that backlog, then wrote the plan, the tickets and the workflow | [T-00](docs/ai-log/T-00.md) |
+| Claude Opus 5.6, an implementer agent for each group of tickets | Code, tests, manifests and documents for T-01 to T-26 | the line "Run by" in each [log](docs/ai-log) |
+| A separate agent for each group, T-02 to T-25 | Review with a fresh context: it reads the tickets and the diff, runs the checks, plants faults, and may not edit files | the section "Review" in each log |
+| A coordinator session | Talks to me on Telegram, starts the agents, opens and merges the pull requests | [CLAUDE.md](CLAUDE.md), "Roles" |
+
+The design prototype, [docs/design/prototype.html](docs/design/prototype.html), was an artifact in my claude.ai account. I brought it in before the first commit ([T-00](docs/ai-log/T-00.md)).
+
+OWNER: How did you make the prototype: which prompts, how many rounds, and what did you change yourself?
+
+**What I decided:**
+- Split the work into clear tasks before any code ([T-00](docs/ai-log/T-00.md), the prompt).
+- Use my own design, and drop the component library of the plan ([T-00](docs/ai-log/T-00.md)).
+- Prisma 7 and not 8, and exact versions ([T-01](docs/ai-log/T-01.md), [DECISIONS.md](DECISIONS.md)).
+- Keycloak as the identity provider ([T-02](docs/ai-log/T-02.md)).
+- Work in groups, and discuss the reasons instead of approving each ticket ([T-03](docs/ai-log/T-03.md)).
+- The last category in use cannot be retired ([T-19](docs/ai-log/T-19.md)).
+- `nodemailer` for the emails: the agent had to stop and ask for a new package ([T-23](docs/ai-log/T-23.md)).
+
+**What stays with me by rule:** version tags, a new package, any change to a frozen decision, and skipping a test ([CLAUDE.md](CLAUDE.md)). Steps that I meant to do by hand, for example the Keycloak console, were done by an agent, which left me a list to repeat them ([T-02](docs/ai-log/T-02.md), "Replay list").
+
+OWNER: Which of the replay lists have you done, which parts of the code have you read yourself, and what did you choose not to give to an agent, and why?
+
 ## 6.2 Working method
+
+**Plan first, then generate against the plan.**
+1. [docs/plan/tickets.md](docs/plan/tickets.md) holds the frozen decisions, the contracts (routes, tables, settings) and 30 tickets. Each ticket has "Accept" lines that can be checked, and what to watch out for.
+2. [CLAUDE.md](CLAUDE.md) is loaded by every session: roles, a loop of nine steps, rules, and what to do when something goes wrong. For example: library APIs come from the installed version and never from memory, and no test may be weakened to get green.
+3. An implementer gets a short brief: the ticket ids, the branch, "follow CLAUDE.md", and what earlier reviews taught. The brief points to the ticket and does not retell it.
+4. The implementer writes the plan and the checks into the ticket's log, then tests, then code.
+5. The reviewer gets only the ticket ids and the branch name. It does not get the implementer's opinion.
+6. A pull request is merged when CI is green and no serious finding is open: [#34](https://github.com/mostafahasan1995/feedbackhub/pull/34), [#35](https://github.com/mostafahasan1995/feedbackhub/pull/35), [#37](https://github.com/mostafahasan1995/feedbackhub/pull/37), [#38](https://github.com/mostafahasan1995/feedbackhub/pull/38), [#39](https://github.com/mostafahasan1995/feedbackhub/pull/39), [#40](https://github.com/mostafahasan1995/feedbackhub/pull/40).
+
+**How the results were checked.** Besides tests, CI and the review, the agents did two things in nearly every ticket:
+- **Planted faults.** The agent breaks the code on purpose, one change at a time, and looks whether a test turns red. A fault that no test notices is a missing test. Example: [T-04](docs/ai-log/T-04.md), "Each check was removed once from the code".
+- **Using the built app in a real browser**, with the keyboard, in both themes and at 360 px. It found what no test saw, for example a deep link that was lost after the sign-in ([T-05](docs/ai-log/T-05.md)).
+
+**The method changed once.** At first each ticket waited for my "go", and I gave a reason for each choice of technology. On 24 December I changed that, because it was too slow ([T-03](docs/ai-log/T-03.md), translated from Arabic):
+
+> How about we change the plan: explaining or justifying a technology choice happens in a discussion between us, and you write down the result. The way we work now will slow us down a lot. Look at all the tasks and tell me if we can sort them into groups, and give each group to an agent […] so that we gain time, submit three days before the deadline, and can try it and understand it.
+
+The result was seven groups, at most two agents at a time, one pull request per group ([#33](https://github.com/mostafahasan1995/feedbackhub/pull/33)). Tests, CI and the independent review stayed. The cost: some reasons in [DECISIONS.md](DECISIONS.md) were written by an agent before I had discussed them, and the document says where.
+
+OWNER: Looking back, would you work in groups again, and what would you keep closer to yourself?
 
 ## 6.3 Three worked examples
 
+### 1. From a task description to a plan
+
+**Prompt**, translated from Arabic; the original is in [T-00](docs/ai-log/T-00.md):
+
+> I don't want you to start right away. First split the job into clear tasks. Each task has an explanation, a user story, acceptance criteria, test cases and edge cases. Something standard and professional.
+
+**What came back:** [26 stories](docs/backlog/v1-ai-generated.md), tidy and complete in form.
+
+**What I did with it:** I gave it to a second model with this prompt (shortened, spelling as written):
+
+> just give me your openion as expert with over 10 years of experiences do the tasks cover the assignment well , and if need any edit or fixing do it , then perpos perfect plan based on deep understand the requirements
+
+**The gap.** The review found the features covered to about 85 to 90 percent. The parts that the brief weighs most had almost no plan: the evidence for this document, the reasons for decisions, the handling of scope. There was no time budget and no cut line. Kubernetes and sign-out moved to "Must". Empty states, validation and security moved from a late "hardening" step into every ticket. Then my prototype changed the plan again, with 50 replacements and one new ticket. The first version is commit [3c6f5e8](https://github.com/mostafahasan1995/feedbackhub/commit/3c6f5e8), the changes are [5585ea1](https://github.com/mostafahasan1995/feedbackhub/commit/5585ea1).
+
+### 2. A dialog that must not close (T-12)
+
+**Prompt:** the ticket, with no extra words from me. The part for the screen:
+
+> the prototype's "New request" dialog (native `<dialog>`, inline messages, a counter on the title, category chips, no double submit); the request page with the progress track; edit in place; delete with a confirm dialog; focus goes to the first invalid field.
+
+The brief added that the focus must not get lost when a button disappears.
+
+**What came back:** a dialog that ignored Escape while the request was being sent, with a test for it. Everything was green.
+
+**What happened to it** ([T-12](docs/ai-log/T-12.md), "Review"):
+1. The reviewer pressed Escape twice. A browser lets a page refuse the first Escape only. The dialog closed, the call failed, and the text was gone without a message. The test had sent one Escape.
+2. The first fix stopped the key itself ([bcf9a5d](https://github.com/mostafahasan1995/feedbackhub/commit/bcf9a5d)). It passed on the server every time and failed in CI: the dialog was held only from the next rendering on, 6.9 ms after the click, and the faster machine pressed Escape in between.
+3. The quick answer was a wait in the test ([9095a48](https://github.com/mostafahasan1995/feedbackhub/commit/9095a48)). It was taken back, because the gap was in the product and not in the test.
+4. **What shipped:** a small directive that reads the signal itself, so the dialog is held from the moment of the click ([4d039c3](https://github.com/mostafahasan1995/feedbackhub/commit/4d039c3)). The browser test presses Escape four times, at once.
+
+### 3. Deleting an account (T-21)
+
+**Prompt:** the ticket, with no extra words from me. The part for the API:
+
+> `DELETE /api/me`: in one transaction delete the user row (votes and overrides go with it; authored content stays without an author), then delete the Keycloak user with the `feedbackhub-api` service account. Keycloak fails → roll back and answer 502. Admins are refused with 409.
+
+The coordinator's brief added one problem that an earlier ticket had noted: a token that is still valid after the deletion would create the user again. The agent had to solve it without a new package, and write down the choice and its limit.
+
+**What came back:** a table with the ids of deleted accounts, written in the same transaction. The tests came first ([1b5442c](https://github.com/mostafahasan1995/feedbackhub/commit/1b5442c)), then the code ([791a2e0](https://github.com/mostafahasan1995/feedbackhub/commit/791a2e0)).
+
+**The gap** ([T-21](docs/ai-log/T-21.md)):
+- With closed registration, the old token got "you cannot use this board" instead of a new sign-in, because the two checks stood in the wrong order. The agent saw it when it read its own code again.
+- A planted fault showed that a refused sign-in at Keycloak was not noticed by any test.
+- The reviewer found that the demo data brought a deleted demo user back, with the votes, and that the old token worked again. Fixed in [a8a8cfd](https://github.com/mostafahasan1995/feedbackhub/commit/a8a8cfd).
+- One case stays open, on purpose, and is written down: Keycloak has deleted the user, and then the database fails.
+
 ## 6.4 Failures
+
+**A title could freeze the page for everybody, and every check was green** ([T-13](docs/ai-log/T-13.md)). A request with the title `{{title}}` froze the tab of everybody who saw it. The translation library fills in a placeholder and then searches its own result again, without end.
+- *How it was noticed:* the reviewer read the source of the library. At that point 283 API tests, 204 web tests and seven browser tests passed, and 132 planted faults had been caught. The tests asked whether HTML in a title stays text. Nobody had asked what a title means to the translation library.
+- *The fix:* our own function that fills in each placeholder once ([955e1c5](https://github.com/mostafahasan1995/feedbackhub/commit/955e1c5)).
+- *What changed afterwards:* the brief for editable names asked for tests with exactly such texts ([T-18](docs/ai-log/T-18.md), "Prompt").
+
+**65 green tests that did not test the wiring** ([T-05](docs/ai-log/T-05.md), [T-06](docs/ai-log/T-06.md)). The reviewer removed the required sign-in, PKCE, the error handling and the theme script, one at a time, and all tests stayed green. Each part had its own test, but nothing started the app with its real configuration.
+- *The fix:* tests that do ([08651be](https://github.com/mostafahasan1995/feedbackhub/commit/08651be)).
+- *What changed afterwards:* the later implementers planted faults themselves and wrote the numbers down, for example in [T-11](docs/ai-log/T-11.md).
+
+**The first command of the README could fail on another machine** ([T-07](docs/ai-log/T-07.md)). Two services built the same image under one name at the same time. With Docker's newer image store, 5 of 6 clean builds stopped with "already exists". CI was green, because its Docker uses the older store. The reviewer found it. After the fix ([d65eed9](https://github.com/mostafahasan1995/feedbackhub/commit/d65eed9)) 6 of 6 worked.
+
+**An account that could sign in and do nothing** ([T-02](docs/ai-log/T-02.md)). The realm gave the API a service account for deleting users. Every one of its calls got 401: since Keycloak 26.8.2 one more scope is needed. The agent had checked that the account gets a token, and never that the token works. Fixed in [cd8788c](https://github.com/mostafahasan1995/feedbackhub/commit/cd8788c).
+
+**Versions from memory** ([T-00](docs/ai-log/T-00.md)). The planner assumed a version of the Angular command line that does not exist. Since then, versions are read from the registry.
+
+OWNER: Which of these cost you the most time or trust, and did one of them change what you check yourself?
 
 ## 6.5 A rejection
 
+**The last category** ([T-19](docs/ai-log/T-19.md)). The first version of the category page worked and met its ticket. It also let an admin retire the last category in use, and after that nobody could submit a request. The ticket named no rule, so the agent asked instead of inventing one. I decided that the last category stays, also when two admins act at the same moment. It shipped as an error 409 with the reason on the page ([d60f4dc](https://github.com/mostafahasan1995/feedbackhub/commit/d60f4dc)).
+
+**Before any code**, the plan had Angular Material. I already had a design of my own, and the planner had not asked for one. The plan now uses the styles of my prototype on plain HTML controls ([T-00](docs/ai-log/T-00.md), [5585ea1](https://github.com/mostafahasan1995/feedbackhub/commit/5585ea1)). Its cost is in [DECISIONS.md](DECISIONS.md), "Frontend": we test the accessibility of our own controls ourselves.
+
 ## 6.7 How AI-assisted commits are marked
+
+Every commit except merges has a trailer. The rule is in the [README](README.md), "Commit convention":
+- `AI-Assisted: heavy`: an agent wrote most of the change.
+- `AI-Assisted: light`: I wrote it and AI helped.
+- no trailer: no AI. Merge commits usually have none, because they hold no change of their own.
+
+`git log --grep="AI-Assisted: heavy"` lists them. It is nearly every commit.
+
+**Two markers are wrong.** [98959c6](https://github.com/mostafahasan1995/feedbackhub/commit/98959c6) and [b6ad683](https://github.com/mostafahasan1995/feedbackhub/commit/b6ad683) say `light`, but an agent wrote them: they switch the browser tests on a branch on and off. They should say `heavy`. The history is not rewritten, so they stay as they are. No other commit says `light`.

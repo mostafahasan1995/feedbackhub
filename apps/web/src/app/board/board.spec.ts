@@ -374,6 +374,17 @@ describe('Board', () => {
     }
   });
 
+  it('moves the focus to the heading when the focused column leaves the chart', async () => {
+    const [one, two, three] = manyRequests(3);
+    app = await RealApp.open('/', { open: [one, two, three] });
+    await app.answer(LIST, requestPage([one, two, three]));
+    app.find('.col[data-k="r2"]')!.focus();
+    TestBed.inject(RequestsApi).triage('r1', { pinned: true }).subscribe();
+    await app.answer('PATCH /api/admin/requests/r1', one);
+    await app.answerBoard(requestPage([one, two, three]), requestPage([one, three]));
+    expect(app.focused).toBe('What should we build next?');
+  });
+
   it('lets the rows slide to their new places', async () => {
     app = await RealApp.open('/');
     await app.answer(LIST, requestPage(manyRequests(2)));

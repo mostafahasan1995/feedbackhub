@@ -15,6 +15,7 @@
   },
   "errors": {
     "offline": "No connection. Check your network and try again.",
+    "noAnswer": "No answer. It may be saved already: reload the page before you try again.",
     "signedOut": "Your session has ended. Reload the page to sign in again.",
     "forbidden": "You are not allowed to do this.",
     "notFound": "This does not exist any more.",

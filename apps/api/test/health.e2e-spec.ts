@@ -21,6 +21,11 @@ describe('health', () => {
       .expect(200, { status: 'ok' });
   });
 
+  it('does not say what it is built with', async () => {
+    const response = await request(app.getHttpServer()).get('/api/health/live');
+    expect(response.headers).not.toHaveProperty('x-powered-by');
+  });
+
   it('is live but not ready when the database does not answer', async () => {
     vi.spyOn(app.get(PrismaService), '$queryRaw').mockRejectedValue(
       new Error('connect ECONNREFUSED 10.0.0.5:5432'),

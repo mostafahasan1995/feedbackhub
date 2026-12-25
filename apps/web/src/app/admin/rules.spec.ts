@@ -96,7 +96,7 @@ describe('Rules and features', () => {
     await app.answer(GET, appSettings());
     await app.press('Try again');
     await app.answer(BOOTSTRAP, bootstrapData());
-    expect(app.texts('#status option')).toEqual(['Any status', 'New']);
+    expect(app.texts('#status option')).toEqual(['Any status', '\u2068New\u2069']);
   });
 
   it.each<[string, string, string, unknown]>([

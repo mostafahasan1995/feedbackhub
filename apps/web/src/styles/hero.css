@@ -14,6 +14,8 @@
 /* In the prototype, a style attribute of the button. */
 .pitch .btn{background:#fff;color:#1f2fd0}
 .pitch p:last-child{margin-bottom:0}
+/* Not in the prototype: while the number is loading, or is 0, there is no text between the two. */
+.pitch h1+.btn{margin-top:22px}
 .col .sr{position:absolute;display:block}
 
 /* Not in the prototype: its blue ring is invisible on the blue band. In a column the ring is inside,

@@ -128,7 +128,7 @@ The daily limit counts the user's requests that still exist, so deleting one fre
 **Choice.** Each kind in its own place.
 - Infrastructure is in environment variables. They are checked at the start: the API stops and names the wrong key.
 - App settings and user preferences are in one typed registry, `apps/api/src/modules/settings/registry.ts`: key, default, validator, who may override it, and whether the web app may see it.
-- The server resolves the values, and the web app gets the result from one `GET /api/bootstrap`, with the user, the feature flags and the lists. App-only keys, for example the registration policy, are never sent.
+- The server resolves the values, and the web app gets the result from one `GET /api/bootstrap`, with the user, the feature flags and the lists. What the page does not need, for example the registration policy, is never sent.
 - A value is looked up in three steps: the default in the code, then the app's row in `app_settings`, then the user's row in `user_settings`. The last one that is there counts. A key that only an admin may set has no third step.
 - Both tables hold only what somebody has changed. "Reset" deletes the user's row; it does not copy the default into it.
 - The API reads the settings from the database on every request that needs one, and keeps nothing in memory.
@@ -216,6 +216,7 @@ The reasons in this entry are written by the agent. The owner has not discussed 
 PostgreSQL in the cluster is for the demo only: one pod, one volume, no backup. In production we would use a managed database, with backups and failover, and delete `postgres.yaml`; the Secret would come from a secret store.
 
 **When to revisit.** Compose on the server: when one machine is not enough, or an update may have no gap. Kustomize: when others install the product with their own options. The init container: when a migration takes longer than a start may take.
+
 ## Testing
 
 The reasons in this entry are written by the agent. The owner has not discussed them yet.
@@ -236,7 +237,7 @@ The reasons in this entry are written by the agent. The owner has not discussed 
 - A mock of the database cannot show that a unique index stops the second vote. PostgreSQL can.
 - The tokens are really signed and really checked. A test that switches the check off proves nothing about it.
 - The browser finds what no other layer sees. In T-05 a deep link was lost after the sign-in while every other test was green. In T-07 axe found a button whose name did not hold its visible text.
-- A browser journey is slow, and it says that something is wrong but not where. So there are five of them, not fifty.
+- A browser journey is slow, and it says that something is wrong but not where. So there are 17 browser tests beside about a thousand smaller ones.
 - No retries. A test that passes at the second try hides a race.
 
 **Cost.** The API tests need a running PostgreSQL. A fault that only the browser can find shows up after the merge to `main`, not before it: whoever changes sign-in, gateway or images runs the journeys by hand first. axe finds only a part of all accessibility faults, so each screen is also used with the keyboard. The journeys run in Chromium only, and in Edge on Windows.

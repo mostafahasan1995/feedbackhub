@@ -53,4 +53,9 @@ docker exec "$container" wget -q -O /dev/null --header "Referer: http://x/?q=fro
 log=$(docker logs "$container" 2>&1)
 echo "$log" | grep '"GET /requests HTTP/1.1" 200'
 if echo "$log" | grep -e a-secret -e from-the-page; then exit 1; fi
+echo "9. text files are compressed, also behind a gateway, which adds the header Via"
+for path in / "/$script" "/$(body / | grep -o 'styles-[A-Z0-9]*\.css')"; do
+  docker exec "$container" wget -S -O /dev/null --header "Accept-Encoding: gzip" --header "Via: 1.1 Caddy" \
+    "http://127.0.0.1:8080$path" 2>&1 | grep "Content-Encoding: gzip" || { echo "$path is not compressed"; exit 1; }
+done
 echo "image ok"

@@ -43,7 +43,7 @@
                   (write)="store.change(item.id, { name: $event })"
                 />
               } @else {
-                <span class="off">{{ item.name }}</span>
+                <bdi class="off">{{ item.name }}</bdi>
                 <span class="soft small">{{ 'lists.isRetired' | transloco }}</span>
               }
               <span class="n">{{ 'lists.requests' | plural: item.requestCount }}</span>

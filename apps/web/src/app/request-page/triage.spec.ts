@@ -9,6 +9,9 @@ const statuses = [
   { id: 's3', name: 'Planned', color: 'violet', progress: 40, isDefault: false },
 ] as const;
 
+/** An option cannot hold a `bdi`, so two characters around the name keep its "?" or "+" in place. */
+const isolated = (name: string) => `\u2068${name}\u2069`;
+
 describe('Triage', () => {
   let app: RealApp;
 
@@ -63,7 +66,7 @@ describe('Triage', () => {
   it('saves a new status at once', async () => {
     await open();
     expect(status().value).toBe('s1');
-    expect(app.texts('#triage-status option')).toEqual(['New', 'Planned']);
+    expect(app.texts('#triage-status option')).toEqual(['New', 'Planned'].map(isolated));
     await app.fill('#triage-status', 's3', 'change');
     const { request } = await app.answer(PATCH, feedbackRequest({ status: { ...statuses[1] } }));
     expect(request.body).toEqual({ statusId: 's3' });
@@ -174,7 +177,7 @@ describe('Triage', () => {
   it('offers a retired status only while the request has it', async () => {
     const retired = { id: 's9', name: 'Old one', color: 'grey', progress: 10 } as const;
     await open(feedbackRequest({ status: retired }));
-    expect(app.texts('#triage-status option')).toEqual(['New', 'Planned', 'Old one']);
+    expect(app.texts('#triage-status option')).toEqual(['New', 'Planned', 'Old one'].map(isolated));
     expect(status().value).toBe('s9');
   });
 

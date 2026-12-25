@@ -1,4 +1,5 @@
 import { BootstrapData } from '../bootstrap/bootstrap-data';
+import { isolated } from '../i18n/isolated';
 import { Option } from './choice';
 
 /** The values that a setting can have, for the admin and for each user. */
@@ -24,4 +25,7 @@ export const languageOptions = (languages: readonly string[]): Option[] =>
 export const filterOptions = (
   any: string,
   list: BootstrapData['categories'] | BootstrapData['statuses'],
-): Option[] => [{ value: '', text: any }, ...list.map(({ id, name }) => ({ value: id, name }))];
+): Option[] => [
+  { value: '', text: any },
+  ...list.map(({ id, name }) => ({ value: id, name: isolated(name) })),
+];
