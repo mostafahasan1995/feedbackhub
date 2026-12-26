@@ -20,9 +20,23 @@ test('what can be pressed answers to the pointer', async ({ page }) => {
   test.slow();
   await signIn(page, 'admin');
   await expectHover(page, page.locator('.item.pin').first(), 'box-shadow');
-  // One column has the admin's vote and one has not.
-  await expectHover(page, page.locator('.col.mine').first(), 'background-color');
-  await expectHover(page, page.locator('.col:not(.mine)').first(), 'background-color');
+  const column = page.locator('.col').first();
+  await expect(column).toHaveClass(/mine/);
+  await expectHover(page, column, 'background-color');
+  // The seed's admin has voted for all five columns. One without the vote has another colour.
+  const vote = page.getByRole('button', { name: /^Upvote: / }).first();
+  const press = async () => {
+    const saved = page.waitForResponse((response) => response.url().endsWith('/vote') && response.ok());
+    await vote.press('Enter');
+    await saved;
+  };
+  await press();
+  try {
+    await expect(column).not.toHaveClass(/mine/);
+    await expectHover(page, column, 'background-color');
+  } finally {
+    await press();
+  }
 
   await page.getByRole('banner').getByRole('button', { name: 'New request' }).click();
   const choice = page.getByRole('dialog').locator('label', { hasText: 'Question' });
