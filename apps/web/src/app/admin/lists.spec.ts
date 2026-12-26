@@ -67,6 +67,17 @@ describe('Categories and statuses', () => {
     expect(app.texts(`${list} bdi`)).toEqual(['Old']);
   });
 
+  // The admin edits these names: a translated one would be saved as the new name.
+  it('keeps the stored names on the Arabic page', async () => {
+    const question: AdminItem = { ...old, name: 'Question' };
+    await open([bug, idea, question]);
+    await app.speak('ar');
+    expect(names()).toEqual(['Bug', 'Idea', 'Question']);
+    expect(names('app-admin-list:last-child')).toEqual(['New', 'Planned', 'Declined']);
+    expect(app.find('#up-c2')?.getAttribute('aria-label')).toContain('Idea');
+    expect(app.find('#up-s2')?.getAttribute('aria-label')).toContain('Planned');
+  });
+
   it('loads each list on its own, and tries again', async () => {
     app = await RealApp.open('/admin/lists', { roles: ['admin'] });
     expect(app.texts('main [role="status"]')).toEqual(['Loading the list', 'Loading the list']);

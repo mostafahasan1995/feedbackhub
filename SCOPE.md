@@ -66,6 +66,7 @@ The [prototype](docs/design/prototype.html) shows more than the brief asks. Thes
 - **Emails go out at least once**, to the address of the first sign-in. SMTP has no password and no encryption here ([T-23](docs/ai-log/T-23.md)).
 - **Account deletion covers two systems.** If the database fails right after Keycloak has said yes, the data is still there. Pressing the button again repairs it while the session lives ([T-21](docs/ai-log/T-21.md)).
 - **In Arabic, the reasons that come from the API are English:** the reason on the refusal page and some messages under a field. The fonts were not seen on real Windows, Apple or Android devices ([T-24](docs/ai-log/T-24.md)).
+- **In Arabic, only the ten built-in names of categories and statuses are translated:** Bug, Feature, Improvement, Question; New, Under review, Planned, In progress, Done, Declined. The match is the exact English word, in either list. Every other name is shown as the admin wrote it, also a built-in one that was renamed. The admin page "Categories and statuses" always shows the stored names, and it does not stop an admin from adding a name that reads like a translated one. A full translation needs one name per language in the database ([T-30](docs/ai-log/T-30.md)).
 - **No screen reader was used.** axe, the keyboard and the contrast of the focus were checked.
 - **The browser journeys run in Chromium.** Some single points were also tried in Firefox and WebKit.
 - **On Kubernetes only the sign-in journey runs**, with one instance of each part, and PostgreSQL there is for a demo.

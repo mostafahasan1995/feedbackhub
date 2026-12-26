@@ -69,6 +69,23 @@ describe('Request page', () => {
     expect(app.texts('.track [aria-current="step"]')).toEqual([now]);
   });
 
+  it('says the built-in names in Arabic on the Arabic page, and no other name', async () => {
+    await open(
+      feedbackRequest({ status: { id: 's9', name: 'Retired', color: 'blue', progress: 60 } }),
+    );
+    await app.speak('ar');
+    expect(app.texts('.track li')).toEqual(['جديد', 'مخطط له', 'Retired', 'مكتمل']);
+    expect(app.texts('.lead .meta bdi')).toEqual(['Bob Miller', 'خطأ']);
+    expect(app.texts('.dl dd').slice(0, 2)).toEqual(['Retired', 'خطأ']);
+  });
+
+  it('says in Arabic that a request is declined', async () => {
+    await open(feedbackRequest({ status: { ...statuses[3] } }));
+    await app.speak('ar');
+    expect(app.texts('app-progress .stat bdi')).toEqual(['مرفوض']);
+    expect(app.texts('.dl dd')[0]).toBe('مرفوض');
+  });
+
   it('explains a request that is closed without work', async () => {
     await open(
       feedbackRequest({ status: { id: 's6', name: 'Declined', color: 'grey', progress: null } }),

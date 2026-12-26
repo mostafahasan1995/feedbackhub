@@ -25,15 +25,17 @@ Approved by the owner on 24 Dec 2026, to finish three days early and leave time 
 | G5 Settings, profile, taxonomy | T-17 to T-20 | Sat 26 Dec |
 | G6 Extras | T-21 to T-25 | Sat 26 Dec |
 | G7 Release check and documents | T-26 to T-28 | Sun 27 Dec |
+| G8 Arabic names | T-30 | Sat 26 Dec |
 
 - T-29 (login theme) is cut: it goes into SCOPE.md. T-09 (VPS demo) runs last, if time remains.
+- G8 was added on 26 Dec 2026, after the owner tried the app on his PC. It runs on the PC, not on the VPS.
 - 28 to 30 Dec: the owner tries the app, replays the by-hand steps and studies the decisions.
 
 ## Dates
 The dates of the versions below are the latest dates. The groups aim to be earlier.
 - v0.1 "It runs": Fri 25 Dec, T-00 to T-09.
 - v0.2 "Core board": Sun 27 Dec, T-10 to T-15.
-- v0.3 "Admin and settings": Tue 29 Dec, T-16 to T-25 and T-29.
+- v0.3 "Admin and settings": Tue 29 Dec, T-16 to T-25, T-29 and T-30.
 - v1.0 "Submit": Wed 30 Dec, T-26 to T-28. Thu 31 Dec is buffer only.
 - We cut scope, not quality. What is not merged on 29 Dec evening goes into SCOPE.md.
 - Cut order: T-29 login theme → T-25 invites → T-24 Arabic → T-23 email → T-22 approval queue. T-09 (VPS demo) may slip; nothing waits for it.
@@ -44,7 +46,7 @@ The workflow and the rules are in `CLAUDE.md`: roles, the 9-step group loop, rul
 
 Ticket levels:
 - A (session effort high, reviewer effort max): T-02, T-03, T-04, T-09, T-10, T-12, T-16, T-17, T-21, T-23.
-- B (session effort medium, reviewer effort high): T-05, T-06, T-07, T-08, T-11, T-13, T-14, T-15, T-18, T-19, T-20, T-22, T-25.
+- B (session effort medium, reviewer effort high): T-05, T-06, T-07, T-08, T-11, T-13, T-14, T-15, T-18, T-19, T-20, T-22, T-25, T-30.
 - C (session effort medium, no reviewer; CI and you are the check): T-00, T-01, T-24, T-26, T-27, T-28, T-29.
 
 ## Frozen decisions
@@ -339,6 +341,15 @@ Order: T-16 first (beside T-17 with a second lane) → T-17 → T-18 → T-19, T
 - Accept: the sign-in, register and reset-password pages show the design's colours and logo; sign-in by password and by GitHub still works; the browser journeys are green.
 - Watch: theme folders and properties come from the Keycloak 26.8 theme guide, never from memory. Keycloak imports a realm only when it does not exist yet: recreate its volume to see the change. Kubernetes keeps the default theme: say so in SCOPE.md. After 90 minutes, stop and write what blocked into SCOPE.md.
 - Learn: why the sign-in page belongs to the identity provider and the app never sees a password.
+
+### T-30 Arabic names for the built-in categories and statuses · agent + you · PC · S
+- Needs: T-24. Added on 26 Dec 2026, after the owner tried the Arabic page on his PC: the names of categories and statuses stayed English. This replaces the choice of T-24 that these names are only data.
+- Build: web only, no API change and no migration. A group `names` in `en.json` and `ar.json` holds the ten names that the migration `core` puts into the lists: Bug, Feature, Improvement, Question; New, Under review, Planned, In progress, Done, Declined. One pipe gives a name from this list in the language of the page, and every other name unchanged. Use it wherever the name of a category or a status is shown: the status name, the progress steps, the status list of the triage box, the list defaults in the settings, the filters, the request row, the request page and the request form. The admin page "Categories and statuses" keeps the stored names, because the admin edits them there.
+- Arabic: Bug: خطأ. Feature: ميزة. Improvement: تحسين. Question: سؤال. New: جديد. Under review: قيد المراجعة. Planned: مخطط له. In progress: قيد التنفيذ. Done: مكتمل. Declined: مرفوض.
+- You: read the ten Arabic words.
+- Accept: a pipe test: a built-in name comes back in Arabic on the Arabic page and in English on the English one; a name that an admin added or changed, `{{title}}` and `constructor` come back unchanged; e2e: on the Arabic page the status filter reads "مخطط له"; the English journeys pass without a change; SCOPE.md says that only the ten built-in names are translated.
+- Watch: the text of a user never becomes a translation key or a placeholder (T-13). The match is the exact English name: a renamed "Planned" is shown as written.
+- Learn: translating at display time or changing the data; why a list that admins edit needs one name per language to be translated in full.
 
 ## Stage 4: v1.0 "Submit" (Wed 30 Dec)
 

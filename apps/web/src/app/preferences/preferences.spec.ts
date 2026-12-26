@@ -57,6 +57,27 @@ describe('Preferences', () => {
     expect(app.focused).toBe('Preferences');
   });
 
+  it('says the built-in names of the list defaults in Arabic on the Arabic page', async () => {
+    app = await RealApp.open('/preferences', {
+      data: {
+        categories: [
+          { id: 'c1', name: 'Bug' },
+          { id: 'c2', name: 'Export C++' },
+        ],
+      },
+    });
+    await app.answer(GET, me());
+    await app.speak('ar');
+    expect(app.texts('#status option')).toEqual(['كل الحالات', '\u2068جديد\u2069']);
+    expect(app.texts('#category option')).toEqual([
+      'كل الفئات',
+      '\u2068خطأ\u2069',
+      '\u2068Export C++\u2069',
+    ]);
+    // The names of the languages are no names of a list.
+    expect(app.texts('#language option')).toEqual(['English', 'العربية']);
+  });
+
   it('offers a way back when the start of the app failed', async () => {
     app = await RealApp.open('/preferences', { bootstrapStatus: 500 });
     await app.answer(GET, me({ 'list.status': 's1' }));

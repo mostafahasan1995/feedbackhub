@@ -1,5 +1,4 @@
 import { BootstrapData } from '../bootstrap/bootstrap-data';
-import { isolated } from '../i18n/isolated';
 import { Option } from './choice';
 
 /** The values that a setting can have, for the admin and for each user. */
@@ -21,11 +20,14 @@ export const languageOptions = (languages: readonly string[]): Option[] =>
     name: new Intl.DisplayNames([language], { type: 'language' }).of(language),
   }));
 
-/** The empty value is "no filter". */
+/**
+ * The empty value is "no filter". The names go to the control as they are stored: it knows the
+ * language of the page.
+ */
 export const filterOptions = (
   any: string,
   list: BootstrapData['categories'] | BootstrapData['statuses'],
 ): Option[] => [
   { value: '', text: any },
-  ...list.map(({ id, name }) => ({ value: id, name: isolated(name) })),
+  ...list.map(({ id, name }) => ({ value: id, listName: name })),
 ];

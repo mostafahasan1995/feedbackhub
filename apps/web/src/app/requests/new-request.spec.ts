@@ -44,6 +44,13 @@ describe('New request', () => {
     expect(errors()).toEqual([]);
   });
 
+  it('says the built-in categories in Arabic on the Arabic page', async () => {
+    await open();
+    expect(app.texts('dialog .chips bdi')).toEqual(['Bug', 'Feature']);
+    await app.speak('ar');
+    expect(app.texts('dialog .chips bdi')).toEqual(['خطأ', 'ميزة']);
+  });
+
   it('starts with what the user searched for', async () => {
     await open('/?q=dark+mode');
     expect(field('title')?.value).toBe('dark mode');

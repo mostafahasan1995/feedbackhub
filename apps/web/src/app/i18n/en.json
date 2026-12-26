@@ -326,5 +326,17 @@
     "green": "Green",
     "teal": "Teal",
     "grey": "Grey"
+  },
+  "names": {
+    "bug": "Bug",
+    "feature": "Feature",
+    "improvement": "Improvement",
+    "question": "Question",
+    "new": "New",
+    "underReview": "Under review",
+    "planned": "Planned",
+    "inProgress": "In progress",
+    "done": "Done",
+    "declined": "Declined"
   }
 }

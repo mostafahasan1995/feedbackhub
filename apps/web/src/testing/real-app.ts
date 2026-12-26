@@ -7,7 +7,9 @@ import {
 import { ApplicationInitStatus } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { TranslocoService } from '@jsverse/transloco';
 import Keycloak from 'keycloak-js';
+import { firstValueFrom } from 'rxjs';
 import { App } from '../app/app';
 import { BootstrapData } from '../app/bootstrap/bootstrap-data';
 import { FeedbackRequest } from '../app/requests/request';
@@ -78,6 +80,14 @@ export class RealApp {
 
   settled(): Promise<unknown> {
     return this.fixture.whenStable();
+  }
+
+  /** The texts of the page in another language, without a new load of the data. */
+  async speak(language: 'en' | 'ar'): Promise<void> {
+    const transloco = TestBed.inject(TranslocoService);
+    await firstValueFrom(transloco.load(language));
+    transloco.setActiveLang(language);
+    await this.settled();
   }
 
   /** Waits for exactly one such call. The chart's call is not one of them. */
