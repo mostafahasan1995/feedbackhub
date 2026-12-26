@@ -21,6 +21,7 @@ What was checked at the end, with the output: [T-26](docs/ai-log/T-26.md).
 
 ## Cut, and why
 
+- **Microservices.** The brief prefers services but accepts a reasoned monolith. This is one application with separated modules, and a module that gets too much load can be taken out later. The reasons are in [DECISIONS.md](DECISIONS.md), "Architecture".
 - **A sign-in page in our design (T-29).** Keycloak's own page is used. It was the first item of the cut order in the plan, because sign-in works the same without it.
 - **A public demo (T-09).** It was planned as a bonus that nothing waits for, and is not done. The release file for a server is there ([T-08](docs/ai-log/T-08.md)).
 
@@ -32,6 +33,8 @@ Known, and left out because a board of this size does not need them yet:
 - **Tuning for large data.** Pages use an offset, counts are computed on read, and the comments of a request have no pages. Nothing was measured with more than the demo data.
 - **A banner when the settings cannot be loaded.** The page shows its error state with "Try again".
 - **A generated API client.** The generator needs TypeScript 5 and Angular 22 needs 6 ([T-00](docs/ai-log/T-00.md)). The types are written by hand.
+- **Notifications other than the email about a comment.** The brief asks for email preferences, and this is built. Nobody is told when a status changes, or when an admin approves or deletes a comment. It would be built in two steps: emails through the same outbox, then a list in the app that is fed by Server-Sent Events.
+- **A cache in the API.** It is left out on purpose; the reason and the measured times are in [DECISIONS.md](DECISIONS.md), "Configuration".
 - **Metrics and tracing.** There are JSON logs with a request id, and health routes.
 - **Avatar upload.** The brief allows initials.
 - **A role editor.** Roles are given in Keycloak's console.
@@ -87,11 +90,12 @@ The [prototype](docs/design/prototype.html) shows more than the brief asks. Thes
 
 ## Next steps
 
-With another week, in the order that the known limits suggest:
-1. Sign-in for real use: a lock after wrong passwords, password rules, "forgot password", the sign-in page in our design.
-2. The public demo, with the release images.
-3. The move to Prisma 8, which ends the audit findings.
-4. Data at a realistic size: measure the list and the search, then decide on indexes and pages for comments.
-5. Metrics, and an alarm for emails that were given up.
-
-OWNER: Is this the order you would choose, and is there something you would do first that is not on the list?
+With another week, in this order:
+1. **Put it online:** a domain, a prepared server, the release images and test data. Before it opens to the public, sign-in needs a lock after wrong passwords, password rules and "forgot password".
+2. **Monitoring** of the server, the database and the application, with alarms, for example for emails that were given up.
+3. **An AI agent that reads the errors.** It gets one chosen group of logs, looks for the cause and proposes a fix, only for what is necessary. The fix arrives as a pull request with the same CI and review as every other change. The agent does not deploy, its API key is limited, and personal data is removed from the logs first.
+4. **Find duplicates by meaning.** Today "similar requests" compares letters, so "dark mode" does not find "night theme". The purpose of the product is to stop the same suggestion arriving five times, so this comes before other features.
+5. **Tell the voters when a status changes,** by email, with a switch in the preferences.
+6. **Data at a realistic size:** measure the list and the search under load, then decide on indexes, pages for comments, and whether any part needs to be split off.
+7. **Backups, with a tested restore.** A backup that nobody has restored is a hope.
+8. The move to Prisma 8, which ends the audit findings.
