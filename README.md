@@ -33,7 +33,8 @@ Open **http://localhost:8090** and sign in:
 To stop: `docker compose --profile full down`. The data stays, and the second command starts it again. **To start again from zero**, run `docker compose --profile full down -v`, which deletes all local data, then the second and the third command.
 
 ### Look around
-- **Register:** "Register" on the sign-in page. The email arrives in Mailpit, `http://localhost:8025`; no real email is sent. Open its link within 5 minutes, then choose a password.
+- **Register:** "Register" on the sign-in page. The email arrives in Mailpit, `http://localhost:8025`; no real email is sent. Open its link within 5 minutes, then choose a password of at least 12 characters.
+- **Forgot the password:** "Forgot Password?" on the sign-in page sends a link in the same way.
 - **As admin:** open a request to change its status or pin it. "Admin" holds the categories, the statuses, the rules of the board and the invitations.
 
 | Address | What |
@@ -46,9 +47,10 @@ To stop: `docker compose --profile full down`. The data stays, and the second co
 | `localhost:5432` | PostgreSQL: user `feedbackhub`, password `local-only-app-db`, databases `feedbackhub`, `feedbackhub_test` (tests) and `feedbackhub_shadow` (`prisma migrate dev`) |
 
 ### Good to know
-- All passwords come from `.env`. The values in `.env.example` are public: use them only on a machine where nobody else can reach the ports.
+- All passwords come from `.env`. The values in `.env.example` are public: use them only on a machine where nobody else can reach the ports. The two passwords of the demo users need at least 12 characters, or Keycloak does not start.
 - The passwords, `PUBLIC_URL`, the GitHub keys and the realm file are read only when the database is empty. After a change, start again from zero.
 - The demo data never changes a row that is there, so the third command can run again. It does not undo your changes.
+- After 5 wrong passwords an account is locked for 5 minutes. The page then says "Invalid username or password", also for the right one.
 - After a restart of PostgreSQL alone, the first sign-in can be refused as if the password were wrong. Try again, or run `docker compose restart keycloak`.
 
 ## Tests
@@ -159,7 +161,6 @@ Another version: change `VERSION`, check out its tag and run the same command. T
 
 ## Known limits
 - Sign-in with GitHub was never tried with real keys.
-- Keycloak has its defaults: no lock after many wrong passwords, no password rules, no "forgot password". Decide this before anything public.
 - There is no public demo.
 - No screen reader was used. The browser tests run in Chromium.
 

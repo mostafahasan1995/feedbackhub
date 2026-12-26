@@ -142,13 +142,23 @@ The daily limit counts the user's requests that still exist, so deleting one fre
 - An audience mapper puts `feedbackhub-api` in the access token, so the API can refuse tokens made for something else.
 - New users must confirm their email. This includes users who come from GitHub: "Trust email" is off.
 - Secrets are `${NAME}` placeholders in the realm file. Keycloak accepts a missing one without an error, so Compose refuses to start when one is empty.
+- Five wrong passwords lock the account for 5 minutes. The count goes back to zero with a right password, or 12 hours after the last wrong one. Until then each further wrong password locks again: for 5 minutes, from the 10th on for 10, from the 15th on for 15, never longer.
+- A password has at least 12 characters and is not the username or the email. There is no rule about digits or signs.
+- "Forgot password" sends a link by email, valid for 5 minutes. The answer on the page is the same for an unknown address.
 
 **Why, in the owner's words** (translated from Arabic):
 > Because it is more widely used, and all of its settings are kept in one file.
 
+**Why these numbers.** Written by an agent; the owner asked for the protection and has not discussed the numbers yet.
+- Five: a person who mistypes gets four more tries. Somebody who guesses gets 10 passwords in the first half hour and later about 100 a day for one account, which finds only the very common ones.
+- Minutes and not "until an admin helps": a lock that stays would let anybody close every account of the board, and make work for the admin each time.
+- Length and not signs: every further character makes guessing harder many times over, while "one digit and one sign" mostly gives `Password1!`. A few words in a row are long and can be remembered.
+
 **Cost.** Keycloak is the largest container of the stack: a memory limit of 1 GB and up to two minutes for the first start. The realm file is read only when the realm does not exist yet: a later change needs a new database or the same change by hand in the console.
 
-**When to revisit.** When the realm has to change on a server whose users must be kept.
+A lock works for an attacker too: who knows an email address can keep that person from signing in, 5 to 15 minutes at a time, as long as they go on. A new password by email does not end a lock. Who is signed in already stays signed in. The page answers "Invalid username or password" during a lock, also for the right password, so that nobody learns whether there is one; an honest person does not learn it either. The lock counts per account: one wrong password tried on many accounts is not noticed. All this is for the realm of the board; the admin console of Keycloak has its own realm and its defaults.
+
+**When to revisit.** When the realm has to change on a server whose users must be kept. When somebody uses the lock against others: then a limit per network address at the gateway.
 
 ## Configuration
 
