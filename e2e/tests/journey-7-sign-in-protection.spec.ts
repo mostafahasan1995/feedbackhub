@@ -51,6 +51,16 @@ async function linkFromEmail(
   return /http\S+/.exec(Text)![0];
 }
 
+/** Asks for the email, and gives everything that the page answers. */
+async function forgot(page: Page, name: string): Promise<string> {
+  await page.goto(account);
+  await page.getByRole('link', { name: 'Forgot password?' }).click();
+  await page.getByLabel('Username or email').fill(name);
+  await page.getByRole('button', { name: 'Submit' }).click();
+  await expect(page.getByText('You should receive an email shortly')).toBeVisible();
+  return page.getByRole('main').innerText();
+}
+
 /** Fills in the form and confirms the email. After it, Keycloak asks for a password. */
 async function register(page: Page, request: APIRequestContext, person: Person): Promise<void> {
   await page.goto(account);
@@ -85,18 +95,10 @@ test('journey 7: a weak password is refused with a reason, a forgotten one is re
   const context = await browser.newContext({ reducedMotion: 'reduce' });
   try {
     const forgetful = await context.newPage();
-    /** Asks for the email, and gives everything that the page answers. */
-    const forgot = async (name: string): Promise<string> => {
-      await forgetful.goto(account);
-      await forgetful.getByRole('link', { name: 'Forgot password?' }).click();
-      await forgetful.getByLabel('Username or email').fill(name);
-      await forgetful.getByRole('button', { name: 'Submit' }).click();
-      await expect(forgetful.getByText('You should receive an email shortly')).toBeVisible();
-      return forgetful.getByRole('main').innerText();
-    };
     const unknown = newPerson();
-    const answer = await forgot(unknown.email);
-    expect((await forgot(person.email)).replaceAll(person.email, unknown.email)).toBe(answer);
+    const answer = await forgot(forgetful, unknown.email);
+    const known = await forgot(forgetful, person.email);
+    expect(known.replaceAll(person.email, unknown.email)).toBe(answer);
 
     await forgetful.goto(await linkFromEmail(request, person, 'Reset password'));
     const changed = { ...person, password: `changed ${person.username}` };
@@ -114,7 +116,7 @@ test('journey 7: a weak password is refused with a reason, a forgotten one is re
   }
 });
 
-test('journey 7: after five wrong passwords the right one is refused too', async ({
+test('journey 7: after five wrong passwords the right one is refused too, until a new one is set by email', async ({
   context,
   page,
   request,
@@ -156,4 +158,17 @@ test('journey 7: after five wrong passwords the right one is refused too', async
   await enter(page, person.email, person.password);
   await expect(page.getByText(wrongPassword)).toBeVisible();
   await expect(passwordField(page)).toBeVisible();
+
+  // A new password by email ends the lock, in the browser that asked for it. The old one stays wrong.
+  // With the link opened in another browser the lock stays, see docs/ai-log/T-33/lock.py.
+  await forgot(page, person.email);
+  await page.goto(await linkFromEmail(request, person, 'Reset password'));
+  const changed = { ...person, password: `changed ${person.username}` };
+  await choosePassword(page, changed.password);
+  await expectSignedIn(page, changed);
+  await signOut();
+  await enter(page, person.email, person.password);
+  await expect(page.getByText(wrongPassword)).toBeVisible();
+  await enter(page, person.email, changed.password);
+  await expectSignedIn(page, changed);
 });

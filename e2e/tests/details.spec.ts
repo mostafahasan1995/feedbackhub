@@ -26,7 +26,9 @@ test('what can be pressed answers to the pointer', async ({ page }) => {
   // The seed's admin has voted for all five columns. One without the vote has another colour.
   const vote = page.getByRole('button', { name: /^Upvote: / }).first();
   const press = async () => {
-    const saved = page.waitForResponse((response) => response.url().endsWith('/vote') && response.ok());
+    const saved = page.waitForResponse(
+      (response) => response.url().endsWith('/vote') && response.ok(),
+    );
     await vote.press('Enter');
     await saved;
   };
@@ -66,7 +68,9 @@ test('at 360 px a row of links shows that it goes on, and the menu leaves the li
   const mask = () => tabs.evaluate((row) => getComputedStyle(row).maskImage);
 
   await expect(tabs).toHaveAttribute('data-cut', 'end');
-  expect(await mask()).toMatch(/^linear-gradient\(to right, rgb\(0, 0, 0\).*, rgba\(0, 0, 0, 0\)\)$/);
+  expect(await mask()).toMatch(
+    /^linear-gradient\(to right, rgb\(0, 0, 0\).*, rgba\(0, 0, 0, 0\)\)$/,
+  );
   await scrollTo(40);
   await expect(tabs).toHaveAttribute('data-cut', 'start end');
   await scrollTo(1000);
@@ -75,7 +79,43 @@ test('at 360 px a row of links shows that it goes on, and the menu leaves the li
   await page.evaluate(() => (document.documentElement.dir = 'rtl'));
   await scrollTo(0);
   await expect(tabs).toHaveAttribute('data-cut', 'end');
-  expect(await mask()).toMatch(/^linear-gradient\(to left, rgb\(0, 0, 0\).*, rgba\(0, 0, 0, 0\)\)$/);
+  expect(await mask()).toMatch(
+    /^linear-gradient\(to left, rgb\(0, 0, 0\).*, rgba\(0, 0, 0, 0\)\)$/,
+  );
+  await page.evaluate(() => (document.documentElement.dir = 'ltr'));
+
+  // With the keyboard, there and back: the tab with the focus is never in the fade.
+  const hidden = () =>
+    tabs.evaluate(async (row) => {
+      for (const _ of [1, 2]) await new Promise(requestAnimationFrame);
+      const focused = document.activeElement!.getBoundingClientRect();
+      const { left, right } = row.getBoundingClientRect();
+      const fades = (row.dataset['cut'] ?? '').split(' ');
+      const [onTheLeft, onTheRight] =
+        getComputedStyle(row).direction === 'ltr' ? ['start', 'end'] : ['end', 'start'];
+      return Math.max(
+        left + (fades.includes(onTheLeft) ? 44 : 0) - focused.left,
+        focused.right - right + (fades.includes(onTheRight) ? 44 : 0),
+      );
+    });
+  const names = ['Categories and statuses', 'Rules and features', 'Invitations'];
+  for (const direction of ['ltr', 'rtl']) {
+    await page.evaluate((dir) => (document.documentElement.dir = dir), direction);
+    await tabs.getByRole('link', { name: names[0] }).focus();
+    for (const [key, name] of [
+      ['Tab', names[1]],
+      ['Tab', names[2]],
+      ['Shift+Tab', names[1]],
+      ['Shift+Tab', names[0]],
+    ]) {
+      await page.keyboard.press(key);
+      await expect(tabs.getByRole('link', { name })).toBeFocused();
+      expect(
+        await hidden(),
+        `${direction}, ${key} to "${name}": px in the fade`,
+      ).toBeLessThanOrEqual(1);
+    }
+  }
   await page.evaluate(() => (document.documentElement.dir = 'ltr'));
 
   // With enough room nothing is cut.
