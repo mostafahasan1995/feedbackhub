@@ -1,7 +1,7 @@
 import { Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { PluralPipe } from '../i18n/pipes';
+import { ListNamePipe, PluralPipe } from '../i18n/pipes';
 import { Icon } from '../layout/icon';
 import { Marked } from '../layout/marked';
 import { Byline } from '../requests/byline';
@@ -11,7 +11,17 @@ import { Vote } from '../requests/vote';
 
 @Component({
   selector: 'app-request-row',
-  imports: [Byline, Icon, Marked, PluralPipe, RouterLink, StatusName, TranslocoPipe, Vote],
+  imports: [
+    Byline,
+    Icon,
+    ListNamePipe,
+    Marked,
+    PluralPipe,
+    RouterLink,
+    StatusName,
+    TranslocoPipe,
+    Vote,
+  ],
   templateUrl: './request-row.html',
   host: {
     class: 'item',

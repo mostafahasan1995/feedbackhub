@@ -1,13 +1,14 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { BootstrapStore } from '../bootstrap/bootstrap-store';
+import { ListNamePipe } from '../i18n/pipes';
 import { RequestStatus } from '../requests/request';
 import { StatusName } from '../requests/status-name';
 
 /** How far the request is: all steps, or a box when it is closed without work. */
 @Component({
   selector: 'app-progress',
-  imports: [StatusName, TranslocoPipe],
+  imports: [ListNamePipe, StatusName, TranslocoPipe],
   template: `@if (status().progress === null) {
       <div class="box">
         <app-status-name [status]="status()" />
@@ -21,7 +22,7 @@ import { StatusName } from '../requests/status-name';
             [class.now]="index === at()"
             [attr.aria-current]="index === at() ? 'step' : null"
           >
-            <bdi>{{ step.name }}</bdi>
+            <bdi>{{ step.name | listName }}</bdi>
           </li>
         }
       </ol>

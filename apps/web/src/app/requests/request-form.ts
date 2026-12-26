@@ -15,7 +15,7 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { ApiError } from '../api/api-error';
 import { messageFor } from '../api/error-interceptor';
 import { BootstrapStore } from '../bootstrap/bootstrap-store';
-import { inTime } from '../i18n/pipes';
+import { inTime, ListNamePipe } from '../i18n/pipes';
 import { Icon } from '../layout/icon';
 import { FeedbackRequest } from './request';
 import { RequestDraft } from './requests-api';
@@ -38,7 +38,7 @@ let forms = 0;
 /** The fields of a request, for a new one and for an edit. The parent makes the call. */
 @Component({
   selector: 'app-request-form',
-  imports: [Icon, Similar, TranslocoPipe],
+  imports: [Icon, ListNamePipe, Similar, TranslocoPipe],
   templateUrl: './request-form.html',
 })
 export class RequestForm {

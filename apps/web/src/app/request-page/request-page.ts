@@ -17,7 +17,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { finalize } from 'rxjs';
 import { ApiError } from '../api/api-error';
 import { Session } from '../auth/session';
-import { AgoPipe } from '../i18n/pipes';
+import { AgoPipe, ListNamePipe } from '../i18n/pipes';
 import { Avatar } from '../layout/avatar';
 import { Confirm } from '../layout/confirm';
 import { Icon } from '../layout/icon';
@@ -46,6 +46,7 @@ import { Triage } from './triage';
     Confirm,
     Icon,
     KeepFocus,
+    ListNamePipe,
     Progress,
     RequestForm,
     RouterLink,

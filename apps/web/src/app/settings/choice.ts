@@ -1,23 +1,35 @@
 import { Component, input, output } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { isolated } from '../i18n/isolated';
+import { ListNamePipe } from '../i18n/pipes';
 
-/** One option of a list. `text` is a translation key, `name` is shown as it is. */
+/**
+ * One option of a list. `text` is a translation key, `name` is shown as it is, and `listName` is
+ * the name of a category or a status.
+ */
 export interface Option {
   value: string;
   text?: string;
   name?: string;
+  listName?: string;
 }
 
 /** A setting with a few possible values. */
 @Component({
   selector: 'app-choice',
-  imports: [TranslocoPipe],
+  imports: [ListNamePipe, TranslocoPipe],
   template: `<div class="f">
     <label [attr.for]="name()" [class.sr]="quiet()">{{ label() | transloco: labelParams() }}</label>
     <select class="in" [id]="name()" (change)="chosen.emit(select.value)" #select>
       @for (option of options(); track option.value) {
         <option [value]="option.value" [selected]="option.value === value()">
-          {{ option.text ? (option.text | transloco) : option.name }}
+          @if (option.text) {
+            {{ option.text | transloco }}
+          } @else if (option.listName !== undefined) {
+            {{ isolated(option.listName | listName) }}
+          } @else {
+            {{ option.name }}
+          }
         </option>
       }
     </select>
@@ -33,4 +45,6 @@ export class Choice {
   readonly options = input.required<readonly Option[]>();
   readonly value = input.required<string>();
   readonly chosen = output<string>();
+
+  protected readonly isolated = isolated;
 }
