@@ -118,6 +118,13 @@ test('at 360 px a row of links shows that it goes on, and the menu leaves the li
   }
   await page.evaluate(() => (document.documentElement.dir = 'ltr'));
 
+  // With the pointer the row stays where it is, or the click would miss the half visible tab.
+  await page.goto('/admin/lists');
+  await expect(tabs).toHaveAttribute('data-cut', 'end');
+  const visible = (await tabs.boundingBox())!;
+  await page.mouse.click(visible.x + visible.width - 10, visible.y + visible.height / 2);
+  await expect(tabs.getByRole('link', { name: names[1] })).toHaveAttribute('aria-current', 'page');
+
   // With enough room nothing is cut.
   await page.setViewportSize({ width: 1280, height: 740 });
   await expect(tabs).toHaveAttribute('data-cut', '');
