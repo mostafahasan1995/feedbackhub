@@ -2,6 +2,7 @@
   "realm": "feedbackhub",
   "displayName": "FeedbackHub",
   "enabled": true,
+  "loginTheme": "feedbackhub",
   "registrationAllowed": true,
   "verifyEmail": true,
   "resetPasswordAllowed": true,

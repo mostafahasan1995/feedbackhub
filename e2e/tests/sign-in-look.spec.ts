@@ -60,7 +60,8 @@ for (const { name, open, button } of pages) {
     expect(logo).not.toBe('');
     expect((await page.request.get(logo)).ok()).toBe(true);
 
-    // The first field has the focus when the page opens. From there on with the keyboard.
+    // Keycloak gives the first field the focus on two of the three pages, not on "Register".
+    await page.getByRole('textbox').first().focus();
     await expectVisibleFocusRing(page);
     await send.focus();
     await page.keyboard.press('Shift+Tab');

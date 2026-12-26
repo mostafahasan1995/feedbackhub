@@ -9,6 +9,7 @@ Every journey and every setting of the brief works, and each one was used in a r
 | Part of the brief | What is there | Log |
 | --- | --- | --- |
 | Sign-in | Email and password, sign-up with a confirmed address, a new password by email, a lock after five wrong passwords, GitHub as the social provider (its button appears when you set your own keys) | [T-02](docs/ai-log/T-02.md), [T-05](docs/ai-log/T-05.md), [T-33](docs/ai-log/T-33.md) |
+| Sign-in pages | Keycloak's own pages in our colours and with our logo, light and dark. Only styles, no template of ours | [T-29](docs/ai-log/T-29.md) |
 | Request list | Sorts, filters by status and category, search, pages; the address holds the whole view | [T-11](docs/ai-log/T-11.md) |
 | Requests | Submit, open, edit, delete; "My requests"; similar requests while writing | [T-12](docs/ai-log/T-12.md), [T-20](docs/ai-log/T-20.md) |
 | Votes and comments | One vote per person, held by the database; add, edit and delete comments | [T-13](docs/ai-log/T-13.md), [T-14](docs/ai-log/T-14.md) |
@@ -22,7 +23,6 @@ What was checked at the end, with the output: [T-26](docs/ai-log/T-26.md).
 ## Cut, and why
 
 - **Microservices.** The brief prefers services but accepts a reasoned monolith. This is one application with separated modules, and a module that gets too much load can be taken out later. The reasons are in [DECISIONS.md](DECISIONS.md), "Architecture".
-- **A sign-in page in our design (T-29).** Keycloak's own page is used. It was the first item of the cut order in the plan, because sign-in works the same without it.
 - **A public demo (T-09).** It was planned as a bonus that nothing waits for, and is not done. The release file for a server is there ([T-08](docs/ai-log/T-08.md)).
 
 ## Trimmed on purpose
@@ -73,6 +73,8 @@ The [prototype](docs/design/prototype.html) shows more than the brief asks. Thes
 - **In Arabic, only the ten built-in names of categories and statuses are translated:** Bug, Feature, Improvement, Question; New, Under review, Planned, In progress, Done, Declined. The match is the exact English word, in either list. Every other name is shown as the admin wrote it, also a built-in one that was renamed. The admin page "Categories and statuses" always shows the stored names, and it does not stop an admin from adding a name that reads like a translated one. A full translation needs one name per language in the database ([T-30](docs/ai-log/T-30.md)).
 - **No screen reader was used.** axe, the keyboard and the contrast of the focus were checked.
 - **The browser journeys run in Chromium.** Some single points were also tried in Firefox and WebKit.
+- **On Kubernetes the sign-in pages have Keycloak's own look.** The folder with our styles is mounted only by Compose. Keycloak finds no theme with that name there, uses its own, and writes an error line into its log for each page ([T-29](docs/ai-log/T-29.md)).
+- **The sign-in pages are in English only,** also for a person who uses the board in Arabic.
 - **On Kubernetes only the sign-in journey runs**, with one instance of each part, and PostgreSQL there is for a demo.
 - **The images are for amd64.**
 - **The vote chart looks flat with the demo data:** it has three users, so no request has more than three votes.
