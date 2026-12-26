@@ -10,7 +10,7 @@ export class TaxonomyService {
     return this.prisma.category.findMany({
       where: { isActive: true },
       orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-      select: { id: true, name: true },
+      select: { id: true, name: true, nameAr: true },
     });
   }
 
@@ -21,6 +21,7 @@ export class TaxonomyService {
       select: {
         id: true,
         name: true,
+        nameAr: true,
         color: true,
         progress: true,
         isDefault: true,

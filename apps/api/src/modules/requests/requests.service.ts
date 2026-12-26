@@ -226,9 +226,12 @@ export class RequestsService {
         r.id, r.title, r.description, r.pinned,
         r.created_at AS "createdAt",
         r.updated_at AS "updatedAt",
-        json_build_object('id', c.id, 'name', c.name) AS category,
         json_build_object(
-          'id', s.id, 'name', s.name, 'color', s.color, 'progress', s.progress
+          'id', c.id, 'name', c.name, 'nameAr', c.name_ar
+        ) AS category,
+        json_build_object(
+          'id', s.id, 'name', s.name, 'nameAr', s.name_ar,
+          'color', s.color, 'progress', s.progress
         ) AS status,
         CASE WHEN u.id IS NOT NULL THEN
           json_build_object('id', u.id, 'displayName', u.display_name)

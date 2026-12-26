@@ -245,7 +245,7 @@ describe('categories and statuses', () => {
         expect(removed.status).toBe(200);
         expect(removed.body).toMatchObject({ name: 'Renamed', nameAr: null });
         const id = await addRequest(prisma, {
-          title: 'Without',
+          title: 'Without one',
           [field]: used,
         });
         const { body } = await send('get', `/api/requests/${id}`, alice);
