@@ -159,7 +159,8 @@ test('an admin gives a new category an Arabic name, and the Arabic page shows it
   await thenCleanUp(work, async () => {
     await resetLanguage(page);
     await page.goto('/admin/lists');
-    await page.getByRole('button', { name: `Delete ${name}` }).click();
+    // Not there when adding has failed: do not wait until the test ends.
+    await page.getByRole('button', { name: `Delete ${name}` }).click({ timeout: 5_000 });
     await page.getByRole('button', { name: 'Delete category' }).click();
     await expect(page.locator('#toasts')).toContainText('Deleted');
   });
