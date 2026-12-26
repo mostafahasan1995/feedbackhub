@@ -71,7 +71,7 @@
             [checked]="category.id === categoryId()"
             (click)="holdChoice($event)"
             (change)="write('categoryId', category.id)"
-          /><bdi>{{ category.name | listName }}</bdi></label
+          /><bdi>{{ category | listName }}</bdi></label
         >
       }
     </div>

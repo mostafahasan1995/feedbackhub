@@ -20,7 +20,9 @@ export function bootstrapData(settings: Partial<BootstrapData['settings']> = {})
       ...settings,
     },
     features: { similarRequests: true },
-    categories: [{ id: 'c1', name: 'Bug' }],
-    statuses: [{ id: 's1', name: 'New', color: 'blue', progress: 0, isDefault: true }],
+    categories: [{ id: 'c1', name: 'Bug', nameAr: 'خطأ' }],
+    statuses: [
+      { id: 's1', name: 'New', nameAr: 'جديد', color: 'blue', progress: 0, isDefault: true },
+    ],
   };
 }

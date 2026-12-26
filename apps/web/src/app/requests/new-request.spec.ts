@@ -16,8 +16,8 @@ describe('New request', () => {
     app = await RealApp.open(url, {
       data: {
         categories: [
-          { id: 'c1', name: 'Bug' },
-          { id: 'c2', name: 'Feature' },
+          { id: 'c1', name: 'Bug', nameAr: 'خطأ' },
+          { id: 'c2', name: 'Feature', nameAr: 'ميزة' },
         ],
       },
     });
@@ -44,7 +44,7 @@ describe('New request', () => {
     expect(errors()).toEqual([]);
   });
 
-  it('says the built-in categories in Arabic on the Arabic page', async () => {
+  it('says the Arabic names of the categories on the Arabic page', async () => {
     await open();
     expect(app.texts('dialog .chips bdi')).toEqual(['Bug', 'Feature']);
     await app.speak('ar');

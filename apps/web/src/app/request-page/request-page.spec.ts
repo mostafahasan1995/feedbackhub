@@ -6,10 +6,10 @@ const COMMENTS = 'GET /api/requests/r1/comments';
 const SAVE = 'PATCH /api/requests/r1';
 const DELETE = 'DELETE /api/requests/r1';
 const statuses = [
-  { id: 's1', name: 'New', color: 'blue', progress: 0, isDefault: true },
-  { id: 's3', name: 'Planned', color: 'violet', progress: 40, isDefault: false },
-  { id: 's5', name: 'Done', color: 'green', progress: 100, isDefault: false },
-  { id: 's6', name: 'Declined', color: 'grey', progress: null, isDefault: false },
+  { id: 's1', name: 'New', nameAr: 'جديد', color: 'blue', progress: 0, isDefault: true },
+  { id: 's3', name: 'Planned', nameAr: 'مخطط له', color: 'violet', progress: 40, isDefault: false },
+  { id: 's5', name: 'Done', nameAr: 'مكتمل', color: 'green', progress: 100, isDefault: false },
+  { id: 's6', name: 'Declined', nameAr: 'مرفوض', color: 'grey', progress: null, isDefault: false },
 ] as const;
 
 describe('Request page', () => {
@@ -62,16 +62,18 @@ describe('Request page', () => {
     ['s3', 'Planned', 40, ['New', 'Planned', 'Done'], ['New'], 'Planned'],
     ['s9', 'Retired', 60, ['New', 'Planned', 'Retired', 'Done'], ['New', 'Planned'], 'Retired'],
   ])('marks the progress of status %s', async (id, name, progress, steps, past, now) => {
-    await open(feedbackRequest({ status: { id, name, color: 'blue', progress } }));
+    await open(feedbackRequest({ status: { id, name, nameAr: null, color: 'blue', progress } }));
     expect(app.texts('.track li')).toEqual(steps);
     expect(app.texts('.track bdi')).toEqual(steps);
     expect(app.texts('.track .past')).toEqual(past);
     expect(app.texts('.track [aria-current="step"]')).toEqual([now]);
   });
 
-  it('says the built-in names in Arabic on the Arabic page, and no other name', async () => {
+  it('says the Arabic names on the Arabic page, and the English one where there is none', async () => {
     await open(
-      feedbackRequest({ status: { id: 's9', name: 'Retired', color: 'blue', progress: 60 } }),
+      feedbackRequest({
+        status: { id: 's9', name: 'Retired', nameAr: null, color: 'blue', progress: 60 },
+      }),
     );
     await app.speak('ar');
     expect(app.texts('.track li')).toEqual(['جديد', 'مخطط له', 'Retired', 'مكتمل']);
@@ -79,7 +81,7 @@ describe('Request page', () => {
     expect(app.texts('.dl dd').slice(0, 2)).toEqual(['Retired', 'خطأ']);
   });
 
-  it('says in Arabic that a request is declined', async () => {
+  it('says the Arabic name of a request that is closed without work', async () => {
     await open(feedbackRequest({ status: { ...statuses[3] } }));
     await app.speak('ar');
     expect(app.texts('app-progress .stat bdi')).toEqual(['مرفوض']);
@@ -88,7 +90,9 @@ describe('Request page', () => {
 
   it('explains a request that is closed without work', async () => {
     await open(
-      feedbackRequest({ status: { id: 's6', name: 'Declined', color: 'grey', progress: null } }),
+      feedbackRequest({
+        status: { id: 's6', name: 'Declined', nameAr: 'مرفوض', color: 'grey', progress: null },
+      }),
     );
     expect(app.find('.track')).toBeNull();
     expect(textOf(app.find('app-progress'))).toContain('Declined');
@@ -144,7 +148,7 @@ describe('Request page', () => {
         author: ALICE,
         title: 'Dark mode everywhere',
         description: 'In every report, please.',
-        category: { id: 'c2', name: 'Feature' },
+        category: { id: 'c2', name: 'Feature', nameAr: 'ميزة' },
         updatedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
       });
       const { request } = await app.answer(SAVE, saved);
@@ -276,7 +280,7 @@ describe('Request page', () => {
     });
 
     it('keeps a retired category as a choice', async () => {
-      const category = { id: 'c9', name: 'Old one' };
+      const category = { id: 'c9', name: 'Old one', nameAr: null };
       await open(feedbackRequest({ author: ALICE, category }));
       await app.press('Edit');
       expect(app.texts('main .chips label')).toEqual(['Bug', 'Old one']);

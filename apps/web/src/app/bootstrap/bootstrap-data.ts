@@ -1,3 +1,5 @@
+import { Named } from '../i18n/pipes';
+
 /** The answer of `GET /api/bootstrap`. The settings are already resolved for this user. */
 export interface BootstrapData {
   user: { id: string; email: string; displayName: string; roles: ('user' | 'admin')[] };
@@ -11,13 +13,12 @@ export interface BootstrapData {
     'notifications.emailOnComment': boolean;
   };
   features: { similarRequests: boolean };
-  categories: { id: string; name: string }[];
-  statuses: {
+  categories: ({ id: string } & Named)[];
+  statuses: ({
     id: string;
-    name: string;
     color: 'blue' | 'amber' | 'violet' | 'pink' | 'green' | 'teal' | 'grey';
     /** 0 to 100, or null for "closed without work". */
     progress: number | null;
     isDefault: boolean;
-  }[];
+  } & Named)[];
 }

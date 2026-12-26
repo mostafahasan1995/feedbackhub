@@ -195,8 +195,8 @@ describe('Board', () => {
 
   // On a page in Arabic, an English "Bug (old)" would end in the wrong bracket at the wrong end.
   it('reads what people wrote in its own direction', async () => {
-    const category = { id: 'c1', name: 'Bug (old)' };
-    const status = { id: 's1', name: 'New (2)', color: 'blue', progress: 0 } as const;
+    const category = { id: 'c1', name: 'Bug (old)', nameAr: null };
+    const status = { id: 's1', name: 'New (2)', nameAr: null, color: 'blue', progress: 0 } as const;
     app = await RealApp.open('/', {
       open: [feedbackRequest()],
       data: { categories: [category], statuses: [{ ...status, isDefault: true }] },
@@ -210,13 +210,26 @@ describe('Board', () => {
     expect(app.texts('.who bdi')).toHaveLength(1);
   });
 
-  it('says the built-in names in the language of the page, and no other name', async () => {
+  it('says each name in the language of the page, without a new load', async () => {
     const categories = [
-      { id: 'c1', name: 'Bug' },
-      { id: 'c2', name: 'Bug (old)' },
+      // An admin has chosen this word, and has taken the one of "Bug (old)" away.
+      { id: 'c1', name: 'Bug', nameAr: 'عطل' },
+      { id: 'c2', name: 'Bug (old)', nameAr: null },
     ];
-    const planned = { id: 's3', name: 'Planned', color: 'violet', progress: 50 } as const;
-    const roadmap = { id: 's7', name: 'Roadmap', color: 'teal', progress: 60 } as const;
+    const planned = {
+      id: 's3',
+      name: 'Planned',
+      nameAr: 'مخطط له',
+      color: 'violet',
+      progress: 50,
+    } as const;
+    const roadmap = {
+      id: 's7',
+      name: 'Roadmap',
+      nameAr: null,
+      color: 'teal',
+      progress: 60,
+    } as const;
     const statuses = [planned, roadmap].map((status) => ({ ...status, isDefault: false }));
     app = await RealApp.open('/', { data: { categories, statuses } });
     await app.answer(
@@ -234,8 +247,8 @@ describe('Board', () => {
 
     await app.speak('ar');
     expect(names()).toEqual([
-      ['مخطط له', 'Roadmap', 'خطأ', 'Bug (old)'],
-      ['مخطط له', 'خطأ', 'Roadmap', 'Bug (old)'],
+      ['مخطط له', 'Roadmap', 'عطل', 'Bug (old)'],
+      ['مخطط له', 'عطل', 'Roadmap', 'Bug (old)'],
     ]);
     // The same data: nothing was loaded again.
     await app.expectNoCall();

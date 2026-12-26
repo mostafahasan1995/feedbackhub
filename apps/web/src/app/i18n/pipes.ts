@@ -60,38 +60,24 @@ export class AgoPipe implements PipeTransform {
   }
 }
 
-/**
- * The names that every installation starts with, as the migration `core` writes them, each with
- * the key of its text. A `Map`, so that a status called "constructor" finds nothing.
- */
-const BUILT_IN: ReadonlyMap<string, string> = new Map([
-  ['Bug', 'names.bug'],
-  ['Feature', 'names.feature'],
-  ['Improvement', 'names.improvement'],
-  ['Question', 'names.question'],
-  ['New', 'names.new'],
-  ['Under review', 'names.underReview'],
-  ['Planned', 'names.planned'],
-  ['In progress', 'names.inProgress'],
-  ['Done', 'names.done'],
-  ['Declined', 'names.declined'],
-]);
+/** A category or a status, with the names that an admin gave it. */
+export interface Named {
+  name: string;
+  /** Null: there is none, and the Arabic page shows `name` too. */
+  nameAr: string | null;
+}
 
 /**
- * `status.name | listName`: the name of a category or a status. A built-in name comes in the
- * language of the page. A name that an admin wrote or changed comes back as it is: it is only
- * looked up in the list above, and is never a translation key or a placeholder.
+ * `status | listName`: the name of a category or a status in the language of the page. This is the
+ * only place that decides it. Both names are text that people write: never a translation key,
+ * never a placeholder.
  */
 // Not pure: the text changes with the language.
 @Pipe({ name: 'listName', pure: false })
 export class ListNamePipe implements PipeTransform {
   private readonly transloco = inject(TranslocoService);
 
-  transform(name: string): string {
-    const key = BUILT_IN.get(name);
-    if (!key) return name;
-    // Read here and not by `translate`: without the texts the name stays, and is never the key.
-    const text: unknown = this.transloco.getTranslation(this.transloco.activeLang())[key];
-    return typeof text === 'string' && text ? text : name;
+  transform({ name }: Named): string {
+    return name;
   }
 }
