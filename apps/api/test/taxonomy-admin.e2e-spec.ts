@@ -316,6 +316,21 @@ describe('categories and statuses', () => {
         expect((await other).status).toBe(201);
       });
 
+      it('may be the same as an English name, also of another row', async () => {
+        const [first, second] = await list(kind);
+        const changed = await patch(kind, first.id, { nameAr: second.name });
+        expect([changed.status, changed.body.nameAr]).toEqual([
+          200,
+          second.name,
+        ]);
+        const added = await add(kind, {
+          name: 'Fresh',
+          nameAr: first.name,
+          ...extra,
+        });
+        expect([added.status, added.body.nameAr]).toEqual([201, first.name]);
+      });
+
       it('is given once, also when several admins do it at the same moment', async () => {
         const [first, second] = await list(kind);
         const answers = await Promise.all([

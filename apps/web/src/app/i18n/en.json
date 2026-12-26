@@ -295,6 +295,7 @@
     "nameLong": "Use up to 24 characters.",
     "nameUsed": "That name is already used.",
     "nameArUsed": "That Arabic name is already used.",
+    "nameArWrong": "Write an Arabic name that people can see.",
     "progressWrong": "Use 0 to 100, or nothing.",
     "notAdded": "Not added yet. Try again.",
     "requests": {

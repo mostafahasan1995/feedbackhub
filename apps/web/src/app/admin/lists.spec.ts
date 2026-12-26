@@ -139,6 +139,56 @@ describe('Categories and statuses', () => {
       expect(errorOf('add-ar-categories')).toBe('');
     });
 
+    it('comes with a new status too', async () => {
+      await open();
+      await app.fill('#add-statuses', 'Later');
+      await app.fill('#add-ar-statuses', 'لاحقًا');
+      await app.press('Add', 'app-admin-list:last-child');
+      const body = await saved('POST /api/admin/statuses', [fresh], STATUSES);
+      expect(body).toEqual({ name: 'Later', nameAr: 'لاحقًا', color: 'grey', progress: 0 });
+    });
+
+    it.each<[string, number, string, string]>([
+      ['is used since a moment', 409, 'name_ar_taken', 'That Arabic name is already used.'],
+      ['cannot be seen', 400, 'validation_failed', 'Write an Arabic name that people can see.'],
+    ])('has the message when the API says that it %s', async (_name, status, code, message) => {
+      await open();
+      await app.fill('#add-categories', 'Praise');
+      // A sign without a picture. The page sends it, and the API decides.
+      await app.fill('#add-ar-categories', '\u200f');
+      await app.press('Add', list);
+      await app.fail(ADD, status, code, status === 400 ? { nameAr: 'must be a text' } : {});
+      if (status === 409) await app.answer(CATEGORIES, [bug, idea, old]);
+      expect([errorOf('add-categories'), errorOf('add-ar-categories')]).toEqual(['', message]);
+      expect(input('add-ar-categories').getAttribute('aria-invalid')).toBe('true');
+      expect(input('add-categories').value).toBe('Praise');
+    });
+
+    it('has a field that says what it is for and what is wrong', async () => {
+      await open();
+      const field = input('add-ar-categories');
+      expect([field.placeholder, input('name-ar-c2').placeholder]).toEqual([
+        'Arabic name',
+        'Arabic name',
+      ]);
+      expect(field.getAttribute('aria-invalid')).toBeNull();
+      await app.fill('#add-categories', 'Praise');
+      await app.fill('#add-ar-categories', 'خطأ');
+      await app.press('Add', list);
+      expect(field.getAttribute('aria-invalid')).toBe('true');
+      expect(textOf(document.getElementById(field.getAttribute('aria-describedby')!))).toBe(
+        'That Arabic name is already used.',
+      );
+      expect(input('add-categories').getAttribute('aria-invalid')).toBeNull();
+    });
+
+    it('is no duplicate of itself', async () => {
+      await open();
+      await app.fill('#name-ar-c1', 'خطأ', 'change');
+      expect(errorOf('name-ar-c1')).toBe('');
+      await app.expectNoCall();
+    });
+
     it('is saved alone, and an empty field removes it', async () => {
       await open();
       expect(textOf(app.find('label[for="name-ar-c2"]'))).toBe('Arabic name of Idea');
@@ -188,11 +238,12 @@ describe('Categories and statuses', () => {
       await app.expectNoCall();
     });
 
-    it('may be the same as the English name', async () => {
+    // "Old" is the English name of another row.
+    it.each(['Idea', 'Old'])('may be the same as an English name: "%s"', async (nameAr) => {
       await open();
-      await app.fill('#name-ar-c2', 'Idea', 'change');
-      const same = { ...idea, nameAr: 'Idea' };
-      expect(await saved(PATCH, [bug, same, old])).toEqual({ nameAr: 'Idea' });
+      await app.fill('#name-ar-c2', nameAr, 'change');
+      expect(errorOf('name-ar-c2')).toBe('');
+      expect(await saved(PATCH, [bug, { ...idea, nameAr }, old])).toEqual({ nameAr });
     });
 
     it('stays in its field when it did not arrive', async () => {
