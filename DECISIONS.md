@@ -31,6 +31,8 @@ An entry is added by the ticket that makes the decision real. The reasons are di
 
 "Version 7" is Prisma.
 
+**Why Angular 22.** The brief asks for Angular and for a reason for the version. 22 is the current stable major version, out since June 2026, and 22.3 was its newest minor version when the work started. A new project that begins on an older major version starts with an upgrade to do. Everything this app relies on is there without extra packages: signals, standalone components and running without zone.js. The libraries we need, Transloco and keycloak-angular, support it. The price is that a new version is less known, also to AI models: agents have to read the installed documentation and may not write an API from memory ([CLAUDE.md](CLAUDE.md), "Rules").
+
 **Cost.** Fixes, security fixes included, do not arrive by themselves. Each upgrade is its own ticket.
 
 **When to revisit.** In an upgrade ticket, never as a side effect of another ticket.
@@ -43,19 +45,30 @@ An entry is added by the ticket that makes the decision real. The reasons are di
 
 **Choice.** A modular monolith: one NestJS application and one database. It has six modules: identity, requests (with votes), comments, taxonomy, settings and notifications. A module uses another one only through what its `index.ts` exports. A lint rule refuses every other import, and a test checks the rule.
 
-**Why.**
+**Why.** The owner's point: a monolith, but a modular one with well separated parts. If one part gets too much load, it can be split off later. Further:
 - The data is closely linked, and one database transaction keeps it consistent. With separate services, the same step needs messages and a way to undo half of the work.
 - One developer and one week: one thing to build, test, deploy and debug.
 - Nothing in the brief calls for separate scaling or for separate teams, the two usual reasons for microservices.
-- The borders keep a later split possible.
 
 **Cost.** One crash stops everything, and a busy module cannot be scaled alone, only the whole API. The lint rule guards the code, not the tables: a query can still join tables of two modules, and a split would have to undo that.
+
+**What is separate already, and what would come next.** The question was asked for each candidate, not once for the whole:
+
+| Part | Today | Own service? |
+| --- | --- | --- |
+| Sign-in | Keycloak, its own service with its own database user | It is one already |
+| Emails | A table that is written together with the comment, and a worker inside the API ("Emails" below) | The first to split. A slow or stopped mail server already does not touch a comment, which is the main gain of a service |
+| Requests, votes, comments | One database, one transaction | No. "One vote per user" is a rule of the database, and each page of the list needs all three |
+| Users | A small table that is filled at the first sign-in | No. Nearly every page shows a name, so each read would call another service |
+| Settings, categories, statuses | Read by nearly every other module | No, for the same reason |
+
+A split of the emails is not free today: the worker reads the comment, the request and the names straight from their tables. A service of its own would have to get all of this in a message.
 
 **When to revisit.** When one part needs its own scaling or release rhythm, or a second team takes over a module.
 
 ## Frontend
 
-The reasons in this entry are written by the agent. The owner has not discussed them yet.
+The reasons in this entry were written by an agent. The owner read a summary of them and agreed on 26 December 2026.
 
 **Context.** A board, a few forms and an admin area, for signed-in users only. One developer with agents, and one week. The design is the owner's own prototype, in plain CSS.
 
@@ -77,12 +90,13 @@ The reasons in this entry are written by the agent. The owner has not discussed 
 
 **Context.** The data is relational: users, requests, votes, comments, categories and statuses. The list needs filters, two sorts, search and counts.
 
-**Options considered.** PostgreSQL with Prisma, TypeORM or Drizzle as the way to reach it.
+**Options considered.** A relational database (PostgreSQL) or a document database (MongoDB). Prisma, TypeORM or Drizzle as the way to reach it.
 
 **Choice.** PostgreSQL 17 with Prisma 7.10.1. The schema has one file per module in `apps/api/prisma`, and every change is a migration in Git. `prisma migrate deploy` runs them from the same image as the API.
 
 **Why.** The owner's point: the two are widely used together and integrate well. Further:
 - The database itself enforces the rules, for example one vote per user. A check in the code alone fails when two requests arrive at the same moment.
+- A document database fits data that is read as one piece. Here a vote joins a user and a request, a category is shared by many requests, and an admin may rename it. In documents, this means copies that have to be kept the same, or joins by hand.
 - Trigram search is built into PostgreSQL (`pg_trgm`), so search needs no second system.
 - Prisma generates the TypeScript types from the schema: a renamed column is a compile error.
 - Prisma writes each change as an SQL file that can be read and reviewed.
@@ -97,6 +111,23 @@ The daily limit counts the user's requests that still exist, so deleting one fre
 **Cost.** Some queries and constraints need hand-written SQL. `prisma migrate dev` needs an empty shadow database to compare with. We gave it its own, `feedbackhub_shadow`: the other way is the right to create databases, which the running app never needs. The Prisma CLI is in the API image, because the image runs the migrations: together with what it installs, it is the largest part of the image.
 
 **When to revisit.** When more queries are written by hand than through Prisma.
+
+## Ids in the address
+
+**Context.** The address of a request holds its id, for example `/requests/<id>`. Everybody can see it and change it.
+
+**Options considered.** A number that counts up, a random id (UUID), or the title.
+
+**Choice.** A random UUID, made by the database.
+
+**Why.**
+- The id is a name, not a secret. What somebody may do is decided by the server for each call: text that is not an id, or an unknown one, gets 404; changing somebody else's request gets 403. A test has a row for every route and role.
+- A number shows how many requests there are and lets anybody walk through them.
+- A title changes, is not unique, and can be in Arabic.
+
+**Cost.** The address is long and says nothing about its content.
+
+**When to revisit.** When people share many links outside the app: then a short title beside the id, which the server ignores.
 
 ## Identity and access
 
@@ -140,13 +171,15 @@ The daily limit counts the user's requests that still exist, so deleting one fre
 - Rows only for changes: when an admin changes a default, it reaches everybody who has not chosen, also people who have used the app for a year. With a full copy per user it would reach new users only, and nobody could tell a choice from a copy.
 - No cache: with two copies of the API, the one that did not handle the admin's change would go on with the old limit or let in people who are refused now. A test runs two copies against one database.
 
+**What is cached, and what was measured.** Script, style and font files are kept by the browser for a year, because their names change with their content. An unchanged answer of the API is a "304 Not Modified". The API keeps Keycloak's signing keys. On the owner's PC on 26 December 2026, with the demo data, the API's own log had 1,531 calls: half took under 6 ms, 95% under 29 ms. So there was nothing for a further cache to win. Nothing was measured with more data than that.
+
 **Cost.** The answer of `/api/bootstrap` grows with every client setting. A setting changed on another device is seen after a reload. `/api/bootstrap` makes two small queries for the settings, and one more for each default filter that the app or the user has set, to see that it is still in use: six at most. A submit and a first sign-in make one or two; the tables have at most some ten rows for the app and for each user. PostgreSQL does not check the values, because they are JSON: the registry checks them when they are written and again when they are read, and skips one that is not valid any more.
 
 **When to revisit.** The one request: when the start becomes slow because of it, or a setting must reach open pages at once. No cache: when these queries show up in the measured load. Then a short cache with a message from PostgreSQL (`LISTEN`/`NOTIFY`) to every copy, not one per process.
 
 ## Emails
 
-The reasons in this entry are written by the agent. The owner agreed to the package on 24 December 2026 and has not discussed the rest yet.
+The reasons in this entry were written by an agent. The owner agreed to the package on 24 December 2026, and to the rest on 26 December after reading a summary.
 
 **Context.** A new comment on somebody's request sends them an email, if they want it. The mail server can be slow or away, the API can stop at any moment, and two copies of it can run.
 
@@ -169,7 +202,7 @@ The reasons in this entry are written by the agent. The owner agreed to the pack
 
 ## Deleting an account
 
-The reasons in this entry are written by the agent. The owner has not discussed them yet.
+The reasons in this entry were written by an agent. The owner read a summary of them and agreed on 26 December 2026.
 
 **Context.** The account lives in Keycloak, the data in our database. No transaction covers both. A token that was given out before the deletion stays valid for some minutes.
 
@@ -188,7 +221,7 @@ The reasons in this entry are written by the agent. The owner has not discussed 
 
 ## Deployment
 
-The reasons in this entry are written by the agent. The owner has not discussed them yet.
+The reasons in this entry were written by an agent. The owner read a summary of them and agreed on 26 December 2026.
 
 **Context.** The brief asks for containers and for Kubernetes manifests. The product has to start on a reviewer's machine with one command, run as a demo on one small server, and show that it can run on Kubernetes. One person operates it.
 
@@ -219,7 +252,7 @@ PostgreSQL in the cluster is for the demo only: one pod, one volume, no backup. 
 
 ## Testing
 
-The reasons in this entry are written by the agent. The owner has not discussed them yet.
+The reasons in this entry were written by an agent. The owner read a summary of them and agreed on 26 December 2026.
 
 **Context.** One week, one developer with agents that write most of the code. A test has to say whether the product works, not whether the code looks like the last version of itself. The riskiest parts are sign-in, who may do what, and rules that two requests can break at the same moment.
 

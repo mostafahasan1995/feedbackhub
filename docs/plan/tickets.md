@@ -26,9 +26,13 @@ Approved by the owner on 24 Dec 2026, to finish three days early and leave time 
 | G6 Extras | T-21 to T-25 | Sat 26 Dec |
 | G7 Release check and documents | T-26 to T-28 | Sun 27 Dec |
 | G8 Arabic names | T-30 | Sat 26 Dec |
+| G9 Arabic names in the database | T-31 | Sun 27 Dec |
+| G10 Sign-in and finish | T-33, T-29, T-32 | Sun 27 Dec |
 
-- T-29 (login theme) is cut: it goes into SCOPE.md. T-09 (VPS demo) runs last, if time remains.
+- T-29 (login theme) was cut on 24 Dec and is back since 26 Dec, by the owner's decision. T-09 (VPS demo) runs last, if time remains.
 - G8 was added on 26 Dec 2026, after the owner tried the app on his PC. It runs on the PC, not on the VPS.
+- G9 and G10 were added on 26 Dec 2026 by the owner, after the check of the app on the PC. They run at the same time in two working trees. Not built, by the same decision: live notifications, a cache, the VPS demo.
+- The owner makes the vote button visible by hand. No agent touches `apps/web/src/styles/vote.css`.
 - 28 to 30 Dec: the owner tries the app, replays the by-hand steps and studies the decisions.
 
 ## Dates
@@ -45,8 +49,8 @@ The dates of the versions below are the latest dates. The groups aim to be earli
 The workflow and the rules are in `CLAUDE.md`: roles, the 9-step group loop, rules, the reviewer's checklist, what to do when something goes wrong, deployment, and the notes for the PC and the VPS.
 
 Ticket levels:
-- A (session effort high, reviewer effort max): T-02, T-03, T-04, T-09, T-10, T-12, T-16, T-17, T-21, T-23.
-- B (session effort medium, reviewer effort high): T-05, T-06, T-07, T-08, T-11, T-13, T-14, T-15, T-18, T-19, T-20, T-22, T-25, T-30.
+- A (session effort high, reviewer effort max): T-02, T-03, T-04, T-09, T-10, T-12, T-16, T-17, T-21, T-23, T-31, T-33.
+- B (session effort medium, reviewer effort high): T-05, T-06, T-07, T-08, T-11, T-13, T-14, T-15, T-18, T-19, T-20, T-22, T-25, T-30, T-32.
 - C (session effort medium, no reviewer; CI and you are the check): T-00, T-01, T-24, T-26, T-27, T-28, T-29.
 
 ## Frozen decisions
@@ -350,6 +354,32 @@ Order: T-16 first (beside T-17 with a second lane) → T-17 → T-18 → T-19, T
 - Accept: a pipe test: a built-in name comes back in Arabic on the Arabic page and in English on the English one; a name that an admin added or changed, `{{title}}` and `constructor` come back unchanged; e2e: on the Arabic page the status filter reads "مخطط له"; the English journeys pass without a change; SCOPE.md says that only the ten built-in names are translated.
 - Watch: the text of a user never becomes a translation key or a placeholder (T-13). The match is the exact English name: a renamed "Planned" is shown as written.
 - Learn: translating at display time or changing the data; why a list that admins edit needs one name per language to be translated in full.
+
+### T-31 Arabic names in the database · agent + you · any · L
+- Needs: T-30. Added on 26 Dec 2026 by the owner: the app has two languages, so an admin who adds a category or a status must be able to give it an Arabic name. This replaces the fixed list of T-30.
+- Build, API: a second, optional name `nameAr` for each category and status. A forward migration adds the column, with the same length and trim checks as `name` (1 to 24 characters) and unique in its list, and fills the ten built-in rows with the words of T-30, only where the English name is still the built-in one. Every answer that holds a category or a status holds `nameAr` too (null when empty). The admin routes accept it for add and change; null or an empty text removes it.
+- Build, web: the Arabic page shows `nameAr`, or `name` when it is empty; the English page always shows `name`. One place in the code decides this. The fixed list and the group `names` of T-30 go away. On the admin page "Categories and statuses", add and edit have a second field "Arabic name", not required, right to left, with its own messages; both names are always visible there. On that page the category rows get the height of the status rows.
+- You: read the ten Arabic words, then add one category with both names on the PC.
+- Accept: migration on a database with the demo data and with a renamed built-in row: the ten words are filled in, the renamed row stays empty, no row is lost; API: duplicate `nameAr` in the same list → 409, also in parallel; 25 characters → 400; a `user` gets 403; web: a new category with both names shows the right one on each page, without a reload after a language switch; without an Arabic name the English one is shown; e2e: an admin adds a category with an Arabic name, and the Arabic page shows it in the form and in the filter; SCOPE.md loses the known limit of T-30.
+- Watch: the name is still a user's text: never a translation key, never a placeholder (T-13). Two people edit rarely, but the lock of T-19 stays. Emails stay in English and use `name`. The search does not change.
+- Learn: one name per language as a column or as a table of translations, and when the table is worth it; why a migration may fill data.
+
+### T-32 Finishing pass · agent · PC · M
+- Needs: T-30. Added on 26 Dec 2026, from screenshots of the app beside the prototype. A fixed list, no new design and no new motion:
+  1. Hover for tabs, choices, pinned rows and the columns of the chart, with the colours that are there.
+  2. The Triage page says what it is for, and has an empty state while approval is off, with a link to the setting.
+  3. "Recent" is marked as the current page when it is open, and "Board" is not. When both would open the same view, only one of them is there.
+  4. At 360 px a cut row of tabs shows that it scrolls, and the account menu does not cover the links while it is closed or hides nothing that is needed while it is open.
+  5. Demo data: about eight more colleagues who vote, so the chart and the list have a shape. They are in the database only; still only three people can sign in.
+- Accept: each point has a test or a picture before and after in the log; axe finds nothing; nothing scrolls sideways at 360 px; the browser journeys are green, and a number in a journey changes only because of point 5.
+- Watch: `vote.css` belongs to the owner. The seed never changes a row that is there. Under `prefers-reduced-motion` nothing moves.
+
+### T-33 Sign-in protection · agent · any · M
+- Needs: T-02. Added on 26 Dec 2026 by the owner. It ends the known limit "Keycloak has its defaults".
+- Build, in the realm file only: a lock for some minutes after several wrong passwords, which ends by itself; a password policy with a minimum length, and not the same as the username or the email; "Forgot password" by email. Say in DECISIONS.md which numbers and why, and what a lock costs: somebody can lock another person out for that time.
+- Accept: a browser test or a script in the log for each: the right password is refused during the lock and works after it; a short password is refused with a message a person can act on; "Forgot password" sends an email to Mailpit, and the new password works while the old one does not. An unknown address gets the same answer as a known one. The demo users still sign in, on Compose and on Kubernetes. README and SCOPE.md no longer name the old limit.
+- Watch: the names of the settings come from the installed Keycloak 26.8.4, never from memory. The realm file is read only on an empty database. The passwords in `.env.example` must pass the policy. A lock must not make the browser journeys depend on their order.
+- Learn: a temporary or a permanent lock; why a long password beats rules about signs.
 
 ## Stage 4: v1.0 "Submit" (Wed 30 Dec)
 

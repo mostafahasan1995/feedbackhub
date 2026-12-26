@@ -3,25 +3,25 @@
 Written from the ticket logs in [docs/ai-log](docs/ai-log). Every claim links to a commit, a pull request or a log file.
 The section numbers follow the brief, which goes from 6.5 to 6.7.
 
-**In short:** AI agents wrote almost all of the code, the tests and the documents, this one included. I gave the task, brought the design, decided what is listed below, and the agents worked under written rules. For each group of tickets, a separate agent that had not written the code reviewed it before the merge.
+**In short:** AI agents wrote the code, the tests and the documents, this one included. I typed no code by hand. I gave the task, brought the design and took the decisions listed below, and the agents worked under written rules. For each group of tickets, a separate agent that had not written the code reviewed it before the merge.
 
-Lines that start with `OWNER:` are open questions. An agent wrote this file and may not answer them for me.
+What this file says about my own work and opinions comes from my answers, given in Arabic. An agent translated and shortened them, and I approved the text.
 
 ## 6.1 Tooling and division of labour
 
-The tool was Claude Code, in several sessions with different models.
+Claude Design made the design prototype. Everything else was done with Claude Code, in several sessions with different models.
 
 | Who | What | Evidence |
 | --- | --- | --- |
+| Claude Design | The design prototype, before any code | [prototype.html](docs/design/prototype.html) |
 | Claude Opus 4.8, on my server | The first backlog: 26 stories, before any code | [the backlog as received](docs/backlog/v1-ai-generated.md) |
 | Claude Fable 5.2, on my PC | Reviewed that backlog, then wrote the plan, the tickets and the workflow | [T-00](docs/ai-log/T-00.md) |
-| Claude Opus 5.6, an implementer agent for each group of tickets | Code, tests, manifests and documents for T-01 to T-26 | the line "Run by" in each [log](docs/ai-log) |
+| Claude Opus 5.6, an implementer agent for each group of tickets | Code, tests, manifests and documents for T-01 to T-27 | the line "Run by" in each [log](docs/ai-log) |
+| Claude Fable 5.2, on my PC | T-30: a coordinator session, an implementer agent and a reviewer agent, after I had tried the app there | [T-30](docs/ai-log/T-30.md) |
 | A separate agent for each group, T-02 to T-25 | Review with a fresh context: it reads the tickets and the diff, runs the checks, plants faults, and may not edit files | the section "Review" in each log |
 | A coordinator session | Talks to me on Telegram, starts the agents, opens and merges the pull requests | [CLAUDE.md](CLAUDE.md), "Roles" |
 
-The design prototype, [docs/design/prototype.html](docs/design/prototype.html), was an artifact in my claude.ai account. I brought it in before the first commit ([T-00](docs/ai-log/T-00.md)).
-
-OWNER: How did you make the prototype: which prompts, how many rounds, and what did you change yourself?
+**The design came first.** I gave Claude Design the assignment and asked for one HTML file as the base of the design: the visual identity, the theme and the colours, modern, interactive and with motion, and as close to the assignment as possible. I brought the result in before the first commit ([T-00](docs/ai-log/T-00.md)), and every screen is built from it.
 
 **What I decided:**
 - Split the work into clear tasks before any code ([T-00](docs/ai-log/T-00.md), the prompt).
@@ -34,7 +34,7 @@ OWNER: How did you make the prototype: which prompts, how many rounds, and what 
 
 **What stays with me by rule:** version tags, a new package, any change to a frozen decision, and skipping a test ([CLAUDE.md](CLAUDE.md)). Steps that I meant to do by hand, for example the Keycloak console, were done by an agent, which left me a list to repeat them ([T-02](docs/ai-log/T-02.md), "Replay list").
 
-OWNER: Which of the replay lists have you done, which parts of the code have you read yourself, and what did you choose not to give to an agent, and why?
+**What I kept for myself:** the parts that carry responsibility or need a decision. That is the list above, and where the repository lives and who may merge into it. An agent typed the Git commands ([T-00](docs/ai-log/T-00.md)). I also gave the changes of each group a quick review. It was not a line-by-line check, and the merge did not wait for it: the merge waited for CI and the reviewer agent.
 
 ## 6.2 Working method
 
@@ -44,7 +44,7 @@ OWNER: Which of the replay lists have you done, which parts of the code have you
 3. An implementer gets a short brief: the ticket ids, the branch, "follow CLAUDE.md", and what earlier reviews taught. The brief points to the ticket and does not retell it.
 4. The implementer writes the plan and the checks into the ticket's log, then tests, then code.
 5. The reviewer gets only the ticket ids and the branch name. It does not get the implementer's opinion.
-6. A pull request is merged when CI is green and no serious finding is open: [#34](https://github.com/mostafahasan1995/feedbackhub/pull/34), [#35](https://github.com/mostafahasan1995/feedbackhub/pull/35), [#37](https://github.com/mostafahasan1995/feedbackhub/pull/37), [#38](https://github.com/mostafahasan1995/feedbackhub/pull/38), [#39](https://github.com/mostafahasan1995/feedbackhub/pull/39), [#40](https://github.com/mostafahasan1995/feedbackhub/pull/40).
+6. A pull request is merged when CI is green and no serious finding is open: [#34](https://github.com/mostafahasan1995/feedbackhub/pull/34), [#35](https://github.com/mostafahasan1995/feedbackhub/pull/35), [#37](https://github.com/mostafahasan1995/feedbackhub/pull/37), [#38](https://github.com/mostafahasan1995/feedbackhub/pull/38), [#39](https://github.com/mostafahasan1995/feedbackhub/pull/39), [#40](https://github.com/mostafahasan1995/feedbackhub/pull/40), [#43](https://github.com/mostafahasan1995/feedbackhub/pull/43).
 
 **How the results were checked.** Besides tests, CI and the review, the agents did two things in nearly every ticket:
 - **Planted faults.** The agent breaks the code on purpose, one change at a time, and looks whether a test turns red. A fault that no test notices is a missing test. Example: [T-04](docs/ai-log/T-04.md), "Each check was removed once from the code".
@@ -56,7 +56,7 @@ OWNER: Which of the replay lists have you done, which parts of the code have you
 
 The result was seven groups, at most two agents at a time, one pull request per group ([#33](https://github.com/mostafahasan1995/feedbackhub/pull/33)). Tests, CI and the independent review stayed. The cost: some reasons in [DECISIONS.md](DECISIONS.md) were written by an agent before I had discussed them, and the document says where.
 
-OWNER: Looking back, would you work in groups again, and what would you keep closer to yourself?
+**Would I do it again? Yes.** After the first three tickets I saw that one ticket at a time was slow. Groups use the agents better and save time. There is a second gain: an agent that holds several tickets understands the context and the logic they share. The condition is that the tickets of a group are close to each other or depend on each other.
 
 ## 6.3 Three worked examples
 
@@ -123,7 +123,13 @@ The coordinator's brief added one problem that an earlier ticket had noted: a to
 
 **Versions from memory** ([T-00](docs/ai-log/T-00.md)). The planner assumed a version of the Angular command line that does not exist. Since then, versions are read from the registry.
 
-OWNER: Which of these cost you the most time or trust, and did one of them change what you check yourself?
+**What I noticed myself.** None of the faults above was found by me: the reviewer agent, CI or the working agent found them. What I found came from using the app on my PC, after every check was green:
+- **On the Arabic page, the categories and statuses were in English.** An agent had decided this and written it into a log, but not into [SCOPE.md](SCOPE.md), so I had not seen the decision. I refused both options that I was offered and asked for a third ([T-30](docs/ai-log/T-30.md)).
+- **I did not find the vote button.** I saw the shape with the number and did not take it for a button. Its outline has a contrast of 1.3 to 1. axe reported nothing.
+
+Both say the same: green checks do not replace a person who uses the product.
+
+My general concern is secrets. An agent that is given a password sometimes writes or stores it in the wrong place. It usually says so and asks for the password to be changed, but by then it has happened. So the rules forbid secrets in Git, logs, chat and briefs ([CLAUDE.md](CLAUDE.md), "Rules"), and the whole history was searched for them before the release ([T-26](docs/ai-log/T-26.md)).
 
 ## 6.5 A rejection
 
