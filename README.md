@@ -28,7 +28,7 @@ Open **http://localhost:8090** and sign in:
 | --- | --- | --- |
 | `alice@feedbackhub.test` | `local-only-user` | user |
 | `bob@feedbackhub.test` | `local-only-user` | user |
-| `admin@feedbackhub.test` | `local-only-admin` | admin: also sees "Recent", "Triage" and "Admin" |
+| `admin@feedbackhub.test` | `local-only-admin` | admin: also sees "Triage" and "Admin", and "Recent" when the board does not open with the newest requests |
 
 To stop: `docker compose --profile full down`. The data stays, and the second command starts it again. **To start again from zero**, run `docker compose --profile full down -v`, which deletes all local data, then the second and the third command.
 
@@ -49,6 +49,7 @@ To stop: `docker compose --profile full down`. The data stays, and the second co
 ### Good to know
 - All passwords come from `.env`. The values in `.env.example` are public: use them only on a machine where nobody else can reach the ports. The two passwords of the demo users need at least 12 characters, or Keycloak does not start.
 - The passwords, `PUBLIC_URL`, the GitHub keys and the realm file are read only when the database is empty. After a change, start again from zero.
+- The demo data has eight more colleagues. They only voted, and nobody can sign in as one of them.
 - The demo data never changes a row that is there, so the third command can run again. It does not undo your changes.
 - After 5 wrong passwords an account is locked for 5 minutes. The page then says "Invalid username or password", also for the right one.
 - After a restart of PostgreSQL alone, the first sign-in can be refused as if the password were wrong. Try again, or run `docker compose restart keycloak`.

@@ -44,7 +44,7 @@ Known, and left out because a board of this size does not need them yet:
 The [prototype](docs/design/prototype.html) shows more than the brief asks. These parts have no ticket:
 - The Roadmap page and its switch.
 - The sorts "Most discussed" and "Recently updated", the filter "My votes", and the counts beside filters and links.
-- The list of new requests on the Triage page. "Recent" shows the board with the newest first.
+- The list of new requests on the Triage page. The board shows the newest first, by its default or through "Recent".
 - Undo after a delete or a status change. A delete asks first.
 - Drafts kept in the browser, and "Keep as draft".
 - "Upvote" inside the box of similar requests, and the box "Similar requests" on a request.
@@ -77,7 +77,6 @@ The [prototype](docs/design/prototype.html) shows more than the brief asks. Thes
 - **The sign-in pages are in English only,** also for a person who uses the board in Arabic.
 - **On Kubernetes only the sign-in journey runs**, with one instance of each part, and PostgreSQL there is for a demo.
 - **The images are for amd64.**
-- **The vote chart looks flat with the demo data:** it has three users, so no request has more than three votes.
 
 ## Assumptions and how unclear points were read
 

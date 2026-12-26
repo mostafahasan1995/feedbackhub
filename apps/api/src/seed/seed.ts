@@ -1,5 +1,17 @@
 import type { PrismaClient } from '../generated/prisma/client.js';
-import { categories, requests, statuses, users } from './demo-data.js';
+import {
+  categories,
+  colleagues,
+  requests,
+  statuses,
+  users,
+  type Voter,
+} from './demo-data.js';
+
+const voters: Record<
+  Voter,
+  { id: string; email: string; displayName: string }
+> = { ...users, ...colleagues };
 
 const day = 24 * 60 * 60 * 1000;
 
@@ -34,7 +46,7 @@ export async function seed(prisma: PrismaClient): Promise<void> {
   const voteRows = requests.flatMap(({ votes, daysAgo }, index) =>
     votes.map((person) => ({
       requestId: demoId(3, index),
-      userId: users[person].id,
+      userId: voters[person].id,
       createdAt: before(daysAgo),
     })),
   );
@@ -66,7 +78,7 @@ export async function seed(prisma: PrismaClient): Promise<void> {
   const skipDuplicates = true;
   await prisma.$transaction([
     prisma.user.createMany({
-      data: Object.values(users).filter(({ id }) => isHere(id)),
+      data: Object.values(voters).filter(({ id }) => isHere(id)),
       skipDuplicates,
     }),
     prisma.request.createMany({ data: possible, skipDuplicates }),

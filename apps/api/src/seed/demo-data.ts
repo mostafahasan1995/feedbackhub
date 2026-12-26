@@ -1,4 +1,4 @@
-/** The sample requests of the design prototype, written by our three seed users. */
+/** The sample requests of the design prototype, written by our three seed users, with votes of eight more colleagues. */
 
 export const users = {
   admin: {
@@ -15,6 +15,50 @@ export const users = {
     id: '00000000-0000-4000-8000-000000000003',
     email: 'bob@feedbackhub.test',
     displayName: 'Bob Miller',
+  },
+};
+
+/** Colleagues who only vote. They are in the database and not in Keycloak, so nobody signs in as one of them. */
+export const colleagues = {
+  chen: {
+    id: '00000000-0000-4000-8000-000000000101',
+    email: 'chen@feedbackhub.test',
+    displayName: 'Chen Wei',
+  },
+  fatima: {
+    id: '00000000-0000-4000-8000-000000000102',
+    email: 'fatima@feedbackhub.test',
+    displayName: 'Fatima Zahra',
+  },
+  grace: {
+    id: '00000000-0000-4000-8000-000000000103',
+    email: 'grace@feedbackhub.test',
+    displayName: 'Grace Okafor',
+  },
+  jonas: {
+    id: '00000000-0000-4000-8000-000000000104',
+    email: 'jonas@feedbackhub.test',
+    displayName: 'Jonas Berg',
+  },
+  lucia: {
+    id: '00000000-0000-4000-8000-000000000105',
+    email: 'lucia@feedbackhub.test',
+    displayName: 'Lucía Romero',
+  },
+  omar: {
+    id: '00000000-0000-4000-8000-000000000106',
+    email: 'omar@feedbackhub.test',
+    displayName: 'Omar Khalil',
+  },
+  priya: {
+    id: '00000000-0000-4000-8000-000000000107',
+    email: 'priya@feedbackhub.test',
+    displayName: 'Priya Nair',
+  },
+  tom: {
+    id: '00000000-0000-4000-8000-000000000108',
+    email: 'tom@feedbackhub.test',
+    displayName: 'Tom Becker',
   },
 };
 
@@ -35,6 +79,7 @@ export const statuses = {
 };
 
 type Person = keyof typeof users;
+export type Voter = Person | keyof typeof colleagues;
 
 interface DemoRequest {
   title: string;
@@ -44,7 +89,7 @@ interface DemoRequest {
   author: Person;
   daysAgo: number;
   pinned?: boolean;
-  votes: Person[];
+  votes: Voter[];
   comments: { author: Person; daysAgo: number; body: string }[];
 }
 
@@ -58,7 +103,19 @@ export const requests: DemoRequest[] = [
     author: 'bob',
     daysAgo: 41,
     pinned: true,
-    votes: ['alice', 'bob', 'admin'],
+    votes: [
+      'alice',
+      'bob',
+      'admin',
+      'chen',
+      'fatima',
+      'grace',
+      'jonas',
+      'lucia',
+      'omar',
+      'priya',
+      'tom',
+    ],
     comments: [
       {
         author: 'alice',
@@ -85,7 +142,17 @@ export const requests: DemoRequest[] = [
     status: 'planned',
     author: 'alice',
     daysAgo: 33,
-    votes: ['alice', 'bob', 'admin'],
+    votes: [
+      'alice',
+      'bob',
+      'admin',
+      'chen',
+      'fatima',
+      'grace',
+      'jonas',
+      'lucia',
+      'omar',
+    ],
     comments: [
       {
         author: 'bob',
@@ -107,7 +174,7 @@ export const requests: DemoRequest[] = [
     status: 'inProgress',
     author: 'alice',
     daysAgo: 19,
-    votes: ['alice', 'bob', 'admin'],
+    votes: ['alice', 'bob', 'admin', 'chen', 'fatima', 'grace', 'priya', 'tom'],
     comments: [
       {
         author: 'admin',
@@ -124,7 +191,7 @@ export const requests: DemoRequest[] = [
     status: 'underReview',
     author: 'alice',
     daysAgo: 27,
-    votes: ['alice', 'bob', 'admin'],
+    votes: ['alice', 'bob', 'admin', 'jonas', 'lucia', 'omar'],
     comments: [
       {
         author: 'bob',
@@ -146,7 +213,7 @@ export const requests: DemoRequest[] = [
     status: 'planned',
     author: 'bob',
     daysAgo: 22,
-    votes: ['alice', 'bob', 'admin'],
+    votes: ['alice', 'bob', 'admin', 'priya', 'tom'],
     comments: [
       { author: 'bob', daysAgo: 10, body: 'Could we choose the channel?' },
     ],
@@ -159,7 +226,7 @@ export const requests: DemoRequest[] = [
     status: 'underReview',
     author: 'alice',
     daysAgo: 16,
-    votes: ['alice', 'bob'],
+    votes: ['alice', 'bob', 'chen', 'fatima'],
     comments: [
       {
         author: 'alice',
@@ -176,7 +243,7 @@ export const requests: DemoRequest[] = [
     status: 'inProgress',
     author: 'bob',
     daysAgo: 9,
-    votes: ['alice', 'bob'],
+    votes: ['alice', 'bob', 'grace', 'jonas'],
     comments: [
       {
         author: 'admin',
@@ -198,7 +265,7 @@ export const requests: DemoRequest[] = [
     status: 'planned',
     author: 'bob',
     daysAgo: 35,
-    votes: ['alice', 'bob'],
+    votes: ['alice', 'bob', 'lucia'],
     comments: [],
   },
   {
@@ -209,7 +276,7 @@ export const requests: DemoRequest[] = [
     status: 'done',
     author: 'bob',
     daysAgo: 64,
-    votes: ['alice', 'bob'],
+    votes: ['alice', 'bob', 'omar'],
     comments: [
       {
         author: 'admin',
@@ -244,7 +311,7 @@ export const requests: DemoRequest[] = [
     status: 'underReview',
     author: 'alice',
     daysAgo: 12,
-    votes: ['alice', 'bob'],
+    votes: ['alice', 'bob', 'priya'],
     comments: [],
   },
   {
@@ -255,7 +322,7 @@ export const requests: DemoRequest[] = [
     status: 'new',
     author: 'alice',
     daysAgo: 2,
-    votes: ['bob'],
+    votes: ['bob', 'tom'],
     comments: [
       { author: 'bob', daysAgo: 1, body: 'Happens with video files too.' },
     ],
@@ -268,7 +335,7 @@ export const requests: DemoRequest[] = [
     status: 'new',
     author: 'alice',
     daysAgo: 3,
-    votes: ['alice'],
+    votes: ['alice', 'chen'],
     comments: [],
   },
   {
@@ -279,7 +346,7 @@ export const requests: DemoRequest[] = [
     status: 'new',
     author: 'bob',
     daysAgo: 1,
-    votes: ['bob'],
+    votes: ['bob', 'fatima'],
     comments: [],
   },
   {
@@ -290,7 +357,7 @@ export const requests: DemoRequest[] = [
     status: 'underReview',
     author: 'bob',
     daysAgo: 24,
-    votes: ['alice'],
+    votes: ['alice', 'grace'],
     comments: [
       {
         author: 'admin',
@@ -335,7 +402,7 @@ export const requests: DemoRequest[] = [
     status: 'done',
     author: 'alice',
     daysAgo: 75,
-    votes: ['alice', 'bob'],
+    votes: ['alice', 'bob', 'jonas'],
     comments: [
       {
         author: 'bob',
