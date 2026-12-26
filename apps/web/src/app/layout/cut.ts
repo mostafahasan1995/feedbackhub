@@ -6,7 +6,7 @@ import { afterEveryRender, Directive, ElementRef, inject } from '@angular/core';
  */
 @Directive({
   selector: '[appCut]',
-  host: { '(scroll)': 'look()', '(window:resize)': 'look()' },
+  host: { '(scroll)': 'look()', '(window:resize)': 'look()', '(focusin)': 'show($event)' },
 })
 export class Cut {
   private readonly row = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -16,6 +16,12 @@ export class Cut {
     afterEveryRender({ read: () => this.look() });
     // jsdom has no fonts. In a browser the texts get another width when ours arrive.
     (document.fonts as FontFaceSet | undefined)?.ready.then(() => this.look());
+  }
+
+  /** The browser is content with a link that has the focus and is half in the fade. */
+  protected show({ target }: FocusEvent): void {
+    // `scroll-padding-inline` in header.css keeps the width of the fade free.
+    (target as Element).scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
   protected look(): void {
