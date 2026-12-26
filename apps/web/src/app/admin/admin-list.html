@@ -19,7 +19,7 @@
       @if (items.length === 0) {
         <p>{{ 'lists.empty' | transloco }}</p>
       }
-      <ul class="tx" [class.short]="!isStatus()" [appSlide]="items">
+      <ul class="tx" [appSlide]="items">
         @for (item of items; track item.id; let index = $index) {
           <li [attr.data-k]="item.id">
             <div class="bar">
@@ -32,18 +32,35 @@
                 ></i>
               }
               @if (item.isActive) {
-                <app-text-setting
-                  [name]="'name-' + item.id"
-                  label="lists.nameOf"
-                  [labelParams]="{ name: item.name }"
-                  [quiet]="true"
-                  [value]="item.name"
-                  [state]="store.saveState(item.id, 'name')"
-                  [check]="checkName(item.id)"
-                  (write)="store.change(item.id, { name: $event })"
-                />
+                <div class="names">
+                  <app-text-setting
+                    [name]="'name-' + item.id"
+                    label="lists.nameOf"
+                    [labelParams]="{ name: item.name }"
+                    [quiet]="true"
+                    [value]="item.name"
+                    [state]="store.saveState(item.id, 'name')"
+                    [check]="checkName(item.id)"
+                    (write)="store.change(item.id, { name: $event })"
+                  />
+                  <app-text-setting
+                    [name]="'name-ar-' + item.id"
+                    label="lists.nameArOf"
+                    [labelParams]="{ name: item.name }"
+                    [quiet]="true"
+                    [arabic]="true"
+                    placeholder="lists.nameAr"
+                    [value]="item.nameAr ?? ''"
+                    [state]="store.saveState(item.id, 'nameAr')"
+                    [check]="checkArabicName(item.id)"
+                    (write)="store.change(item.id, { nameAr: $event || null })"
+                  />
+                </div>
               } @else {
                 <bdi class="off">{{ item.name }}</bdi>
+                @if (item.nameAr) {
+                  <bdi class="off" lang="ar" dir="rtl">{{ item.nameAr }}</bdi>
+                }
                 <span class="soft small">{{ 'lists.isRetired' | transloco }}</span>
               }
               <span class="n">{{ 'lists.requests' | plural: item.requestCount }}</span>
@@ -132,26 +149,50 @@
           </li>
         }
       </ul>
-      <form class="bar" novalidate (submit)="add($event, field)">
-        <div class="f">
-          <label class="sr" [attr.for]="'add-' + kind()">{{
-            'lists.new_' + kind() | transloco
-          }}</label>
-          <input
-            class="in"
-            [id]="'add-' + kind()"
-            autocomplete="off"
-            [placeholder]="'lists.new_' + kind() | transloco"
-            [attr.aria-invalid]="addError() ? true : null"
-            [attr.aria-describedby]="'add-' + kind() + '-error'"
-            (input)="addError.set('')"
-            #field
-          />
-          <span class="err" [id]="'add-' + kind() + '-error'" role="alert">
-            @if (addError()) {
-              <app-icon name="warn" />{{ addError() | transloco }}
-            }
-          </span>
+      <form class="bar" novalidate (submit)="add($event, field, arabicField)">
+        <div class="names">
+          <div class="f">
+            <label class="sr" [attr.for]="'add-' + kind()">{{
+              'lists.new_' + kind() | transloco
+            }}</label>
+            <input
+              class="in"
+              [id]="'add-' + kind()"
+              autocomplete="off"
+              [placeholder]="'lists.new_' + kind() | transloco"
+              [attr.aria-invalid]="addError() ? true : null"
+              [attr.aria-describedby]="'add-' + kind() + '-error'"
+              (input)="addError.set('')"
+              #field
+            />
+            <span class="err" [id]="'add-' + kind() + '-error'" role="alert">
+              @if (addError()) {
+                <app-icon name="warn" />{{ addError() | transloco }}
+              }
+            </span>
+          </div>
+          <div class="f">
+            <label class="sr" [attr.for]="'add-ar-' + kind()">{{
+              'lists.newAr_' + kind() | transloco
+            }}</label>
+            <input
+              class="in"
+              lang="ar"
+              dir="rtl"
+              [id]="'add-ar-' + kind()"
+              autocomplete="off"
+              [placeholder]="'lists.nameAr' | transloco"
+              [attr.aria-invalid]="addArabicError() ? true : null"
+              [attr.aria-describedby]="'add-ar-' + kind() + '-error'"
+              (input)="addArabicError.set('')"
+              #arabicField
+            />
+            <span class="err" [id]="'add-ar-' + kind() + '-error'" role="alert">
+              @if (addArabicError()) {
+                <app-icon name="warn" />{{ addArabicError() | transloco }}
+              }
+            </span>
+          </div>
         </div>
         <button class="btn" [class.busy]="adding()" [attr.aria-disabled]="adding() || null">
           <app-icon [name]="adding() ? 'load' : 'plus'" />{{ 'lists.add' | transloco }}

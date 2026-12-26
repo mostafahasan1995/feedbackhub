@@ -142,6 +142,9 @@ describe('Categories and statuses', () => {
     it('is saved alone, and an empty field removes it', async () => {
       await open();
       expect(textOf(app.find('label[for="name-ar-c2"]'))).toBe('Arabic name of Idea');
+      expect(textOf(app.find('label[for="add-ar-statuses"]'))).toBe(
+        'Arabic name of the new status',
+      );
       await app.fill('#name-ar-c2', ' فكرة ', 'change');
       const named = { ...idea, nameAr: 'فكرة' };
       expect(await saved(PATCH, [bug, named, old])).toEqual({ nameAr: 'فكرة' });
@@ -485,7 +488,7 @@ describe('Categories and statuses', () => {
   it('retires and restores, and the button keeps the focus', async () => {
     await open();
     await app.press('Retire Bug');
-    expect(app.texts(`${list} .off`)).toEqual(['Bug', 'Old']);
+    expect(app.texts(`${list} .off`)).toEqual(['Bug', 'خطأ', 'Old']);
     expect(document.activeElement).toBe(app.control('Restore Bug'));
     const retired = { ...bug, isActive: false };
     expect(await saved('PATCH /api/admin/categories/c1', [retired, idea, old])).toEqual({

@@ -77,7 +77,7 @@ export interface Named {
 export class ListNamePipe implements PipeTransform {
   private readonly transloco = inject(TranslocoService);
 
-  transform({ name }: Named): string {
-    return name;
+  transform({ name, nameAr }: Named): string {
+    return (this.transloco.activeLang() === 'ar' && nameAr) || name;
   }
 }
