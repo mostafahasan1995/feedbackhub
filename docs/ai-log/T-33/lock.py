@@ -1,4 +1,11 @@
-"""T-33: what a lock does and when it ends. About 12 minutes. It locks the three demo users while it runs.
+"""T-33: what a lock does and when it ends. About 12 minutes.
+
+What it does to the demo users, so run it only on a stack for trying things out:
+- bob, alice and admin are locked for 5 minutes each, more than once. Nobody signs in as one of them meanwhile.
+- admin gets the password "a-new-password" by email. At the end, and also after an error or Ctrl+C, the one of
+  SEED_ADMIN_PASSWORD is set again. If that fails, or the script is killed, the new one stays.
+- They end unlocked, with their old passwords. After an error a lock can stay for up to 5 minutes.
+- Mailpit keeps the emails.
 
 set -a; . ./.env; set +a; python3 docs/ai-log/T-33/lock.py
 """
@@ -24,12 +31,10 @@ def sign_in(name, password):
     b, page = form(); status, to, _ = call(b, action(page), dict(username=name, password=password))
     return re.search(r'code=([^&]+)', to).group(1) if status == 302 and 'code=' in to else None
 def token(**data): s, _, body = call(browser(), f'{R}/token', dict(client_id='feedbackhub-web', **data)); return s, json.loads(body)
-def mail(to, subject):
-    q = urllib.parse.urlencode(dict(query=f'to:{to} subject:"{subject}"'))
-    for _ in range(40):
-        found = json.load(urllib.request.urlopen(f'{MAIL}/api/v1/search?{q}'))['messages']
-        if found: return re.search(r'http\S+', json.load(urllib.request.urlopen(f'{MAIL}/api/v1/message/{found[0]["ID"]}'))['Text']).group(0)
-        time.sleep(.5)
+def mails(to):
+    q = urllib.parse.urlencode(dict(query=f'to:{to} subject:"Reset password"'))
+    return [m['ID'] for m in json.load(urllib.request.urlopen(f'{MAIL}/api/v1/search?{q}'))['messages']]
+def link(mail): return re.search(r'http\S+', json.load(urllib.request.urlopen(f'{MAIL}/api/v1/message/{mail}'))['Text']).group(0)
 
 def wrong(name, times):
     # Two within a second lock for another reason, see the end.
@@ -45,10 +50,17 @@ def forgot(name):
     text = re.sub(r'<[^>]+>', ' ', page[page.index('<main'):page.index('</main>')])
     return re.sub(r'\s+', ' ', text).strip().replace(name, 'NAME'), round(took * 1000)
 def new_password(name, password):
-    """The link of the newest email, opened in a browser that has never been here."""
-    forgot(name); time.sleep(2)
-    b = browser(); page = follow(b, mail(f'{name}@feedbackhub.test', 'Reset password'))
-    call(b, action(page), {'password-new': password, 'password-confirm': password})
+    """The link of a new email, opened in a browser that has never been here."""
+    # Keycloak sends no second email shortly after the first, and the page does not say so. So ask again until one is there.
+    to = f'{name}@feedbackhub.test'; old = mails(to); start = time.time()
+    while True:
+        forgot(name); time.sleep(3); new = [m for m in mails(to) if m not in old]
+        if new: break
+        assert time.time() - start < 200, 'no new email'
+        time.sleep(7)
+    b = browser(); page = follow(b, link(new[0]))
+    _, to, page = call(b, action(page), {'password-new': password, 'password-confirm': password})
+    assert 'Your account has been updated' in (follow(b, to) if to else page), 'the password was not changed'
 def until_it_works(name, password):
     start = time.time()
     while not sign_in(name, password): time.sleep(2); assert time.time() - start < 700, 'still locked'
@@ -61,14 +73,16 @@ wrong('bob', 5); bob = time.time(); print('bob, 5 wrong, then the right one:', y
 print('bob during the lock, a new token for the open session:', token(grant_type='refresh_token', refresh_token=tokens['refresh_token'])[0])
 wrong('alice', 5); alice = time.time()
 wrong('admin', 5); locked = time.time(); print('admin, 5 wrong, then the right one:', yes(sign_in('admin', admin)))
-new_password('admin', 'a-new-password'); print('admin, a new password by email during the lock:', yes(sign_in('admin', 'a-new-password')))
-unknown, known = [forgot(n + '@feedbackhub.test') for n in ('nobody', 'alice') * 4][::2], [forgot(n + '@feedbackhub.test') for n in ('nobody', 'alice') * 4][1::2]
-print('"Forgot password" says the same for an unknown address:', len({text for text, _ in unknown + known}) == 1, [ms for _, ms in unknown], [ms for _, ms in known], 'ms')
+try:
+    new_password('admin', 'a-new-password'); print('admin, a new password during the lock, the link opened in another browser:', yes(sign_in('admin', 'a-new-password')))
+    unknown, known = [forgot(n + '@feedbackhub.test') for n in ('nobody', 'alice') * 4][::2], [forgot(n + '@feedbackhub.test') for n in ('nobody', 'alice') * 4][1::2]
+    print('"Forgot password" says the same for an unknown address:', len({text for text, _ in unknown + known}) == 1, [ms for _, ms in unknown], [ms for _, ms in known], 'ms')
 
-until_it_works('bob', user); print('bob, the right one works again after', round(time.time() - bob), 's')
-time.sleep(max(0, locked + 305 - time.time()))
-print('admin after the lock, the new password:', yes(sign_in('admin', 'a-new-password'))); print('admin after the lock, the old password:', yes(sign_in('admin', admin)))
-new_password('admin', admin); print('admin, the old password set again by email:', yes(sign_in('admin', admin)))
+    until_it_works('bob', user); print('bob, the right one works again after', round(time.time() - bob), 's')
+    time.sleep(max(0, locked + 305 - time.time()))
+    print('admin after the lock, the new password:', yes(sign_in('admin', 'a-new-password'))); print('admin after the lock, the old password:', yes(sign_in('admin', admin)))
+finally:
+    new_password('admin', admin); print('admin, the old password set again by email:', yes(sign_in('admin', admin)))
 wrong('alice', 1); again = time.time(); print('alice after the lock, 1 more wrong, then the right one:', yes(sign_in('alice', user)))
 until_it_works('alice', user); print('alice, the right one works again after', round(time.time() - again), 's')
 sign_in('bob', 'wrong'); sign_in('bob', 'wrong'); fast = time.time(); print('bob, 2 wrong within a second, then the right one:', yes(sign_in('bob', user)))
