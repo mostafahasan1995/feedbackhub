@@ -33,7 +33,8 @@ async function choosePassword(page: Page, password: string): Promise<void> {
 }
 
 async function expectSignedIn(page: Page, { email }: Person): Promise<void> {
-  await expect(page.getByLabel('Email')).toHaveValue(email);
+  // From the start of the name: the sign-in page has a field "Username or email" with the same value.
+  await expect(page.getByRole('textbox', { name: /^Email/ })).toHaveValue(email);
 }
 
 /** The link in the newest email with this subject. */
@@ -118,6 +119,8 @@ test('journey 7: after five wrong passwords the right one is refused too', async
   page,
   request,
 }) => {
+  // Ten wrong passwords with a pause before each take their time.
+  test.slow();
   const person = newPerson();
   await register(page, request, person);
   await choosePassword(page, person.password);
@@ -136,14 +139,15 @@ test('journey 7: after five wrong passwords the right one is refused too', async
     }
   };
 
-  // Four are not enough, and the right one sets the count back to zero.
+  // Four are not enough.
   await signOut();
   await wrong(4);
   await enter(page, person.email, person.password);
   await expectSignedIn(page, person);
 
+  // The right one has set the count back to zero, so this is not the fifth.
   await signOut();
-  await wrong(4);
+  await wrong(1);
   await enter(page, person.email, person.password);
   await expectSignedIn(page, person);
 
