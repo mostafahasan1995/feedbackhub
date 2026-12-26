@@ -172,6 +172,60 @@ describe('database rules', () => {
     });
   });
 
+  describe('the Arabic name', () => {
+    const ids = { categories: '', statuses: '' };
+    const set = (table: keyof typeof ids, nameAr: string | null, id: string) =>
+      table === 'categories'
+        ? prisma.category.update({ where: { id }, data: { nameAr } })
+        : prisma.status.update({ where: { id }, data: { nameAr } });
+
+    beforeEach(async () => {
+      const sortOrder = 9;
+      const [category, status] = [
+        await prisma.category.create({ data: { name: 'One', sortOrder } }),
+        await prisma.status.create({
+          data: { name: 'One', sortOrder, color: 'teal' },
+        }),
+      ];
+      Object.assign(ids, { categories: category.id, statuses: status.id });
+    });
+    afterEach(async () => {
+      const where = { name: { in: ['One', 'Two'] } };
+      await prisma.category.deleteMany({ where });
+      await prisma.status.deleteMany({ where });
+    });
+
+    it.each(['categories', 'statuses'] as const)(
+      'has 1 to 24 characters or is null, for %s',
+      async (table) => {
+        for (const good of ['ش', 'ش'.repeat(24), null])
+          await set(table, good, ids[table]);
+        for (const bad of ['', 'x'.repeat(25)])
+          await expect(set(table, bad, ids[table])).rejects.toThrow(/check/i);
+      },
+    );
+
+    it('is there once in each list, and may be missing in many rows', async () => {
+      const sortOrder = 9;
+      const name = 'Two';
+      const category = await prisma.category.create({
+        data: { name, sortOrder },
+      });
+      const status = await prisma.status.create({
+        data: { name, sortOrder, color: 'teal' },
+      });
+      for (const [table, id] of [
+        ['categories', category.id],
+        ['statuses', status.id],
+      ] as const) {
+        await set(table, 'واحد', ids[table]);
+        await expect(set(table, 'واحد', id)).rejects.toMatchObject({
+          code: 'P2002',
+        });
+      }
+    });
+  });
+
   it('accepts comments of 1 to 600 characters only', async () => {
     const comment = (body: string) =>
       prisma.comment.create({ data: { requestId, authorId: bob, body } });
