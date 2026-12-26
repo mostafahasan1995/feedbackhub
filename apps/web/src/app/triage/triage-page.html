@@ -1,6 +1,9 @@
 <div class="wrap page" [appKeepFocus]="title">
   <div class="head">
-    <h1 tabindex="-1" #title>{{ 'triage.title' | transloco }}</h1>
+    <div>
+      <h1 tabindex="-1" #title>{{ 'triage.title' | transloco }}</h1>
+      <p>{{ 'queue.text' | transloco }}</p>
+    </div>
   </div>
   <h2 id="queue">{{ 'queue.title' | transloco }}</h2>
   @if (store.rows(); as rows) {
@@ -46,10 +49,9 @@
     } @else if (approval()) {
       <p class="soft">{{ 'queue.empty' | transloco }}</p>
     } @else {
-      <p class="soft">
-        {{ 'queue.off' | transloco }}
-        <a routerLink="/admin/settings">{{ 'admin.rules' | transloco }}</a>.
-      </p>
+      <app-state kind="empty" heading="queue.offTitle" text="queue.off">
+        <a class="btn line" routerLink="/admin/settings">{{ 'admin.rules' | transloco }}</a>
+      </app-state>
     }
   } @else if (store.error()) {
     <app-state
