@@ -38,6 +38,11 @@ test('Arabic: the page is mirrored and usable, also after a reload', async ({ pa
     await expect(page.locator('.item').first()).toBeVisible();
     expect(await middle(page, '.rail')).toBeGreaterThan(await middle(page, '.item h3'));
     expect(await middle(page, '.item .vote')).toBeGreaterThan(await middle(page, '.item h3'));
+    // The names that every installation starts with are in Arabic too.
+    const statusFilter = page.getByRole('group', { name: 'الحالة', exact: true });
+    await expect(statusFilter.getByRole('button', { name: 'مخطط له', exact: true })).toBeVisible();
+    const categoryFilter = page.getByRole('group', { name: 'الفئة', exact: true });
+    await expect(categoryFilter.getByRole('button', { name: 'خطأ', exact: true })).toBeVisible();
     await expectAccessible(page);
     // The search goes into the form as its title. This one is too short for it.
     await page.locator('.find input').fill('zzzz');
