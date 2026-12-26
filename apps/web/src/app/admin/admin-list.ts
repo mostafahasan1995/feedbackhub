@@ -11,6 +11,7 @@ import {
   untracked,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { ApiError } from '../api/api-error';
 import { Named, PluralPipe } from '../i18n/pipes';
 import { Confirm } from '../layout/confirm';
 import { Icon } from '../layout/icon';
@@ -103,11 +104,20 @@ export class AdminList {
       },
       (error) => {
         this.adding.set(false);
-        if (error) this.addError.set('lists.notAdded');
+        if (error) this.refuse(error);
         // Unless the admin is already writing the next one.
         else for (const { one, text } of written) if (one.value === text) one.value = '';
       },
     );
+  }
+
+  /** The API knows better: another admin was faster, or it takes less than this page does. */
+  private refuse({ code, fields }: ApiError): void {
+    let arabic = '';
+    if (code === 'name_ar_taken') arabic = 'lists.nameArUsed';
+    else if ('nameAr' in fields) arabic = 'lists.nameArWrong';
+    this.addArabicError.set(arabic);
+    if (!arabic || 'name' in fields) this.addError.set('lists.notAdded');
   }
 
   protected move(id: string, by: 1 | -1): void {

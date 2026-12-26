@@ -57,11 +57,13 @@
                   />
                 </div>
               } @else {
-                <bdi class="off">{{ item.name }}</bdi>
-                @if (item.nameAr) {
-                  <bdi class="off" lang="ar" dir="rtl">{{ item.nameAr }}</bdi>
-                }
-                <span class="soft small">{{ 'lists.isRetired' | transloco }}</span>
+                <div class="names retired">
+                  <bdi class="off">{{ item.name }}</bdi>
+                  @if (item.nameAr) {
+                    <bdi class="off" lang="ar" dir="rtl">{{ item.nameAr }}</bdi>
+                  }
+                  <span class="soft small">{{ 'lists.isRetired' | transloco }}</span>
+                </div>
               }
               <span class="n">{{ 'lists.requests' | plural: item.requestCount }}</span>
               <button
