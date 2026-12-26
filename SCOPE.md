@@ -58,7 +58,7 @@ The [prototype](docs/design/prototype.html) shows more than the brief asks. Thes
 ## Known limits
 
 - **Sign-in with GitHub was never tried with real keys.** The redirect to GitHub and its return address were checked with made-up keys ([T-02](docs/ai-log/T-02.md)).
-- **A lock can be used against somebody.** Who knows an email address can type five wrong passwords and keep that person from signing in for 5 to 15 minutes, again and again. Who is signed in stays signed in. The page does not say that there is a lock ([T-33](docs/ai-log/T-33.md)).
+- **A lock can be used against somebody.** Who knows an email address can type five wrong passwords and keep that person from signing in for 5 to 15 minutes, again and again. The way out is "Forgot password", with the link opened in the same browser. Who is signed in stays signed in. The page does not say that there is a lock ([T-33](docs/ai-log/T-33.md)).
 - **The registration form tells that an address is taken.** "Forgot password" does not.
 - **The lock and the password rules are for the board's users only.** Keycloak's own console, `/auth/admin`, keeps its defaults: it must not be reachable from outside.
 - **After a restart of PostgreSQL alone, the first sign-in fails** ([issue #36](https://github.com/mostafahasan1995/feedbackhub/issues/36)). Tried with the images of `compose.yaml`: it failed after 5 of 5 restarts, while Keycloak said it was ready, and worked again after one to three attempts. Keycloak uses database connections that are already closed, and shows the sign-in form again as if the password were wrong. Restarting Keycloak after the database avoids it ([T-26](docs/ai-log/T-26.md)).
@@ -67,7 +67,7 @@ The [prototype](docs/design/prototype.html) shows more than the brief asks. Thes
   - `mysql2` 3.24.4 is loaded only by `prisma studio` on a MySQL address. We use neither.
   - No Prisma 7 has a fix. The other option, forcing newer versions of the two (`overrides`), was tried: the audit is clean and the migrations run. It was not taken, because it puts a combination that Prisma has not tested into the tool that changes the database.
   - When to revisit: the move to Prisma 8, as its own ticket. The evidence is in [T-26](docs/ai-log/T-26.md).
-- **Emails go out at least once**, to the address of the first sign-in. SMTP has no password and no encryption here ([T-23](docs/ai-log/T-23.md)).
+- **Emails go out at least once**, to the address of the first sign-in. SMTP has no password and no encryption here ([T-23](docs/ai-log/T-23.md)). Mailpit has no sign-in: who can open it can set a new password for every account. Compose opens its port only to the same machine.
 - **Account deletion covers two systems.** If the database fails right after Keycloak has said yes, the data is still there. Pressing the button again repairs it while the session lives ([T-21](docs/ai-log/T-21.md)).
 - **In Arabic, the reasons that come from the API are English:** the reason on the refusal page and some messages under a field. The fonts were not seen on real Windows, Apple or Android devices ([T-24](docs/ai-log/T-24.md)).
 - **In Arabic, only the ten built-in names of categories and statuses are translated:** Bug, Feature, Improvement, Question; New, Under review, Planned, In progress, Done, Declined. The match is the exact English word, in either list. Every other name is shown as the admin wrote it, also a built-in one that was renamed. The admin page "Categories and statuses" always shows the stored names, and it does not stop an admin from adding a name that reads like a translated one. A full translation needs one name per language in the database ([T-30](docs/ai-log/T-30.md)).
@@ -93,7 +93,7 @@ The [prototype](docs/design/prototype.html) shows more than the brief asks. Thes
 ## Next steps
 
 With another week, in this order:
-1. **Put it online:** a domain, a prepared server, the release images and test data. Keycloak's console stays closed to the outside.
+1. **Put it online:** a domain, a prepared server, the release images and test data. Keycloak's console stays closed to the outside. **A real mail server takes the place of Mailpit:** Mailpit shows every email to whoever can open it, and with "Forgot password" that is enough to take over any account, also the admin's.
 2. **Monitoring** of the server, the database and the application, with alarms, for example for emails that were given up.
 3. **An AI agent that reads the errors.** It gets one chosen group of logs, looks for the cause and proposes a fix, only for what is necessary. The fix arrives as a pull request with the same CI and review as every other change. The agent does not deploy, its API key is limited, and personal data is removed from the logs first.
 4. **Find duplicates by meaning.** Today "similar requests" compares letters, so "dark mode" does not find "night theme". The purpose of the product is to stop the same suggestion arriving five times, so this comes before other features.

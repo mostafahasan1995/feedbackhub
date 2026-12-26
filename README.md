@@ -63,7 +63,7 @@ Needs Node 24.22.2 (`.nvmrc`). Each block starts in the root of the repository.
 | Lint, types and tests of the web app | `apps/web` | `npm ci --ignore-scripts`, then `npm run check` | nothing else |
 | Browser tests | `e2e` | see below | the full stack with fresh demo data |
 
-The API tests take about 3 minutes, the web check and the browser tests about 2 minutes each. The API tests empty the database `feedbackhub_test` at every start and refuse one whose name does not end in `_test`. They do not touch your data.
+The API tests take about 3 minutes, the web check about 2 and the browser tests about 5. The API tests empty the database `feedbackhub_test` at every start and refuse one whose name does not end in `_test`. They do not touch your data.
 
 ### The browser tests
 
@@ -77,7 +77,7 @@ npm run e2e
 - They count the demo requests, so run them **before you change something in the app**. If you did, start again from zero first.
 - On Windows leave out the `playwright install` line: the tests use Edge.
 - On Linux the browser may need system packages: `npx playwright install --with-deps chromium`.
-- One journey only: `npm run e2e -- journey-0`. The address of the stack is `PUBLIC_URL` in `.env`. Journey 3 looks for its email in Mailpit, on `http://localhost:8025` or on `MAILPIT_URL`.
+- One journey only: `npm run e2e -- journey-0`. The address of the stack is `PUBLIC_URL` in `.env`. Journeys 3 and 7 look for their emails in Mailpit, on `http://localhost:8025` or on `MAILPIT_URL`. On Kubernetes that is `MAILPIT_URL=http://localhost:8026`, after the `port-forward` below.
 
 ## Sign in with GitHub
 The button is hidden until you set your own keys.
