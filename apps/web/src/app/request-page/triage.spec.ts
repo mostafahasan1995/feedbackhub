@@ -199,8 +199,14 @@ describe('Triage', () => {
   it('gives an admin the link "Recent", whatever their defaults are', async () => {
     app = await RealApp.open('/', { roles: ['admin'], settings: { 'list.sort': 'top' } });
     await app.answer('GET /api/requests', { items: [], page: 1, pageSize: 10, total: 0 });
+    const current = () =>
+      ['Board', 'Recent'].filter(
+        (name) => app.control(name, 'nav').getAttribute('aria-current') !== null,
+      );
+    expect(current()).toEqual(['Board']);
     await app.press('Recent');
     expect(app.router.url).toBe('/?sort=new');
+    expect(current()).toEqual(['Recent']);
     const { request } = await app.answer('GET /api/requests', {
       items: [],
       page: 1,
@@ -209,8 +215,22 @@ describe('Triage', () => {
     });
     expect(request.params.get('sort')).toBe('new');
 
+    // The second page is a part of the same list. Another filter is not.
+    await app.router.navigateByUrl('/?sort=new&page=2');
+    await app.settled();
+    expect(current()).toEqual(['Recent']);
+    await app.router.navigateByUrl('/?sort=new&q=dark');
+    await app.settled();
+    expect(current()).toEqual(['Board']);
+
     TestBed.resetTestingModule();
     app = await RealApp.open('/');
     expect(app.texts('nav a')).toEqual(['Board']);
+  });
+
+  it('has no second link to the newest requests when the board opens with them', async () => {
+    app = await RealApp.open('/', { roles: ['admin'] });
+    expect(app.texts('nav a')).toEqual(['Board', 'Triage', 'Admin']);
+    expect(app.control('Board', 'nav').getAttribute('aria-current')).toBe('page');
   });
 });
