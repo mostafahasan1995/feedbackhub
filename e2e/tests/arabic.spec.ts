@@ -141,6 +141,6 @@ test('an admin gives a new category an Arabic name, and the Arabic page shows it
     await page.goto('/admin/lists');
     await page.getByRole('button', { name: `Delete ${name}` }).click();
     await page.getByRole('button', { name: 'Delete category' }).click();
-    await expect(page.getByText('Deleted', { exact: true })).toBeVisible();
+    await expect(page.locator('#toasts')).toContainText('Deleted');
   }
 });
