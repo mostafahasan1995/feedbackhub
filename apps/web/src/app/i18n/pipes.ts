@@ -59,3 +59,11 @@ export class AgoPipe implements PipeTransform {
     return ago(date, Date.now(), this.transloco.activeLang());
   }
 }
+
+/** `status.name | listName`: the name of a category or a status. */
+@Pipe({ name: 'listName', pure: false })
+export class ListNamePipe implements PipeTransform {
+  transform(name: string): string {
+    return name;
+  }
+}

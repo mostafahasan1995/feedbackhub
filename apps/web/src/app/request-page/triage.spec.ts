@@ -63,6 +63,17 @@ describe('Triage', () => {
     expect(deleteButtons()).toContain('Delete');
   });
 
+  it('says the built-in statuses in Arabic on the Arabic page, and sends the same ids', async () => {
+    await open(feedbackRequest({ status: { id: 's9', name: 'Old one', color: 'blue', progress: 5 } }));
+    await app.speak('ar');
+    expect(app.texts('#triage-status option')).toEqual(['جديد', 'مخطط له', 'Old one'].map(isolated));
+    expect(app.all('#triage-status option').map((o) => (o as HTMLOptionElement).value)).toEqual([
+      's1',
+      's3',
+      's9',
+    ]);
+  });
+
   it('saves a new status at once', async () => {
     await open();
     expect(status().value).toBe('s1');

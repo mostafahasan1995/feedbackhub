@@ -350,5 +350,17 @@
     "green": "أخضر",
     "teal": "أزرق مخضر",
     "grey": "رمادي"
+  },
+  "names": {
+    "bug": "خطأ",
+    "feature": "ميزة",
+    "improvement": "تحسين",
+    "question": "سؤال",
+    "new": "جديد",
+    "underReview": "قيد المراجعة",
+    "planned": "مخطط له",
+    "inProgress": "قيد التنفيذ",
+    "done": "مكتمل",
+    "declined": "مرفوض"
   }
 }

@@ -210,6 +210,40 @@ describe('Board', () => {
     expect(app.texts('.who bdi')).toHaveLength(1);
   });
 
+  it('says the built-in names in the language of the page, and no other name', async () => {
+    const categories = [
+      { id: 'c1', name: 'Bug' },
+      { id: 'c2', name: 'Bug (old)' },
+    ];
+    const planned = { id: 's3', name: 'Planned', color: 'violet', progress: 50 } as const;
+    const roadmap = { id: 's7', name: 'Roadmap', color: 'teal', progress: 60 } as const;
+    const statuses = [planned, roadmap].map((status) => ({ ...status, isDefault: false }));
+    app = await RealApp.open('/', { data: { categories, statuses } });
+    await app.answer(
+      LIST,
+      requestPage([
+        feedbackRequest({ status: planned, category: categories[0] }),
+        feedbackRequest({ id: 'r2', status: roadmap, category: categories[1] }),
+      ]),
+    );
+    const names = () => [app.texts('.rail bdi'), app.texts('.item .meta > bdi, .item .stat bdi')];
+    expect(names()).toEqual([
+      ['Planned', 'Roadmap', 'Bug', 'Bug (old)'],
+      ['Planned', 'Bug', 'Roadmap', 'Bug (old)'],
+    ]);
+
+    await app.speak('ar');
+    expect(names()).toEqual([
+      ['مخطط له', 'Roadmap', 'خطأ', 'Bug (old)'],
+      ['مخطط له', 'خطأ', 'Roadmap', 'Bug (old)'],
+    ]);
+    // The same data: nothing was loaded again.
+    await app.expectNoCall();
+
+    await app.speak('en');
+    expect(names()[0]).toEqual(['Planned', 'Roadmap', 'Bug', 'Bug (old)']);
+  });
+
   it('shows on a row what the API says', async () => {
     app = await RealApp.open('/');
     const items = [

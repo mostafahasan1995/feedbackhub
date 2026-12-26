@@ -91,6 +91,13 @@ describe('Rules and features', () => {
     expect(app.focused).toBe('Admin');
   });
 
+  it('says the built-in names of the list defaults in Arabic on the Arabic page', async () => {
+    await open();
+    await app.speak('ar');
+    expect(app.texts('#status option')).toEqual(['كل الحالات', '\u2068جديد\u2069']);
+    expect(app.texts('#category option')).toEqual(['كل الفئات', '\u2068خطأ\u2069']);
+  });
+
   it('offers a way back when the start of the app failed', async () => {
     app = await RealApp.open('/admin/settings', { roles: ['admin'], bootstrapStatus: 500 });
     await app.answer(GET, appSettings());

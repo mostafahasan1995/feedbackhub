@@ -1,8 +1,11 @@
+import { ApplicationInitStatus } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 import { provideTestTranslations } from '../../testing/translations';
-import { ago, inTime, PluralPipe } from './pipes';
+import ar from './ar.json';
+import en from './en.json';
+import { ago, inTime, ListNamePipe, PluralPipe } from './pipes';
 
 describe('ago', () => {
   const now = Date.parse('2026-12-24T12:00:00Z');
@@ -66,5 +69,91 @@ describe('PluralPipe', () => {
     await firstValueFrom(transloco.load('ar'));
     transloco.setActiveLang('ar');
     expect(pipe.transform('form.votes', count)).toBe(text);
+  });
+});
+
+describe('ListNamePipe', () => {
+  /** The ten names that the migration `core` puts into the lists, with the Arabic of T-30. */
+  const BUILT_IN = [
+    ['Bug', 'خطأ'],
+    ['Feature', 'ميزة'],
+    ['Improvement', 'تحسين'],
+    ['Question', 'سؤال'],
+    ['New', 'جديد'],
+    ['Under review', 'قيد المراجعة'],
+    ['Planned', 'مخطط له'],
+    ['In progress', 'قيد التنفيذ'],
+    ['Done', 'مكتمل'],
+    ['Declined', 'مرفوض'],
+  ];
+
+  function pipeIn(language: 'en' | 'ar') {
+    TestBed.configureTestingModule({ providers: [provideTestTranslations(), ListNamePipe] });
+    const transloco = TestBed.inject(TranslocoService);
+    transloco.setActiveLang(language);
+    return { pipe: TestBed.inject(ListNamePipe), transloco };
+  }
+  /** The texts of both languages are loaded at the start of the app. */
+  const loaded = () => TestBed.inject(ApplicationInitStatus).donePromise;
+
+  it.each(BUILT_IN)('says "%s" in Arabic on the Arabic page: %s', async (english, arabic) => {
+    const { pipe } = pipeIn('ar');
+    await loaded();
+    expect(pipe.transform(english)).toBe(arabic);
+  });
+
+  it.each(BUILT_IN)('says "%s" in English on the English page', async (english) => {
+    const { pipe } = pipeIn('en');
+    await loaded();
+    expect(pipe.transform(english)).toBe(english);
+  });
+
+  it('knows these ten names and no other', () => {
+    const english = Object.values(en.names).sort();
+    expect(english).toEqual(BUILT_IN.map(([name]) => name).sort());
+    expect(Object.values(ar.names).sort()).toEqual(BUILT_IN.map(([, name]) => name).sort());
+  });
+
+  // What an admin wrote is never a key and never a placeholder (T-13).
+  it.each([
+    'Roadmap',
+    'planned',
+    'PLANNED',
+    'Planned ',
+    'Planned (old)',
+    'In  progress',
+    'مخطط له',
+    '{{title}}',
+    '{{ names.planned }}',
+    'constructor',
+    '__proto__',
+    'toString',
+    'names.planned',
+    'names',
+    'board.title',
+    '',
+  ])('gives back "%s" unchanged in both languages', async (name) => {
+    const { pipe, transloco } = pipeIn('ar');
+    await loaded();
+    expect(pipe.transform(name)).toBe(name);
+    transloco.setActiveLang('en');
+    expect(pipe.transform(name)).toBe(name);
+  });
+
+  it('follows the language of the page', async () => {
+    const { pipe, transloco } = pipeIn('en');
+    await loaded();
+    expect(pipe.transform('Planned')).toBe('Planned');
+    transloco.setActiveLang('ar');
+    expect(pipe.transform('Planned')).toBe('مخطط له');
+    transloco.setActiveLang('en');
+    expect(pipe.transform('Planned')).toBe('Planned');
+  });
+
+  it('keeps the name when the texts of the language are not there', async () => {
+    const { pipe, transloco } = pipeIn('ar');
+    await loaded();
+    vi.spyOn(transloco, 'getTranslation').mockReturnValue({} as never);
+    expect(pipe.transform('Planned')).toBe('Planned');
   });
 });
