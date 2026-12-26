@@ -19,9 +19,12 @@ export class Cut {
   }
 
   /** The browser is content with a link that has the focus and is half in the fade. */
-  protected show({ target }: FocusEvent): void {
+  protected show(event: FocusEvent): void {
+    const link = event.target as Element;
+    // Only for the keyboard: under a pointer the row would move away before the click arrives.
+    if (!this.row.dataset['cut'] || !link.matches(':focus-visible')) return;
     // `scroll-padding-inline` in header.css keeps the width of the fade free.
-    (target as Element).scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    link.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
   protected look(): void {
