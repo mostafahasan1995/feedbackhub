@@ -146,10 +146,10 @@ The daily limit counts the user's requests that still exist, so deleting one fre
 - A password has at least 12 characters and is not the username or the email. There is no rule about digits or signs.
 - "Forgot password" sends a link by email, valid for 5 minutes. The answer on the page is the same for an unknown address.
 
-**Why, in the owner's words** (translated from Arabic):
+**Why** (a wording that the agent offered and the owner chose):
 > Because it is more widely used, and all of its settings are kept in one file.
 
-**Why these numbers.** The numbers and the reasons are an agent's proposal. The owner asked for the protection and approved the first numbers on 26 December 2026. On 27 December 2026 he tried the lock on his PC and asked for a shorter first lock that grows, with the numbers that are recommended. The numbers above were told to him the same day. In the evening of that day he tried the lock with these numbers by hand on his PC, on a stack started from an empty database. Afterwards he said that the lock attempts were fully successful, that everything is fine and that it is ready for delivery. So he approves the numbers ([T-35](docs/ai-log/T-35.md)).
+**Why these numbers.** The numbers and the reasons are an agent's proposal. The owner asked for the protection and approved the first numbers on 26 December 2026. On 27 December, after his own test, he asked for a shorter first lock that grows. He tried these numbers by hand the same evening and approved them ([T-35](docs/ai-log/T-35.md)).
 - Five: a person who mistypes gets four more tries.
 - A short first lock: a person who mistyped five times waits one minute and tries again.
 - A lock that grows with every wrong password, not in steps of five: who goes on guessing waits longer each time. Worked out from the measured locks: one account allows 15 wrong passwords in the first hour, 2 more than with the numbers of 26 December, and about 100 a day, as before. In steps of five, the same first minute would allow 26 in the first hour. All of this finds only the very common passwords.
@@ -275,7 +275,7 @@ The reasons in this entry were written by an agent. The owner read a summary of 
 | Layer | What it covers | How long, when |
 | --- | --- | --- |
 | Unit tests (Vitest) | logic with many cases: environment, settings registry, theme, avatar, messages | seconds, every push |
-| The API over HTTP on a real PostgreSQL, the web app with its real configuration in jsdom | tokens signed by a test key, a table of every route and role, the database's own rules, races, the states of a page | under a minute, every push |
+| The API over HTTP on a real PostgreSQL, the web app with its real configuration in jsdom | tokens signed by a test key, a table of every route and role, the database's own rules, races, the states of a page | under a minute in CI, up to three on another machine; every push |
 | Browser journeys (Playwright) on the full stack | the real Keycloak, the built images, the gateway, keyboard, axe in both themes | minutes, on `main` and version tags |
 
 **Why.**
