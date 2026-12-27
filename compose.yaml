@@ -56,7 +56,7 @@ services:
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
     volumes:
       - ./deploy/keycloak/realm-feedbackhub.json:/opt/keycloak/data/import/realm-feedbackhub.json:ro
-      # The look of the sign-in pages. The folder of the image holds only a README.
+      # The look of the sign-in pages and of the emails. The folder of the image holds only a README.
       - ./deploy/keycloak/themes:/opt/keycloak/themes:ro
     depends_on:
       postgres:

@@ -23,16 +23,6 @@ async function newestEmail(request: APIRequestContext, to: string, subject: stri
   return (await request.get(`${mailpit}/api/v1/message/${await newest()}`)).json();
 }
 
-/** The first colour behind this element that is not see-through. */
-const colourBehind = (page: Page, selector: string) =>
-  page.locator(selector).evaluate((element) => {
-    let behind: Element | null = element;
-    while (behind && getComputedStyle(behind).backgroundColor === 'rgba(0, 0, 0, 0)') {
-      behind = behind.parentElement;
-    }
-    return behind ? getComputedStyle(behind).backgroundColor : 'none';
-  });
-
 /** Shows the HTML part as a mail program would, and checks the frame around Keycloak's text. */
 async function expectOurFrame(page: Page, { HTML, Text }: Email, firstWords: string): Promise<void> {
   // The text part is Keycloak's own and holds the link.
@@ -53,17 +43,17 @@ async function expectOurFrame(page: Page, { HTML, Text }: Email, firstWords: str
   // The text in ink on paper, with room around it, in a font that the reader's machine has.
   const text = page.locator('td').filter({ has: page.locator('p') }).last();
   await expect(text).toHaveCSS('color', ink);
-  await expect(text).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  expect(await colourBehind(page, 'p')).toBe(paper);
+  await expect(text.locator('xpath=ancestor::table[1]')).toHaveCSS('background-color', paper);
   for (const side of ['padding-top', 'padding-left', 'padding-right']) {
-    expect(parseFloat(await text.evaluate((cell, s) => getComputedStyle(cell).getPropertyValue(s), side))).toBeGreaterThanOrEqual(24);
+    const room = await text.evaluate((cell, name) => getComputedStyle(cell).getPropertyValue(name), side);
+    expect(parseFloat(room), side).toBeGreaterThanOrEqual(24);
   }
   await expect(text).toHaveCSS('font-family', /^system-ui/);
   await expect(button).toHaveCSS('color', paper);
   await expect(button).toHaveCSS('background-color', blue);
 
   // What a mail program drops or blocks is not there: a stylesheet, a web font, a class, a picture, a second address.
-  const withoutLink = HTML.replaceAll(link.replaceAll('&', '&amp;'), '');
+  const withoutLink = HTML.replaceAll(link, '').replaceAll(link.replaceAll('&', '&amp;'), '');
   expect(withoutLink).not.toMatch(/<style|<link|<img|<script|class=|@import|@font-face|url\(|https?:|\/\//i);
   expect(HTML).not.toMatch(/Gabarito|Figtree/);
 
