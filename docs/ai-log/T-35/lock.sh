@@ -4,8 +4,13 @@
 # From the root of the repository, against a stack from an empty database:
 #   bash docs/ai-log/T-35/lock.sh         the numbers of the realm file. About 22 minutes.
 #   bash docs/ai-log/T-35/lock.sh limit   the upper limit. A lock of 15 minutes is reached only after 105 minutes
-#                                         of waiting, so this run sets 4 s and 60 s in the running realm (1/15 of
-#                                         60 s and 900 s) and sets the old numbers back at the end. About 11 minutes.
+#                                         of waiting, so this run changes numbers in the running realm and sets
+#                                         the old ones back at the end. About 12 minutes. Two parts:
+#                                         1. The limit of the realm itself. The step becomes 1000 s, so the 5th
+#                                            wrong password must already give the limit: 900 s by Keycloak's own
+#                                            times. Nobody waits for it. With another limit the run stops here.
+#                                         2. How the lock grows and where it stops, with 4 s and 60 s (1/15 of
+#                                            60 s and 900 s).
 #
 # It makes its own people through Keycloak's admin API and deletes them at the end, so no demo user is locked.
 # Each sign-in is what a browser does: open the sign-in page, send its form.
@@ -25,8 +30,9 @@ DIR="$(mktemp -d)"; command -v cygpath > /dev/null && DIR="$(cygpath -m "$DIR")"
 
 c() { curl --noproxy '*' -s --max-time 30 "$@"; }
 # A token of the console lives for one minute, so each call gets its own.
+# The password goes in through stdin: a command line can be read by other programs of the machine.
 token() {
-  c -d grant_type=password -d client_id=admin-cli -d username=admin --data-urlencode "password=$CONSOLE_PASSWORD" \
+  printf '%s' "$CONSOLE_PASSWORD" | c -d grant_type=password -d client_id=admin-cli -d username=admin --data-urlencode password@- \
     "$BASE/auth/realms/master/protocol/openid-connect/token" | grep -o '"access_token":"[^"]*"' | cut -d'"' -f4
 }
 admin() { c -H "Authorization: Bearer $(token)" "$@"; }
@@ -91,9 +97,22 @@ trap 'exit 1' INT TERM
 echo "Keycloak $(admin "$BASE/auth/admin/serverinfo" | grep -o '"version":"[^"]*"' | head -1 | cut -d'"' -f4), $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
 if [ "${1:-}" = limit ]; then
-  admin -o "$DIR/before.json" "$REALM"; echo "the realm before: $(numbers)"
+  admin -o "$DIR/before.json" "$REALM"; echo "the realm before: $(numbers)"; restore=1
+
+  echo; echo "== The limit of the realm itself, with a step above it =="
+  sed -E 's/"waitIncrementSeconds":[0-9]+/"waitIncrementSeconds":1000/' "$DIR/before.json" > "$DIR/step.json"
+  echo "set for this part: HTTP $(put_realm "$DIR/step.json"). $(numbers)"
+  make lock-own-limit
+  for k in 1 2 3 4 5; do said="$(wrong "$name" "$k")"; done
+  s="$(status_at "$id" 5)"
+  check 'wrong password 5, count and locked' '5 true' "$(field numFailures "$s") $(field disabled "$s")"
+  check "wrong password 5, the lock in seconds by Keycloak's own times" 900 "$(lock_length "$s")"
+  check 'the right password a moment later' "$REFUSED" "$(sign_in "$name" "$RIGHT")"
+  [ "$bad" = 0 ] || { echo 'The first part failed. The second part is not run.'; exit 1; }
+
+  echo; echo '== How the lock grows and where it stops, at 1/15: a step of 4 s, a limit of 60 s =='
   sed -E 's/"waitIncrementSeconds":[0-9]+/"waitIncrementSeconds":4/; s/"maxFailureWaitSeconds":[0-9]+/"maxFailureWaitSeconds":60/' "$DIR/before.json" > "$DIR/small.json"
-  restore=1; echo "set for this run: HTTP $(put_realm "$DIR/small.json"). $(numbers)"
+  echo "set for this part: HTTP $(put_realm "$DIR/small.json"). $(numbers)"
   make lock-limit
   for k in $(seq 1 21); do
     said="$(wrong "$name" "$k")"; after="$(now)"; s="$(status_at "$id" "$k")"
