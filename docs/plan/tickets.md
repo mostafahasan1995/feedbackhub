@@ -28,10 +28,13 @@ Approved by the owner on 24 Dec 2026, to finish three days early and leave time 
 | G8 Arabic names | T-30 | Sat 26 Dec |
 | G9 Arabic names in the database | T-31 | Sun 27 Dec |
 | G10 Sign-in and finish | T-33, T-29, T-32 | Sun 27 Dec |
+| G11 Emails in our look | T-34 | Sun 27 Dec |
+| G12 A lock that grows | T-35 | Sun 27 Dec |
 
 - T-29 (login theme) was cut on 24 Dec and is back since 26 Dec, by the owner's decision. T-09 (VPS demo) runs last, if time remains.
 - G8 was added on 26 Dec 2026, after the owner tried the app on his PC. It runs on the PC, not on the VPS.
 - G9 and G10 were added on 26 Dec 2026 by the owner, after the check of the app on the PC. They run at the same time in two working trees. Not built, by the same decision: live notifications, a cache, the VPS demo.
+- G11 and G12 were added on 27 Dec 2026 by the owner, after he tried sign-in with GitHub, registration and the lock on his PC. They run on the PC, at the same time, in two working trees. The PC has one stack, so the two implementers take turns on it.
 - The owner makes the vote button visible by hand. No agent touches `apps/web/src/styles/vote.css`.
 - 28 to 30 Dec: the owner tries the app, replays the by-hand steps and studies the decisions.
 
@@ -49,8 +52,8 @@ The dates of the versions below are the latest dates. The groups aim to be earli
 The workflow and the rules are in `CLAUDE.md`: roles, the 9-step group loop, rules, the reviewer's checklist, what to do when something goes wrong, deployment, and the notes for the PC and the VPS.
 
 Ticket levels:
-- A (session effort high, reviewer effort max): T-02, T-03, T-04, T-09, T-10, T-12, T-16, T-17, T-21, T-23, T-31, T-33.
-- B (session effort medium, reviewer effort high): T-05, T-06, T-07, T-08, T-11, T-13, T-14, T-15, T-18, T-19, T-20, T-22, T-25, T-30, T-32.
+- A (session effort high, reviewer effort max): T-02, T-03, T-04, T-09, T-10, T-12, T-16, T-17, T-21, T-23, T-31, T-33, T-35.
+- B (session effort medium, reviewer effort high): T-05, T-06, T-07, T-08, T-11, T-13, T-14, T-15, T-18, T-19, T-20, T-22, T-25, T-30, T-32, T-34.
 - C (session effort medium, no reviewer; CI and you are the check): T-00, T-01, T-24, T-26, T-27, T-28, T-29.
 
 ## Frozen decisions
@@ -380,6 +383,20 @@ Order: T-16 first (beside T-17 with a second lane) → T-17 → T-18 → T-19, T
 - Accept: a browser test or a script in the log for each: the right password is refused during the lock and works after it; a short password is refused with a message a person can act on; "Forgot password" sends an email to Mailpit, and the new password works while the old one does not. An unknown address gets the same answer as a known one. The demo users still sign in, on Compose and on Kubernetes. README and SCOPE.md no longer name the old limit.
 - Watch: the names of the settings come from the installed Keycloak 26.8.4, never from memory. The realm file is read only on an empty database. The passwords in `.env.example` must pass the policy. A lock must not make the browser journeys depend on their order.
 - Learn: a temporary or a permanent lock; why a long password beats rules about signs.
+
+### T-34 Emails in the look of the board · agent · PC · S
+- Needs: T-29. Added on 27 Dec 2026 by the owner, after he tried sign-in with GitHub and registration on his PC: the emails that Keycloak sends still have Keycloak's plain look.
+- Build: an email theme `feedbackhub` beside the login theme in `deploy/keycloak/themes`. It extends Keycloak's own email theme and changes only the frame of the HTML email: the name of the board, the design's colours, system fonts, and room around the text. Keycloak's texts and the text-only part stay as they are. The realm file names it as the email theme.
+- Accept: a browser test or a script in the log, against a stack from an empty database: the HTML part of the email "confirm your address" and of the email "new password" in Mailpit has the frame, and its link still does its work; the text part still holds the link; the browser journeys are green. README and SCOPE.md say that Keycloak's emails have the look, that the app's own email about a comment is text only, and that Kubernetes keeps Keycloak's own emails.
+- Watch: the names of the folders, templates and properties come from the theme files inside the installed Keycloak 26.8.4, never from memory. Mail programs ignore most CSS: styles in the tags, no web font, no picture from the internet. Keycloak imports a realm only when it does not exist yet. The email of the app (T-23) does not change.
+- Learn: why an email is styled in its tags; why only the frame is ours and the texts stay Keycloak's.
+
+### T-35 A short first lock that grows · agent · any · S
+- Needs: T-33. Added on 27 Dec 2026 by the owner, after he tried the lock on his PC. It replaces the numbers of T-33 (5 minutes, then 10, then 15), which he had approved on 26 Dec.
+- Build, in the realm file only: the lock starts at the fifth wrong password and lasts 1 minute. Every further wrong password makes it one minute longer, so the tenth gives 6 minutes. It is never longer than 15 minutes, and it still ends by itself. DECISIONS.md gets the new numbers, the reason for a short first lock that grows, and the day the owner changed them. README says what a person sees, and that a submit with an empty password box is refused but not counted. SCOPE.md says under "Trimmed on purpose" that a limit on the requests of one address belongs to the proxy in front, and why it is not in the gateway.
+- Accept: a script in the log, through the real sign-in form, against a stack from an empty database: the account is locked for 60 seconds after the 5th wrong password, 120 after the 6th and 360 after the 10th, and never for more than 900; the right password is refused during a lock and works after it; a submit with an empty password does not change the count. The browser journeys are green. README, SCOPE.md and DECISIONS.md name the new numbers and no old one.
+- Watch: the names and the meaning of the settings come from the installed Keycloak 26.8.4: measure, do not compute. If Keycloak cannot give these numbers, stop and report what it can give. The realm file is read only on an empty database. A lock must not make the browser journeys depend on their order. The password rules do not change.
+- Learn: a lock in steps of five, or one that grows with every wrong password; what a limit on requests needs, and where it belongs.
 
 ## Stage 4: v1.0 "Submit" (Wed 30 Dec)
 
