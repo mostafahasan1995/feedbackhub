@@ -3,6 +3,8 @@ import { feedbackRequest, manyRequests, requestPage } from '../../testing/reques
 
 const LIST = 'GET /api/requests';
 const CREATE = 'POST /api/requests';
+/** Its call starts 300 ms after typing, so on a slow machine it would come into these tests. See similar.spec.ts. */
+const features = { similarRequests: false };
 
 describe('New request', () => {
   let app: RealApp;
@@ -15,6 +17,7 @@ describe('New request', () => {
   async function open(url = '/') {
     app = await RealApp.open(url, {
       data: {
+        features,
         categories: [
           { id: 'c1', name: 'Bug', nameAr: 'خطأ' },
           { id: 'c2', name: 'Feature', nameAr: 'ميزة' },
@@ -143,7 +146,10 @@ describe('New request', () => {
   });
 
   it('shows the newest first, whatever the defaults of the user are', async () => {
-    app = await RealApp.open('/', { settings: { 'list.sort': 'top', 'list.status': 's1' } });
+    app = await RealApp.open('/', {
+      data: { features },
+      settings: { 'list.sort': 'top', 'list.status': 's1' },
+    });
     await app.answer(LIST, requestPage([]));
     await app.press('New request', '.top');
     await app.fill('dialog [data-field="title"]', 'Export to PDF');
