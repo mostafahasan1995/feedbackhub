@@ -95,11 +95,15 @@ The [prototype](docs/design/prototype.html) shows more than the brief asks. Thes
 ## Next steps
 
 With another week, in this order:
-1. **Put it online:** a domain, a prepared server, the release images and test data. Keycloak's console stays closed to the outside. **A real mail server takes the place of Mailpit:** Mailpit shows every email to whoever can open it, and with "Forgot password" that is enough to take over any account, also the admin's.
-2. **Monitoring** of the server, the database and the application, with alarms, for example for emails that were given up.
-3. **An AI agent that reads the errors.** It gets one chosen group of logs, looks for the cause and proposes a fix, only for what is necessary. The fix arrives as a pull request with the same CI and review as every other change. The agent does not deploy, its API key is limited, and personal data is removed from the logs first.
-4. **Find duplicates by meaning.** Today "similar requests" compares letters, so "dark mode" does not find "night theme". The purpose of the product is to stop the same suggestion arriving five times, so this comes before other features.
-5. **Tell the voters when a status changes,** by email, with a switch in the preferences.
-6. **Data at a realistic size:** measure the list and the search under load, then decide on indexes, pages for comments, and whether any part needs to be split off.
-7. **Backups, with a tested restore.** A backup that nobody has restored is a hope.
-8. The move to Prisma 8, which ends the audit findings.
+1. **Put it online, cloud-native, on a server (VPS):** a domain, a prepared server, the release images and test data. Keycloak's console stays closed to the outside. **A real mail server takes the place of Mailpit:** Mailpit shows every email to whoever can open it, and with "Forgot password" that is enough to take over any account, also the admin's.
+2. **More protection:** a limit on the requests of one address at the proxy in front, and secrets from a secret store.
+3. **Monitoring** of the server, the database and the application, with alarms, for example for emails that were given up.
+4. **An AI agent that reads the errors.** It gets one chosen group of logs, looks for the cause and proposes a fix, only for what is necessary. The fix arrives as a pull request with the same CI and review as every other change. The agent does not deploy, its API key is limited, and personal data is removed from the logs first.
+5. **Find duplicates by meaning.** Today "similar requests" compares letters, so "dark mode" does not find "night theme". The purpose of the product is to stop the same suggestion arriving five times, so this comes before other features.
+6. **Tell the voters when a status changes,** by email, with a switch in the preferences.
+7. **Speed, where it is measured to be needed.** We do not solve a problem before we have it. First measure the list and the search with data of a realistic size and under load. Then, only for the part that is slow:
+   - more indexes, on columns that are read often and hold many different values;
+   - a cache, in one of three places: for reads that repeat, in the memory of the API, or in the frontend;
+   - pages for comments, and whether any part needs to be split off.
+8. **Backups, with a tested restore.** A backup that nobody has restored is a hope.
+9. The move to Prisma 8, which ends the audit findings.

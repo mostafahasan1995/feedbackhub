@@ -37,6 +37,11 @@ To stop: `docker compose --profile full down`. The data stays, and the second co
 - **Forgot the password:** "Forgot Password?" on the sign-in page sends a link in the same way.
 - **As admin:** open a request to change its status or pin it. "Admin" holds the categories, the statuses, the rules of the board and the invitations.
 
+| | |
+| --- | --- |
+| ![The sign-in page](docs/screenshots/sign-in.png) | ![The board](docs/screenshots/board.png) |
+| ![The board in Arabic, dark](docs/screenshots/board-ar-dark.png) | ![A request, as an admin sees it](docs/screenshots/request-admin.png) |
+
 | Address | What |
 | --- | --- |
 | `http://localhost:8090` | the app |
@@ -152,7 +157,7 @@ The last command keeps running: end it with Ctrl+C when all pods are ready, afte
 - `k3d cluster delete fh` removes everything.
 
 ### A released version
-The first release is `v0.3.0`, and `git tag` lists them all. Each tag has its images in GitHub's registry. They are public: no sign-in is needed. A tag runs the app as it was at that tag, and its own README describes it. Check out the tag, set `VERSION` in `.env` to it, for example `VERSION=v0.3.0`, and run:
+The current release is `v1.0.0`, the first was `v0.3.0`, and `git tag` lists them all. Each tag has its images in GitHub's registry. They are public: no sign-in is needed. A tag runs the app as it was at that tag, and its own README describes it. Check out the tag, set `VERSION` in `.env` to it, for example `VERSION=v1.0.0`, and run:
 
 ```
 docker compose -f compose.yaml -f deploy/compose/compose.release.yaml --profile full up -d --wait
