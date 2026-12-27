@@ -1,10 +1,12 @@
 <header class="top">
   <div class="wrap">
     <a class="logo" routerLink="/"><app-mark />FeedbackHub</a>
-    <nav [attr.aria-label]="'shell.mainNav' | transloco">
+    <nav [attr.aria-label]="'shell.mainNav' | transloco" appCut>
       <a routerLink="/" [attr.aria-current]="onBoard()">{{ 'board.title' | transloco }}</a>
       @if (recent(); as queryParams) {
-        <a routerLink="/" [queryParams]="queryParams">{{ 'board.recent' | transloco }}</a>
+        <a routerLink="/" [queryParams]="queryParams" [attr.aria-current]="onRecent()">{{
+          'board.recent' | transloco
+        }}</a>
       }
       @if (session.isAdmin) {
         <a routerLink="/triage" [attr.aria-current]="onTriage()">{{

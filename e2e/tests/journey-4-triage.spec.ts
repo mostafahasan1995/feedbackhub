@@ -25,7 +25,8 @@ test('journey 4: an admin changes the status, pins, and deletes a comment', asyn
   await expect(bob.getByRole('heading', { name: 'Triage' })).toHaveCount(0);
 
   await signIn(page, 'admin', '/?sort=top');
-  await page.getByRole('link', { name: 'Recent' }).click();
+  // The board opens with the newest requests, so there is no link "Recent".
+  await page.getByRole('banner').getByRole('link', { name: 'Board', exact: true }).click();
   await page.getByRole('link', { name: title }).click();
   await expect(heading).toHaveText(title);
 

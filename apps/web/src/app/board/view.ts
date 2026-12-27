@@ -53,6 +53,10 @@ export const NEWEST_FIRST: View = {
   pageSize: '',
 };
 
+/** The list of `NEWEST_FIRST`, on any of its pages. */
+export const isNewestFirst = (view: View): boolean =>
+  NAMES.every((name) => name === 'page' || view[name] === NEWEST_FIRST[name]);
+
 /** What the address says, and the user's defaults where it says nothing. */
 export function readView(address: ParamMap, settings: Settings): View {
   const view = defaultView(settings);

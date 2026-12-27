@@ -28,12 +28,13 @@ Open **http://localhost:8090** and sign in:
 | --- | --- | --- |
 | `alice@feedbackhub.test` | `local-only-user` | user |
 | `bob@feedbackhub.test` | `local-only-user` | user |
-| `admin@feedbackhub.test` | `local-only-admin` | admin: also sees "Recent", "Triage" and "Admin" |
+| `admin@feedbackhub.test` | `local-only-admin` | admin: also sees "Triage" and "Admin", and "Recent" when the board does not open with the newest requests |
 
 To stop: `docker compose --profile full down`. The data stays, and the second command starts it again. **To start again from zero**, run `docker compose --profile full down -v`, which deletes all local data, then the second and the third command.
 
 ### Look around
-- **Register:** "Register" on the sign-in page. The email arrives in Mailpit, `http://localhost:8025`; no real email is sent. Open its link within 5 minutes, then choose a password.
+- **Register:** "Register" on the sign-in page. The email arrives in Mailpit, `http://localhost:8025`; no real email is sent. Open its link within 5 minutes, then choose a password of at least 12 characters.
+- **Forgot the password:** "Forgot Password?" on the sign-in page sends a link in the same way.
 - **As admin:** open a request to change its status or pin it. "Admin" holds the categories, the statuses, the rules of the board and the invitations.
 
 | Address | What |
@@ -46,9 +47,11 @@ To stop: `docker compose --profile full down`. The data stays, and the second co
 | `localhost:5432` | PostgreSQL: user `feedbackhub`, password `local-only-app-db`, databases `feedbackhub`, `feedbackhub_test` (tests) and `feedbackhub_shadow` (`prisma migrate dev`) |
 
 ### Good to know
-- All passwords come from `.env`. The values in `.env.example` are public: use them only on a machine where nobody else can reach the ports.
+- All passwords come from `.env`. The values in `.env.example` are public: use them only on a machine where nobody else can reach the ports. The two passwords of the demo users need at least 12 characters, or Keycloak does not start.
 - The passwords, `PUBLIC_URL`, the GitHub keys and the realm file are read only when the database is empty. After a change, start again from zero.
+- The demo data has eight more colleagues. They only voted, and nobody can sign in as one of them.
 - The demo data never changes a row that is there, so the third command can run again. It does not undo your changes.
+- After 5 wrong passwords an account is locked for 5 minutes. The page then says "Invalid username or password", also for the right one.
 - After a restart of PostgreSQL alone, the first sign-in can be refused as if the password were wrong. Try again, or run `docker compose restart keycloak`.
 
 ## Tests
@@ -60,7 +63,7 @@ Needs Node 24.22.2 (`.nvmrc`). Each block starts in the root of the repository.
 | Lint, types and tests of the web app | `apps/web` | `npm ci --ignore-scripts`, then `npm run check` | nothing else |
 | Browser tests | `e2e` | see below | the full stack with fresh demo data |
 
-The API tests take about 3 minutes, the web check and the browser tests about 2 minutes each. The API tests empty the database `feedbackhub_test` at every start and refuse one whose name does not end in `_test`. They do not touch your data.
+The API tests take about 3 minutes, the web check about 2 and the browser tests about 5. The API tests empty the database `feedbackhub_test` at every start and refuse one whose name does not end in `_test`. They do not touch your data.
 
 ### The browser tests
 
@@ -74,7 +77,7 @@ npm run e2e
 - They count the demo requests, so run them **before you change something in the app**. If you did, start again from zero first.
 - On Windows leave out the `playwright install` line: the tests use Edge.
 - On Linux the browser may need system packages: `npx playwright install --with-deps chromium`.
-- One journey only: `npm run e2e -- journey-0`. The address of the stack is `PUBLIC_URL` in `.env`. Journey 3 looks for its email in Mailpit, on `http://localhost:8025` or on `MAILPIT_URL`.
+- One journey only: `npm run e2e -- journey-0`. The address of the stack is `PUBLIC_URL` in `.env`. Journeys 3 and 7 look for their emails in Mailpit, on `http://localhost:8025` or on `MAILPIT_URL`. On Kubernetes that is `MAILPIT_URL=http://localhost:8026`, after the `port-forward` below.
 
 ## Sign in with GitHub
 The button is hidden until you set your own keys.
@@ -159,7 +162,6 @@ Another version: change `VERSION`, check out its tag and run the same command. T
 
 ## Known limits
 - Sign-in with GitHub was never tried with real keys.
-- Keycloak has its defaults: no lock after many wrong passwords, no password rules, no "forgot password". Decide this before anything public.
 - There is no public demo.
 - No screen reader was used. The browser tests run in Chromium.
 

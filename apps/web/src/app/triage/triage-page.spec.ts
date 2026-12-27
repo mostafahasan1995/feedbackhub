@@ -58,12 +58,33 @@ describe('Triage page', () => {
     await app.expectNoCall();
   });
 
-  it.each([
-    [true, 'None right now.'],
-    [false, 'Comments are published immediately. You can require approval in Rules and features.'],
-  ])('says why it is empty, approval %s', async (on, text) => {
-    await open([], on);
-    expect(app.texts('#queue + p')).toEqual([text]);
+  it('says what the page is for', async () => {
+    await open();
+    expect(app.texts('.head p')).toEqual([
+      'Comments that wait for your approval. To change the status of a request or to pin it, open the request.',
+    ]);
+  });
+
+  it('says that nothing waits', async () => {
+    await open([]);
+    expect(app.texts('#queue + p')).toEqual(['None right now.']);
+    expect(app.find('.state')).toBeNull();
+  });
+
+  it('says that approval is off, with a link to the setting', async () => {
+    await open([], false);
+    expect(app.texts('.state h2')).toEqual(['Approval is off']);
+    expect(app.texts('.state p')).toEqual([
+      'Comments are published immediately. When you require approval, they wait here first.',
+    ]);
+    await app.press('Rules and features', '.state');
+    expect(app.router.url).toBe('/admin/settings');
+  });
+
+  it('shows what still waits after approval was switched off', async () => {
+    await open(two(), false);
+    expect(bodies()).toHaveLength(2);
+    expect(app.find('.state')).toBeNull();
   });
 
   it('has a loading and an error state', async () => {

@@ -24,9 +24,16 @@
 /* Six avatar colours. The user id chooses one, see avatar.ts. */
 :root{--av-1:#ffb3dc;--av-2:#b9c4ff;--av-3:#9fe7d2;--av-4:#ffd08a;--av-5:#ffb7a3;--av-6:#d5baff}
 
+/* Not in the prototype: a row that scrolls fades out on the side where it goes on, see cut.ts. */
+[data-cut]:not([data-cut='']){--side:to right;scroll-padding-inline:44px;mask-image:linear-gradient(var(--side),var(--first,#000),#000 44px calc(100% - 44px),var(--last,#000))}
+[dir=rtl] [data-cut]:not([data-cut='']){--side:to left}
+[data-cut~=start]{--first:transparent}[data-cut~=end]{--last:transparent}
+
 @media(max-width:600px){
   .top .wrap{padding-block:8px 6px}.top nav{order:9;width:100%;overflow-x:auto}.top nav a{flex:none}
   /* Room for the focus ring, which the scrolling row cuts off. */
   .top nav{padding:5px;margin:-5px;width:calc(100% + 10px)}
+  /* The header has two rows here. The menu opens below both, so the links stay in sight. */
+  .menu{inset-block-start:114px}
   .top .new span{display:none}.top .new{width:44px;padding:0}
 }

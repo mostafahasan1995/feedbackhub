@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import {
   categories,
+  colleagues,
   requests,
   statuses,
   users,
@@ -35,12 +37,48 @@ describe('seed', () => {
   it('writes the demo data once, also when it runs twice', async () => {
     await seed(prisma);
     const first = await counts();
-    expect(first).toMatchObject({ users: 3, requests: 22 });
+    expect(first).toMatchObject({ users: 11, requests: 22 });
     expect(first.votes).toBeGreaterThan(0);
     expect(first.comments).toBeGreaterThan(0);
 
     await seed(prisma);
     expect(await counts()).toEqual(first);
+  });
+
+  it('gives the most voted open requests different numbers of votes', async () => {
+    const most = await prisma.request.findMany({
+      where: { status: { progress: { lt: 100 } } },
+      select: { title: true, _count: { select: { votes: true } } },
+      orderBy: [{ votes: { _count: 'desc' } }, { id: 'asc' }],
+      take: 5,
+    });
+    // The same five in the same order as with three voters: the browser journeys read this list.
+    expect(most.map(({ title, _count }) => [_count.votes, title])).toEqual([
+      [11, 'Dark mode for the whole workspace'],
+      [9, 'Export expense reports to PDF'],
+      [8, 'Search does not find archived projects'],
+      [6, 'Single sign-on for the mobile app'],
+      [5, 'Slack message when my request changes status'],
+    ]);
+  });
+
+  it('adds colleagues who only vote and cannot sign in', async () => {
+    const realm = JSON.parse(
+      readFileSync('../../deploy/keycloak/realm-feedbackhub.json', 'utf8'),
+    ) as { users: { id?: string; email?: string }[] };
+    const canSignIn = realm.users.flatMap(({ id, email }) => [id, email]);
+    const ids = Object.values(colleagues).map(({ id }) => id);
+    expect(ids).toHaveLength(8);
+    for (const { id, email } of Object.values(colleagues)) {
+      expect(canSignIn).not.toContain(id);
+      expect(canSignIn).not.toContain(email);
+      expect(
+        await prisma.vote.count({ where: { userId: id } }),
+      ).toBeGreaterThan(0);
+    }
+    const written = { where: { authorId: { in: ids } } };
+    expect(await prisma.request.count(written)).toBe(0);
+    expect(await prisma.comment.count(written)).toBe(0);
   });
 
   it('uses every status and every category', async () => {
@@ -60,7 +98,11 @@ describe('seed', () => {
     try {
       await prisma.user.delete({ where: { id } });
       await prisma.deletedUser.create({ data: { id } });
-      const deleted = { ...before, users: 2, votes: before.votes - votes };
+      const deleted = {
+        ...before,
+        users: before.users - 1,
+        votes: before.votes - votes,
+      };
       await seed(prisma);
       expect(await counts()).toEqual(deleted);
       // Also on an empty board: what bob wrote is there, as after a deletion.

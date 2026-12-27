@@ -8,7 +8,8 @@ Every journey and every setting of the brief works, and each one was used in a r
 
 | Part of the brief | What is there | Log |
 | --- | --- | --- |
-| Sign-in | Email and password, sign-up with a confirmed address, GitHub as the social provider (its button appears when you set your own keys) | [T-02](docs/ai-log/T-02.md), [T-05](docs/ai-log/T-05.md) |
+| Sign-in | Email and password, sign-up with a confirmed address, a new password by email, a lock after five wrong passwords, GitHub as the social provider (its button appears when you set your own keys) | [T-02](docs/ai-log/T-02.md), [T-05](docs/ai-log/T-05.md), [T-33](docs/ai-log/T-33.md) |
+| Sign-in pages | Keycloak's own pages in our colours and with our logo, light and dark. Only styles, no template of ours | [T-29](docs/ai-log/T-29.md) |
 | Request list | Sorts, filters by status and category, search, pages; the address holds the whole view | [T-11](docs/ai-log/T-11.md) |
 | Requests | Submit, open, edit, delete; "My requests"; similar requests while writing | [T-12](docs/ai-log/T-12.md), [T-20](docs/ai-log/T-20.md) |
 | Votes and comments | One vote per person, held by the database; add, edit and delete comments | [T-13](docs/ai-log/T-13.md), [T-14](docs/ai-log/T-14.md) |
@@ -22,7 +23,6 @@ What was checked at the end, with the output: [T-26](docs/ai-log/T-26.md).
 ## Cut, and why
 
 - **Microservices.** The brief prefers services but accepts a reasoned monolith. This is one application with separated modules, and a module that gets too much load can be taken out later. The reasons are in [DECISIONS.md](DECISIONS.md), "Architecture".
-- **A sign-in page in our design (T-29).** Keycloak's own page is used. It was the first item of the cut order in the plan, because sign-in works the same without it.
 - **A public demo (T-09).** It was planned as a bonus that nothing waits for, and is not done. The release file for a server is there ([T-08](docs/ai-log/T-08.md)).
 
 ## Trimmed on purpose
@@ -44,14 +44,13 @@ Known, and left out because a board of this size does not need them yet:
 The [prototype](docs/design/prototype.html) shows more than the brief asks. These parts have no ticket:
 - The Roadmap page and its switch.
 - The sorts "Most discussed" and "Recently updated", the filter "My votes", and the counts beside filters and links.
-- The list of new requests on the Triage page. "Recent" shows the board with the newest first.
+- The list of new requests on the Triage page. The board shows the newest first, by its default or through "Recent".
 - Undo after a delete or a status change. A delete asks first.
 - Drafts kept in the browser, and "Keep as draft".
 - "Upvote" inside the box of similar requests, and the box "Similar requests" on a request.
 - The emails "Status changes" and "Weekly summary".
 - German and French.
 - The Google button, and the animated left half of the sign-in page.
-- "Forgot password?" on the sign-in page, see the known limits.
 - The avatar colour picker. The colour comes from the user id.
 - An admin changing the category of a request.
 - The key `n` for a new request.
@@ -59,22 +58,25 @@ The [prototype](docs/design/prototype.html) shows more than the brief asks. Thes
 ## Known limits
 
 - **Sign-in with GitHub was never tried with real keys.** The redirect to GitHub and its return address were checked with made-up keys ([T-02](docs/ai-log/T-02.md)).
-- **Keycloak has its defaults:** no lock after many wrong passwords, no password rules, no "forgot password". Decide this before anything public.
+- **A lock can be used against somebody.** Who knows an email address can type five wrong passwords and keep that person from signing in for 5 to 15 minutes, again and again. The way out is "Forgot password", with the link opened in the same browser. Who is signed in stays signed in. The page does not say that there is a lock ([T-33](docs/ai-log/T-33.md)).
+- **The registration form tells that an address is taken.** "Forgot password" does not.
+- **The lock and the password rules are for the board's users only.** Keycloak's own console, `/auth/admin`, keeps its defaults: it must not be reachable from outside.
 - **After a restart of PostgreSQL alone, the first sign-in fails** ([issue #36](https://github.com/mostafahasan1995/feedbackhub/issues/36)). Tried with the images of `compose.yaml`: it failed after 5 of 5 restarts, while Keycloak said it was ready, and worked again after one to three attempts. Keycloak uses database connections that are already closed, and shows the sign-in form again as if the password were wrong. Restarting Keycloak after the database avoids it ([T-26](docs/ai-log/T-26.md)).
 - **`npm audit --omit=dev` reports four high findings in the API**, all below Prisma's command line, none reachable by a request:
   - `effect` 3.20.0 is loaded by `prisma migrate deploy`, which runs once before the API starts. The running API and the seed do not load it. The affected function, `Schema.TemplateLiteral`, is not used by Prisma's configuration package.
   - `mysql2` 3.24.4 is loaded only by `prisma studio` on a MySQL address. We use neither.
   - No Prisma 7 has a fix. The other option, forcing newer versions of the two (`overrides`), was tried: the audit is clean and the migrations run. It was not taken, because it puts a combination that Prisma has not tested into the tool that changes the database.
   - When to revisit: the move to Prisma 8, as its own ticket. The evidence is in [T-26](docs/ai-log/T-26.md).
-- **Emails go out at least once**, to the address of the first sign-in. SMTP has no password and no encryption here ([T-23](docs/ai-log/T-23.md)).
+- **Emails go out at least once**, to the address of the first sign-in. SMTP has no password and no encryption here ([T-23](docs/ai-log/T-23.md)). Mailpit has no sign-in: who can open it can set a new password for every account. Compose opens its port only to the same machine.
 - **Account deletion covers two systems.** If the database fails right after Keycloak has said yes, the data is still there. Pressing the button again repairs it while the session lives ([T-21](docs/ai-log/T-21.md)).
 - **In Arabic, the reasons that come from the API are English:** the reason on the refusal page and some messages under a field. The fonts were not seen on real Windows, Apple or Android devices ([T-24](docs/ai-log/T-24.md)).
 - **An Arabic name may be the same word as the English name of another row in its list.** If that other row has no Arabic name, the Arabic page shows the word twice. Each name is compared only with the names of the same language ([T-31](docs/ai-log/T-31.md)).
 - **No screen reader was used.** axe, the keyboard and the contrast of the focus were checked.
 - **The browser journeys run in Chromium.** Some single points were also tried in Firefox and WebKit.
+- **On Kubernetes the sign-in pages have Keycloak's own look.** The folder with our styles is mounted only by Compose. Keycloak finds no theme with that name there, uses its own, and writes an error line into its log for each page ([T-29](docs/ai-log/T-29.md)).
+- **The sign-in pages are in English only,** also for a person who uses the board in Arabic.
 - **On Kubernetes only the sign-in journey runs**, with one instance of each part, and PostgreSQL there is for a demo.
 - **The images are for amd64.**
-- **The vote chart looks flat with the demo data:** it has three users, so no request has more than three votes.
 
 ## Assumptions and how unclear points were read
 
@@ -91,7 +93,7 @@ The [prototype](docs/design/prototype.html) shows more than the brief asks. Thes
 ## Next steps
 
 With another week, in this order:
-1. **Put it online:** a domain, a prepared server, the release images and test data. Before it opens to the public, sign-in needs a lock after wrong passwords, password rules and "forgot password".
+1. **Put it online:** a domain, a prepared server, the release images and test data. Keycloak's console stays closed to the outside. **A real mail server takes the place of Mailpit:** Mailpit shows every email to whoever can open it, and with "Forgot password" that is enough to take over any account, also the admin's.
 2. **Monitoring** of the server, the database and the application, with alarms, for example for emails that were given up.
 3. **An AI agent that reads the errors.** It gets one chosen group of logs, looks for the cause and proposes a fix, only for what is necessary. The fix arrives as a pull request with the same CI and review as every other change. The agent does not deploy, its API key is limited, and personal data is removed from the logs first.
 4. **Find duplicates by meaning.** Today "similar requests" compares letters, so "dark mode" does not find "night theme". The purpose of the product is to stop the same suggestion arriving five times, so this comes before other features.
