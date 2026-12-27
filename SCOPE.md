@@ -12,7 +12,7 @@ Every journey and every setting of the brief works, and each one was used in a r
 | Request list | Sorts, filters by status and category, search, pages; the address holds the whole view | [T-11](docs/ai-log/T-11.md) |
 | Requests | Submit, open, edit, delete; "My requests"; similar requests while writing | [T-12](docs/ai-log/T-12.md), [T-20](docs/ai-log/T-20.md) |
 | Votes and comments | One vote per person, held by the database; add, edit and delete comments | [T-13](docs/ai-log/T-13.md), [T-14](docs/ai-log/T-14.md) |
-| Admin | Status, pin, delete a request or a comment, categories, statuses, app settings | [T-15](docs/ai-log/T-15.md), [T-17](docs/ai-log/T-17.md), [T-19](docs/ai-log/T-19.md) |
+| Admin | Status, pin, delete a request or a comment, app settings; categories and statuses, each with an English and an optional Arabic name | [T-15](docs/ai-log/T-15.md), [T-17](docs/ai-log/T-17.md), [T-19](docs/ai-log/T-19.md), [T-31](docs/ai-log/T-31.md) |
 | User settings | Name with initials, theme, language (English and Arabic), list defaults, email on a comment, account deletion | [T-18](docs/ai-log/T-18.md), [T-21](docs/ai-log/T-21.md), [T-23](docs/ai-log/T-23.md), [T-24](docs/ai-log/T-24.md) |
 | Admin settings | Registration open, by invitation or by email domain; comment approval; submissions per day; the feature flag "Duplicate suggestions" | [T-17](docs/ai-log/T-17.md), [T-20](docs/ai-log/T-20.md), [T-22](docs/ai-log/T-22.md), [T-25](docs/ai-log/T-25.md) |
 | Running it | One Compose command with demo data, Kubernetes manifests that CI proves on a k3d cluster, a release workflow, an OpenAPI file | [T-07](docs/ai-log/T-07.md), [T-08](docs/ai-log/T-08.md), [T-16](docs/ai-log/T-16.md) |
@@ -69,7 +69,7 @@ The [prototype](docs/design/prototype.html) shows more than the brief asks. Thes
 - **Emails go out at least once**, to the address of the first sign-in. SMTP has no password and no encryption here ([T-23](docs/ai-log/T-23.md)).
 - **Account deletion covers two systems.** If the database fails right after Keycloak has said yes, the data is still there. Pressing the button again repairs it while the session lives ([T-21](docs/ai-log/T-21.md)).
 - **In Arabic, the reasons that come from the API are English:** the reason on the refusal page and some messages under a field. The fonts were not seen on real Windows, Apple or Android devices ([T-24](docs/ai-log/T-24.md)).
-- **In Arabic, only the ten built-in names of categories and statuses are translated:** Bug, Feature, Improvement, Question; New, Under review, Planned, In progress, Done, Declined. The match is the exact English word, in either list. Every other name is shown as the admin wrote it, also a built-in one that was renamed. The admin page "Categories and statuses" always shows the stored names, and it does not stop an admin from adding a name that reads like a translated one. A full translation needs one name per language in the database ([T-30](docs/ai-log/T-30.md)).
+- **An Arabic name may be the same word as the English name of another row in its list.** If that other row has no Arabic name, the Arabic page shows the word twice. Each name is compared only with the names of the same language ([T-31](docs/ai-log/T-31.md)).
 - **No screen reader was used.** axe, the keyboard and the contrast of the focus were checked.
 - **The browser journeys run in Chromium.** Some single points were also tried in Firefox and WebKit.
 - **On Kubernetes only the sign-in journey runs**, with one instance of each part, and PostgreSQL there is for a demo.

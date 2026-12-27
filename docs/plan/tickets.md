@@ -90,7 +90,7 @@ URLs and identity:
 
 Data model (ids are UUID, times are `timestamptz`):
 - `users`: id, email, display_name, created_at.
-- `categories` and `statuses`: id, name (unique, 1 to 24), is_active, sort_order. `statuses` also has is_default (exactly one true), color (`blue`, `amber`, `violet`, `pink`, `green`, `teal` or `grey`) and progress (0 to 100, or null for "closed without work", drawn crossed out). A request is open when its status has a progress below 100.
+- `categories` and `statuses`: id, name (unique, 1 to 24), name_ar (optional, unique, 1 to 24), is_active, sort_order. `statuses` also has is_default (exactly one true), color (`blue`, `amber`, `violet`, `pink`, `green`, `teal` or `grey`) and progress (0 to 100, or null for "closed without work", drawn crossed out). A request is open when its status has a progress below 100.
 - `requests`: id, title (8 to 90), description (20 to 1200), category_id, status_id, author_id (null when the user is deleted), pinned, created_at, updated_at.
 - `votes`: primary key (request_id, user_id), created_at. Removed with the request or the user.
 - `comments`: id, request_id, author_id (null when the user is deleted), body (1 to 600), status (`visible` or `pending`), created_at, updated_at.

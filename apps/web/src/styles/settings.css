@@ -39,14 +39,17 @@
 /* The prototype has one line for a status. Ours also has a colour, a progress and two more buttons. */
 .fields.wide{max-width:none}
 .bar{display:flex;align-items:start;gap:8px}
-.tx .bar{align-items:center}.tx .bar .pip,.tx .bar .n{flex:none}
+.tx .bar{align-items:center}.tx .bar :is(.pip,.n,.icon){flex:none}
+/* The English and the Arabic name. Side by side, or one below the other where it is narrow. */
+.names{flex:1 1 150px;min-width:0;display:flex;flex-wrap:wrap;gap:8px}
+.names.retired{gap:0 8px;align-items:baseline}
 .tx app-text-setting,.bar .f{flex:1 1 150px;max-width:280px;min-width:0}
+app-admin-list .tx .bar{min-height:48px}
 .tx .off,.tx .mail{min-width:0;overflow-wrap:anywhere}
 .tx .more{flex-wrap:wrap}.tx .more app-text-setting{flex:none;width:96px}
 app-admin-list+app-admin-list .set:first-of-type{border-top:1px solid var(--line);padding-top:28px}
 app-delete-account .set:first-of-type{border-top:1px solid var(--line);padding-top:28px}
 #delete-word{max-width:260px}
-@media(min-width:761px){.tx.short li{grid-template-columns:minmax(0,1fr) 150px;align-items:center}}
 
 /* Not in the prototype: a name can be 24 or 40 letters without a space. */
 .stat,.opt{white-space:normal;overflow-wrap:anywhere;min-width:0}

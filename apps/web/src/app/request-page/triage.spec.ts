@@ -5,8 +5,8 @@ import { ALICE, comment, feedbackRequest, requestPage } from '../../testing/requ
 
 const PATCH = 'PATCH /api/admin/requests/r1';
 const statuses = [
-  { id: 's1', name: 'New', color: 'blue', progress: 0, isDefault: true },
-  { id: 's3', name: 'Planned', color: 'violet', progress: 40, isDefault: false },
+  { id: 's1', name: 'New', nameAr: 'جديد', color: 'blue', progress: 0, isDefault: true },
+  { id: 's3', name: 'Planned', nameAr: 'مخطط له', color: 'violet', progress: 40, isDefault: false },
 ] as const;
 
 /** An option cannot hold a `bdi`, so two characters around the name keep its "?" or "+" in place. */
@@ -63,9 +63,11 @@ describe('Triage', () => {
     expect(deleteButtons()).toContain('Delete');
   });
 
-  it('says the built-in statuses in Arabic on the Arabic page, and sends the same ids', async () => {
+  it('says the Arabic names on the Arabic page, and sends the same ids', async () => {
     await open(
-      feedbackRequest({ status: { id: 's9', name: 'Old one', color: 'blue', progress: 5 } }),
+      feedbackRequest({
+        status: { id: 's9', name: 'Old one', nameAr: null, color: 'blue', progress: 5 },
+      }),
     );
     await app.speak('ar');
     expect(app.texts('#triage-status option')).toEqual(
@@ -190,7 +192,13 @@ describe('Triage', () => {
   });
 
   it('offers a retired status only while the request has it', async () => {
-    const retired = { id: 's9', name: 'Old one', color: 'grey', progress: 10 } as const;
+    const retired = {
+      id: 's9',
+      name: 'Old one',
+      nameAr: null,
+      color: 'grey',
+      progress: 10,
+    } as const;
     await open(feedbackRequest({ status: retired }));
     expect(app.texts('#triage-status option')).toEqual(['New', 'Planned', 'Old one'].map(isolated));
     expect(status().value).toBe('s9');

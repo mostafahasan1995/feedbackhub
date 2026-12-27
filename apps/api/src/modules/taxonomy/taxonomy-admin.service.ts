@@ -32,6 +32,7 @@ type Kind = keyof Kinds;
 const common = {
   id: true,
   name: true,
+  nameAr: true,
   isActive: true,
   _count: { select: { requests: true } },
 } as const;
@@ -62,7 +63,7 @@ export class TaxonomyAdminService {
   ): Promise<Kinds[K]['item']> {
     return this.alone(async (transaction) => {
       const all = await this.read(transaction, kind);
-      checkName(all, data.name);
+      checkNames(all, data);
       const { _max } = await table(transaction, kind).aggregate({
         _max: { sortOrder: true },
       });
@@ -86,7 +87,7 @@ export class TaxonomyAdminService {
       const all = await this.read(transaction, kind);
       const item = all.find((one) => one.id === id);
       if (!item) throw notFound();
-      if (data.name !== undefined) checkName(all, data.name, id);
+      checkNames(all, data, id);
 
       const inUse = data.isActive ?? item.isActive;
       if ((isDefault(item) || isDefault(data)) && !inUse) {
@@ -213,18 +214,32 @@ function checkLastCategory(
   );
 }
 
+interface Names {
+  name?: string;
+  nameAr?: string | null;
+}
+
 /** "bug" beside "Bug" would be a trap. The database compares with capitals, so this is ours. */
-function checkName(
-  all: { id: string; name: string }[],
-  name: string,
+function checkNames(
+  all: ({ id: string } & Names)[],
+  { name, nameAr }: Names,
   own?: string,
 ): void {
+  const others = all.filter(({ id }) => id !== own);
   const plain = (text: string) => text.normalize('NFC').toLowerCase();
-  if (
-    all.every(({ id, name: used }) => id === own || plain(used) !== plain(name))
-  )
-    return;
-  throw new ConflictException('That name is already used.', {
-    errorCode: 'name_taken',
-  });
+  const isTaken = (key: keyof Names, text?: string | null) =>
+    text != null &&
+    others.some(
+      ({ [key]: used }) => used != null && plain(used) === plain(text),
+    );
+  if (isTaken('name', name)) {
+    throw new ConflictException('That name is already used.', {
+      errorCode: 'name_taken',
+    });
+  }
+  if (isTaken('nameAr', nameAr)) {
+    throw new ConflictException('That Arabic name is already used.', {
+      errorCode: 'name_ar_taken',
+    });
+  }
 }

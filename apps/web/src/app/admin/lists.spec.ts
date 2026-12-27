@@ -6,12 +6,13 @@ const CATEGORIES = 'GET /api/admin/categories';
 const STATUSES = 'GET /api/admin/statuses';
 const BOOTSTRAP = 'GET /api/bootstrap';
 
-const bug: AdminItem = { id: 'c1', name: 'Bug', isActive: true, requestCount: 2 };
-const idea: AdminItem = { id: 'c2', name: 'Idea', isActive: true, requestCount: 0 };
-const old: AdminItem = { id: 'c3', name: 'Old', isActive: false, requestCount: 1 };
+const bug: AdminItem = { id: 'c1', name: 'Bug', nameAr: 'خطأ', isActive: true, requestCount: 2 };
+const idea: AdminItem = { id: 'c2', name: 'Idea', nameAr: null, isActive: true, requestCount: 0 };
+const old: AdminItem = { id: 'c3', name: 'Old', nameAr: null, isActive: false, requestCount: 1 };
 const fresh: AdminItem = {
   id: 's1',
   name: 'New',
+  nameAr: 'جديد',
   isActive: true,
   requestCount: 1,
   color: 'blue',
@@ -22,11 +23,18 @@ const planned: AdminItem = {
   ...fresh,
   id: 's2',
   name: 'Planned',
+  nameAr: 'مخطط له',
   color: 'violet',
   progress: 50,
   isDefault: false,
 };
-const declined: AdminItem = { ...planned, id: 's3', name: 'Declined', progress: null };
+const declined: AdminItem = {
+  ...planned,
+  id: 's3',
+  name: 'Declined',
+  nameAr: 'مرفوض',
+  progress: null,
+};
 
 describe('Categories and statuses', () => {
   let app: RealApp;
@@ -67,15 +75,214 @@ describe('Categories and statuses', () => {
     expect(app.texts(`${list} bdi`)).toEqual(['Old']);
   });
 
-  // The admin edits these names: a translated one would be saved as the new name.
-  it('keeps the stored names on the Arabic page', async () => {
-    const question: AdminItem = { ...old, name: 'Question' };
-    await open([bug, idea, question]);
-    await app.speak('ar');
-    expect(names()).toEqual(['Bug', 'Idea', 'Question']);
-    expect(names('app-admin-list:last-child')).toEqual(['New', 'Planned', 'Declined']);
-    expect(app.find('#up-c2')?.getAttribute('aria-label')).toContain('Idea');
-    expect(app.find('#up-s2')?.getAttribute('aria-label')).toContain('Planned');
+  // The admin edits both: one that follows the language would be saved in the wrong place.
+  it.each(['en', 'ar'] as const)(
+    'shows both names of every row on the page in "%s"',
+    async (language) => {
+      const question: AdminItem = { ...old, name: 'Question', nameAr: 'سؤال' };
+      await open([bug, idea, question, { ...old, id: 'c4' }]);
+      await app.speak(language);
+      expect(names()).toEqual(['Bug', 'Idea', 'Question', 'Old']);
+      expect(names('app-admin-list:last-child')).toEqual(['New', 'Planned', 'Declined']);
+      expect(['c1', 'c2'].map((id) => input(`name-ar-${id}`).value)).toEqual(['خطأ', '']);
+      expect(input('name-ar-s2').value).toBe('مخطط له');
+      // The retired ones have no fields.
+      expect(app.texts('[data-k="c3"] .off')).toEqual(['Question', 'سؤال']);
+      expect(app.texts('[data-k="c4"] .off')).toEqual(['Old']);
+      // Another text than the page: it says its own language and direction.
+      for (const field of [
+        input('name-ar-c2'),
+        app.all('[data-k="c3"] .off')[1],
+        input('add-ar-categories'),
+      ])
+        expect([field.dir, field.lang]).toEqual(['rtl', 'ar']);
+      expect(app.find('#up-c2')?.getAttribute('aria-label')).toContain('Idea');
+      expect(app.find('#up-s2')?.getAttribute('aria-label')).toContain('Planned');
+    },
+  );
+
+  describe('the Arabic name', () => {
+    const ADD = 'POST /api/admin/categories';
+    const PATCH = 'PATCH /api/admin/categories/c2';
+
+    it('comes with a new one, and both fields are empty again', async () => {
+      await open();
+      await app.fill('#add-categories', 'Praise');
+      await app.fill('#add-ar-categories', ' مديح ');
+      await app.press('Add', list);
+      const praise = { ...idea, id: 'c4', name: 'Praise', nameAr: 'مديح' };
+      const body = await saved(ADD, [bug, idea, old, praise]);
+      expect(body).toEqual({ name: 'Praise', nameAr: 'مديح' });
+      expect(input('name-ar-c4').value).toBe('مديح');
+      expect([input('add-categories').value, input('add-ar-categories').value]).toEqual(['', '']);
+    });
+
+    it('keeps what is written during the call, and what failed', async () => {
+      await open();
+      await app.fill('#add-categories', 'Praise');
+      await app.fill('#add-ar-categories', 'مديح');
+      await app.press('Add', list);
+      await app.fill('#add-ar-categories', 'شكر');
+      await saved(ADD, [bug]);
+      expect([input('add-categories').value, input('add-ar-categories').value]).toEqual([
+        '',
+        'شكر',
+      ]);
+      await app.fill('#add-categories', 'Thanks');
+      await app.press('Add', list);
+      await app.fail(ADD, 500);
+      expect([input('add-categories').value, input('add-ar-categories').value]).toEqual([
+        'Thanks',
+        'شكر',
+      ]);
+      expect(errorOf('add-categories')).toBe('Not added yet. Try again.');
+      expect(errorOf('add-ar-categories')).toBe('');
+    });
+
+    it('comes with a new status too', async () => {
+      await open();
+      await app.fill('#add-statuses', 'Later');
+      await app.fill('#add-ar-statuses', 'لاحقًا');
+      await app.press('Add', 'app-admin-list:last-child');
+      const body = await saved('POST /api/admin/statuses', [fresh], STATUSES);
+      expect(body).toEqual({ name: 'Later', nameAr: 'لاحقًا', color: 'grey', progress: 0 });
+    });
+
+    it.each<[string, number, string, string]>([
+      ['is used since a moment', 409, 'name_ar_taken', 'That Arabic name is already used.'],
+      ['cannot be seen', 400, 'validation_failed', 'Write an Arabic name that people can see.'],
+    ])('has the message when the API says that it %s', async (_name, status, code, message) => {
+      await open();
+      await app.fill('#add-categories', 'Praise');
+      // A sign without a picture. The page sends it, and the API decides.
+      await app.fill('#add-ar-categories', '\u200f');
+      await app.press('Add', list);
+      await app.fail(ADD, status, code, status === 400 ? { nameAr: 'must be a text' } : {});
+      if (status === 409) await app.answer(CATEGORIES, [bug, idea, old]);
+      expect([errorOf('add-categories'), errorOf('add-ar-categories')]).toEqual(['', message]);
+      expect(input('add-ar-categories').getAttribute('aria-invalid')).toBe('true');
+      expect(input('add-categories').value).toBe('Praise');
+    });
+
+    it('has a field that says what it is for and what is wrong', async () => {
+      await open();
+      const field = input('add-ar-categories');
+      expect([field.placeholder, input('name-ar-c2').placeholder]).toEqual([
+        'Arabic name',
+        'Arabic name',
+      ]);
+      expect(field.getAttribute('aria-invalid')).toBeNull();
+      await app.fill('#add-categories', 'Praise');
+      await app.fill('#add-ar-categories', 'خطأ');
+      await app.press('Add', list);
+      expect(field.getAttribute('aria-invalid')).toBe('true');
+      expect(textOf(document.getElementById(field.getAttribute('aria-describedby')!))).toBe(
+        'That Arabic name is already used.',
+      );
+      expect(input('add-categories').getAttribute('aria-invalid')).toBeNull();
+    });
+
+    it('is no duplicate of itself', async () => {
+      await open();
+      await app.fill('#name-ar-c1', 'خطأ', 'change');
+      expect(errorOf('name-ar-c1')).toBe('');
+      await app.expectNoCall();
+    });
+
+    it('is saved alone, and an empty field removes it', async () => {
+      await open();
+      expect(textOf(app.find('label[for="name-ar-c2"]'))).toBe('Arabic name of Idea');
+      expect(textOf(app.find('label[for="add-ar-statuses"]'))).toBe(
+        'Arabic name of the new status',
+      );
+      await app.fill('#name-ar-c2', ' فكرة ', 'change');
+      const named = { ...idea, nameAr: 'فكرة' };
+      expect(await saved(PATCH, [bug, named, old])).toEqual({ nameAr: 'فكرة' });
+      expect(input('name-ar-c2').value).toBe('فكرة');
+      expect(app.toasts).toEqual(['Saved']);
+      await app.fill('#name-ar-c2', ' ', 'change');
+      expect(await saved(PATCH, [bug, idea, old])).toEqual({ nameAr: null });
+      expect(input('name-ar-c2').value).toBe('');
+      // Nothing before and nothing now.
+      await app.fill('#name-ar-c2', '  ', 'change');
+      await app.expectNoCall();
+    });
+
+    it.each([
+      ['خطأ', 'That Arabic name is already used.'],
+      ['CAFE\u0301', 'That Arabic name is already used.'],
+      ['ش'.repeat(25), 'Use up to 24 characters.'],
+    ])('is refused with its own message: "%s"', async (text, message) => {
+      await open([bug, idea, { ...old, nameAr: 'Caf\u00e9' }]);
+      await app.fill('#add-categories', 'Praise');
+      await app.fill('#add-ar-categories', text);
+      await app.press('Add', list);
+      expect([errorOf('add-categories'), errorOf('add-ar-categories')]).toEqual(['', message]);
+      expect(document.activeElement).toBe(input('add-ar-categories'));
+      await app.fill('#add-ar-categories', 'مديح');
+      expect(errorOf('add-ar-categories')).toBe('');
+      await app.fill('#name-ar-c2', text, 'change');
+      expect([errorOf('name-c2'), errorOf('name-ar-c2')]).toEqual(['', message]);
+      await app.expectNoCall();
+    });
+
+    it('is refused together with the name, and the focus goes to the first', async () => {
+      await open();
+      await app.fill('#add-ar-categories', 'خطأ');
+      await app.press('Add', list);
+      expect([errorOf('add-categories'), errorOf('add-ar-categories')]).toEqual([
+        'Enter a name first.',
+        'That Arabic name is already used.',
+      ]);
+      expect(document.activeElement).toBe(input('add-categories'));
+      await app.expectNoCall();
+    });
+
+    // "Old" is the English name of another row.
+    it.each(['Idea', 'Old'])('may be the same as an English name: "%s"', async (nameAr) => {
+      await open();
+      await app.fill('#name-ar-c2', nameAr, 'change');
+      expect(errorOf('name-ar-c2')).toBe('');
+      expect(await saved(PATCH, [bug, { ...idea, nameAr }, old])).toEqual({ nameAr });
+    });
+
+    it('stays in its field when it did not arrive', async () => {
+      await open();
+      await app.fill('#name-ar-c2', 'فكرة', 'change');
+      await app.fail(PATCH, 500);
+      expect(input('name-ar-c2').value).toBe('فكرة');
+      expect([errorOf('name-c2'), errorOf('name-ar-c2')]).toEqual([
+        '',
+        'Not saved yet. Press Enter to try again.',
+      ]);
+    });
+
+    it.each(['{{name}}', 'constructor', '<b>x</b>'])('takes "%s" as it is', async (text) => {
+      await open();
+      await app.fill('#name-ar-c2', text, 'change');
+      expect(await saved(PATCH, [bug, { ...idea, nameAr: text }, old])).toEqual({ nameAr: text });
+      expect(input('name-ar-c2').value).toBe(text);
+    });
+
+    // The whole way of a new category: from the admin's page into the form of a request.
+    it('is in the form at once, and follows the language without a new load', async () => {
+      await open();
+      await app.fill('#add-categories', 'Praise');
+      await app.fill('#add-ar-categories', 'مديح');
+      await app.press('Add', list);
+      await app.answer(ADD, {});
+      const praise = { ...idea, id: 'c4', name: 'Praise', nameAr: 'مديح' };
+      await app.answer(CATEGORIES, [bug, idea, old, praise]);
+      const categories = [bug, idea, praise].map(({ id, name, nameAr }) => ({ id, name, nameAr }));
+      await app.answer(BOOTSTRAP, { ...bootstrapData(), categories });
+      await app.press('New request', '.top');
+      expect(app.texts('dialog .chips bdi')).toEqual(['Bug', 'Idea', 'Praise']);
+      await app.speak('ar');
+      expect(app.texts('dialog .chips bdi')).toEqual(['خطأ', 'Idea', 'مديح']);
+      await app.speak('en');
+      expect(app.texts('dialog .chips bdi')).toEqual(['Bug', 'Idea', 'Praise']);
+      await app.expectNoCall();
+    });
   });
 
   it('loads each list on its own, and tries again', async () => {
@@ -98,7 +305,7 @@ describe('Categories and statuses', () => {
     input('add-categories').focus();
     await app.fill('#add-categories', ' Praise ');
     await app.press('Add', list);
-    const praise = { ...idea, id: 'c4', name: 'Praise' };
+    const praise = { ...idea, id: 'c4', name: 'Praise', nameAr: null };
     expect(await saved('POST /api/admin/categories', [bug, idea, old, praise])).toEqual({
       name: 'Praise',
     });
@@ -222,7 +429,7 @@ describe('Categories and statuses', () => {
       await app.fill('#add-categories', 'Praise');
       await app.press('Add', list);
       await app.press('Move Old up');
-      const praise = { ...idea, id: 'c4', name: 'Praise' };
+      const praise = { ...idea, id: 'c4', name: 'Praise', nameAr: null };
       await saved('POST /api/admin/categories', [bug, idea, old, praise]);
       expect(names()).toEqual(['Bug', 'Old', 'Idea', 'Praise']);
       expect(await order([bug, old, idea, praise])).toEqual(['c1', 'c3', 'c2', 'c4']);
@@ -332,7 +539,7 @@ describe('Categories and statuses', () => {
   it('retires and restores, and the button keeps the focus', async () => {
     await open();
     await app.press('Retire Bug');
-    expect(app.texts(`${list} .off`)).toEqual(['Bug', 'Old']);
+    expect(app.texts(`${list} .off`)).toEqual(['Bug', 'خطأ', 'Old']);
     expect(document.activeElement).toBe(app.control('Restore Bug'));
     const retired = { ...bug, isActive: false };
     expect(await saved('PATCH /api/admin/categories/c1', [retired, idea, old])).toEqual({

@@ -1,5 +1,12 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, type ApiPropertyOptions } from '@nestjs/swagger';
 import { StatusColor } from '../../generated/prisma/enums.js';
+
+const arabicName = (example: string): ApiPropertyOptions => ({
+  type: String,
+  nullable: true,
+  example,
+  description: 'For the Arabic page. null: it shows "name" there too.',
+});
 
 export class CategoryDto {
   @ApiProperty({ format: 'uuid' })
@@ -7,6 +14,9 @@ export class CategoryDto {
 
   @ApiProperty({ example: 'Bug' })
   name: string;
+
+  @ApiProperty(arabicName('خطأ'))
+  nameAr: string | null;
 }
 
 export class StatusDto {
@@ -15,6 +25,9 @@ export class StatusDto {
 
   @ApiProperty({ example: 'New' })
   name: string;
+
+  @ApiProperty(arabicName('جديد'))
+  nameAr: string | null;
 
   @ApiProperty({ enum: Object.values(StatusColor) })
   color: StatusColor;

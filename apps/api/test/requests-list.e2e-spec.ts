@@ -91,10 +91,11 @@ describe('GET /api/requests', () => {
             id: expect.any(String),
             title: 'Oldest and most voted',
             description: 'The quarterly REPORT takes far too long to open.',
-            category: { id: categories.bug, name: 'Bug' },
+            category: { id: categories.bug, name: 'Bug', nameAr: 'خطأ' },
             status: {
               id: statuses.planned,
               name: 'Planned',
+              nameAr: 'مخطط له',
               color: 'violet',
               progress: 50,
             },

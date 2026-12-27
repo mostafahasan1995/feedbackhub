@@ -57,12 +57,12 @@ describe('Preferences', () => {
     expect(app.focused).toBe('Preferences');
   });
 
-  it('says the built-in names of the list defaults in Arabic on the Arabic page', async () => {
+  it('says the Arabic names in the list defaults on the Arabic page', async () => {
     app = await RealApp.open('/preferences', {
       data: {
         categories: [
-          { id: 'c1', name: 'Bug' },
-          { id: 'c2', name: 'Export C++' },
+          { id: 'c1', name: 'Bug', nameAr: 'خطأ' },
+          { id: 'c2', name: 'Export C++', nameAr: null },
         ],
       },
     });

@@ -7,7 +7,7 @@ export interface FeedbackRequest {
   id: string;
   title: string;
   description: string;
-  category: { id: string; name: string };
+  category: BootstrapData['categories'][number];
   status: RequestStatus;
   /** Null when the user was deleted. */
   author: { id: string; displayName: string } | null;

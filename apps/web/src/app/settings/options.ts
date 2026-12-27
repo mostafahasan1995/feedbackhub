@@ -21,13 +21,13 @@ export const languageOptions = (languages: readonly string[]): Option[] =>
   }));
 
 /**
- * The empty value is "no filter". The names go to the control as they are stored: it knows the
- * language of the page.
+ * The empty value is "no filter". The control gets both names of each: it knows the language of
+ * the page.
  */
 export const filterOptions = (
   any: string,
   list: BootstrapData['categories'] | BootstrapData['statuses'],
 ): Option[] => [
   { value: '', text: any },
-  ...list.map(({ id, name }) => ({ value: id, listName: name })),
+  ...list.map((item) => ({ value: item.id, listName: item })),
 ];

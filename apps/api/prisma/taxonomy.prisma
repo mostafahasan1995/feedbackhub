@@ -4,6 +4,8 @@
 model Category {
   id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name      String    @unique
+  /// Shown on the Arabic page. Null: the page shows `name` there too.
+  nameAr    String?   @unique @map("name_ar")
   isActive  Boolean   @default(true) @map("is_active")
   sortOrder Int       @map("sort_order")
   requests  Request[]
@@ -14,6 +16,8 @@ model Category {
 model Status {
   id        String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name      String      @unique
+  /// Shown on the Arabic page. Null: the page shows `name` there too.
+  nameAr    String?     @unique @map("name_ar")
   isActive  Boolean     @default(true) @map("is_active")
   sortOrder Int         @map("sort_order")
   isDefault Boolean     @default(false) @map("is_default")

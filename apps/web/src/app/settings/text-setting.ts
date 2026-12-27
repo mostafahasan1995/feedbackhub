@@ -25,6 +25,9 @@ const NO_NUMBER = 'NaN';
       class="in"
       [id]="name()"
       [type]="type()"
+      [attr.lang]="arabic() ? 'ar' : null"
+      [attr.dir]="arabic() ? 'rtl' : null"
+      [attr.placeholder]="placeholder() ? (placeholder() | transloco) : null"
       [attr.min]="min()"
       [attr.max]="max()"
       [attr.autocomplete]="autocomplete()"
@@ -60,6 +63,10 @@ export class TextSetting {
   readonly min = input<number>();
   readonly max = input<number>();
   readonly autocomplete = input('off');
+  /** The text is in Arabic, whatever the language of the page is. */
+  readonly arabic = input(false);
+  /** A translation key. */
+  readonly placeholder = input('');
   /** What is saved. */
   readonly value = input.required<string>();
   readonly state = input<SaveState>('saved');

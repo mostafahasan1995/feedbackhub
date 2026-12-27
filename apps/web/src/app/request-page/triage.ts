@@ -21,7 +21,7 @@ import { RequestsApi, TriageChange } from '../requests/requests-api';
       <select class="in" id="triage-status" (change)="move(status)" #status>
         @for (choice of statuses(); track choice.id) {
           <option [value]="choice.id" [selected]="choice.id === request().status.id">
-            {{ isolated(choice.name | listName) }}
+            {{ isolated(choice | listName) }}
           </option>
         }
       </select>

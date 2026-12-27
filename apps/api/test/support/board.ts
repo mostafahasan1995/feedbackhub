@@ -38,21 +38,27 @@ export async function emptyBoard(prisma: PrismaService) {
 
 /** The two lists as the migration writes them. Only for a board without requests. */
 export async function resetTaxonomy(prisma: PrismaService) {
-  const names = ['Bug', 'Feature', 'Improvement', 'Question'];
+  const names = [
+    ['Bug', 'خطأ'],
+    ['Feature', 'ميزة'],
+    ['Improvement', 'تحسين'],
+    ['Question', 'سؤال'],
+  ];
   const steps = [
-    ['New', 'blue', 0],
-    ['Under review', 'amber', 25],
-    ['Planned', 'violet', 50],
-    ['In progress', 'pink', 75],
-    ['Done', 'green', 100],
-    ['Declined', 'grey', null],
+    ['New', 'جديد', 'blue', 0],
+    ['Under review', 'قيد المراجعة', 'amber', 25],
+    ['Planned', 'مخطط له', 'violet', 50],
+    ['In progress', 'قيد التنفيذ', 'pink', 75],
+    ['Done', 'مكتمل', 'green', 100],
+    ['Declined', 'مرفوض', 'grey', null],
   ] as const;
   await prisma.category.deleteMany();
   await prisma.status.deleteMany();
   await prisma.category.createMany({
     data: Object.values(categories).map((id, index) => ({
       id,
-      name: names[index],
+      name: names[index][0],
+      nameAr: names[index][1],
       sortOrder: index + 1,
     })),
   });
@@ -60,8 +66,9 @@ export async function resetTaxonomy(prisma: PrismaService) {
     data: Object.values(statuses).map((id, index) => ({
       id,
       name: steps[index][0],
-      color: steps[index][1],
-      progress: steps[index][2],
+      nameAr: steps[index][1],
+      color: steps[index][2],
+      progress: steps[index][3],
       sortOrder: index + 1,
       isDefault: index === 0,
     })),
