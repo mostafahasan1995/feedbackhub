@@ -90,7 +90,7 @@ The [prototype](docs/design/prototype.html) shows more than the brief asks. Thes
 - **"Retire" is not "delete".** A retired category or status stays on old requests. Delete works only when nothing uses it. The last category in use stays: the owner's decision ([T-19](docs/ai-log/T-19.md)).
 - **"Account deletion"** removes the profile, the votes and the settings. Requests and comments stay as "Deleted user", because others have answered them. An admin cannot delete their own account in the app.
 - **The author of a request does not vote for it automatically.**
-- **The brief goes from 6.5 to 6.7.** This was read as a slip in the numbering.
+- **Three gaps in the brief:** the numbers go from section 1 to 3 and from 6.5 to 6.7, and nothing follows "Two things worth stating plainly:". They were read as slips in the text.
 
 ## Next steps
 
