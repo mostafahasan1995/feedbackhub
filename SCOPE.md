@@ -9,7 +9,7 @@ Every journey and every setting of the brief works, and each one was used in a r
 | Part of the brief | What is there | Log |
 | --- | --- | --- |
 | Sign-in | Email and password, sign-up with a confirmed address, a new password by email, a lock after five wrong passwords, GitHub as the social provider (its button appears when you set your own keys) | [T-02](docs/ai-log/T-02.md), [T-05](docs/ai-log/T-05.md), [T-33](docs/ai-log/T-33.md) |
-| Sign-in pages | Keycloak's own pages in our colours and with our logo, light and dark. Only styles, no template of ours | [T-29](docs/ai-log/T-29.md) |
+| Sign-in pages and emails | Keycloak's own pages in our colours and with our logo, light and dark. The sign-in pages: only styles, no template of ours. Keycloak's emails: one template of ours, a frame in the same colours around Keycloak's own texts. The app's own email about a comment is text only | [T-29](docs/ai-log/T-29.md), [T-34](docs/ai-log/T-34.md) |
 | Request list | Sorts, filters by status and category, search, pages; the address holds the whole view | [T-11](docs/ai-log/T-11.md) |
 | Requests | Submit, open, edit, delete; "My requests"; similar requests while writing | [T-12](docs/ai-log/T-12.md), [T-20](docs/ai-log/T-20.md) |
 | Votes and comments | One vote per person, held by the database; add, edit and delete comments | [T-13](docs/ai-log/T-13.md), [T-14](docs/ai-log/T-14.md) |
@@ -38,6 +38,7 @@ Known, and left out because a board of this size does not need them yet:
 - **Metrics and tracing.** There are JSON logs with a request id, and health routes.
 - **Avatar upload.** The brief allows initials.
 - **A role editor.** Roles are given in Keycloak's console.
+- **A limit on the requests of one address.** The lock counts wrong passwords per account. A limit per address belongs to the proxy in front, where TLS ends: it is the first to see the address of the caller. The gateway is not the place: its image, `caddy:2.11.9-alpine`, has no module that limits requests, it takes the address of whoever connects to it, which behind a proxy is the proxy, and on Kubernetes an Ingress stands in its place. The API is not the place either: `/auth` goes from the gateway straight to Keycloak, so a limit there would not cover the sign-in and the registration page ([T-35](docs/ai-log/T-35.md)).
 
 ## Designed, not built
 
@@ -57,8 +58,8 @@ The [prototype](docs/design/prototype.html) shows more than the brief asks. Thes
 
 ## Known limits
 
-- **Sign-in with GitHub was never tried with real keys.** The redirect to GitHub and its return address were checked with made-up keys ([T-02](docs/ai-log/T-02.md)).
-- **A lock can be used against somebody.** Who knows an email address can type five wrong passwords and keep that person from signing in for 5 to 15 minutes, again and again. The way out is "Forgot password", with the link opened in the same browser. Who is signed in stays signed in. The page does not say that there is a lock ([T-33](docs/ai-log/T-33.md)).
+- **No automated test signs in with GitHub.** It needs a real GitHub account. The owner tried it by hand with his own keys on 27 December 2026, on a stack from zero: GitHub's page, back to Keycloak, the email confirmed in Mailpit, signed in to the board. It worked ([T-35](docs/ai-log/T-35.md), "Noticed, not fixed"). The redirect to GitHub and its return address were also checked with made-up keys ([T-02](docs/ai-log/T-02.md)).
+- **A lock can be used against somebody.** Who knows an email address can type five wrong passwords and keep that person from signing in for 1 minute, and with every further wrong password for a minute longer, up to 15. The way out is "Forgot password", with the link opened in the same browser. Who is signed in stays signed in. The page does not say that there is a lock ([T-33](docs/ai-log/T-33.md), [T-35](docs/ai-log/T-35.md)).
 - **The registration form tells that an address is taken.** "Forgot password" does not.
 - **The lock and the password rules are for the board's users only.** Keycloak's own console, `/auth/admin`, keeps its defaults: it must not be reachable from outside.
 - **After a restart of PostgreSQL alone, the first sign-in fails** ([issue #36](https://github.com/mostafahasan1995/feedbackhub/issues/36)). Tried with the images of `compose.yaml`: it failed after 5 of 5 restarts, while Keycloak said it was ready, and worked again after one to three attempts. Keycloak uses database connections that are already closed, and shows the sign-in form again as if the password were wrong. Restarting Keycloak after the database avoids it ([T-26](docs/ai-log/T-26.md)).
@@ -73,7 +74,8 @@ The [prototype](docs/design/prototype.html) shows more than the brief asks. Thes
 - **An Arabic name may be the same word as the English name of another row in its list.** If that other row has no Arabic name, the Arabic page shows the word twice. Each name is compared only with the names of the same language ([T-31](docs/ai-log/T-31.md)).
 - **No screen reader was used.** axe, the keyboard and the contrast of the focus were checked.
 - **The browser journeys run in Chromium.** Some single points were also tried in Firefox and WebKit.
-- **On Kubernetes the sign-in pages have Keycloak's own look.** The folder with our styles is mounted only by Compose. Keycloak finds no theme with that name there, uses its own, and writes an error line into its log for each page ([T-29](docs/ai-log/T-29.md)).
+- **On Kubernetes the sign-in pages and Keycloak's emails have Keycloak's own look.** The folder with our themes is mounted only by Compose. Keycloak finds no theme with that name there, uses its own, and writes an error line into its log for each page and each email ([T-29](docs/ai-log/T-29.md), [T-34](docs/ai-log/T-34.md)).
+- **Keycloak's emails were looked at in a browser, not in a mail program,** and have light colours only, also for a reader with a dark mail program ([T-34](docs/ai-log/T-34.md)).
 - **The sign-in pages are in English only,** also for a person who uses the board in Arabic.
 - **On Kubernetes only the sign-in journey runs**, with one instance of each part, and PostgreSQL there is for a demo.
 - **The images are for amd64.**

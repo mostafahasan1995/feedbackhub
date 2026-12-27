@@ -48,7 +48,7 @@ To stop: `docker compose --profile full down`. The data stays, and the second co
 | `http://localhost:8090/api/docs` | the routes of the API |
 | `http://localhost:8090/auth/realms/feedbackhub/account/` | your Keycloak account: sign in or register |
 | `http://localhost:8090/auth/admin/` | Keycloak console: user `admin`, password `local-only-console`. Choose the realm `feedbackhub` under "Manage realms" |
-| `http://localhost:8025` | Mailpit: every email that Keycloak and the app send |
+| `http://localhost:8025` | Mailpit: every email that Keycloak and the app send. Keycloak's emails (confirm your address, new password) have the look of the board. The app's own email about a comment is text only |
 | `localhost:5432` | PostgreSQL: user `feedbackhub`, password `local-only-app-db`, databases `feedbackhub`, `feedbackhub_test` (tests) and `feedbackhub_shadow` (`prisma migrate dev`) |
 
 ### Good to know
@@ -56,7 +56,7 @@ To stop: `docker compose --profile full down`. The data stays, and the second co
 - The passwords, `PUBLIC_URL`, the GitHub keys and the realm file are read only when the database is empty. After a change, start again from zero.
 - The demo data has eight more colleagues. They only voted, and nobody can sign in as one of them.
 - The demo data never changes a row that is there, so the third command can run again. It does not undo your changes.
-- After 5 wrong passwords an account is locked for 5 minutes. The page then says "Invalid username or password", also for the right one.
+- The 5th wrong password locks an account for 1 minute. Each further wrong one locks it a minute longer than the one before, up to 15 minutes. A wrong password during a lock is not counted and does not make the lock longer. During a lock the page says "Invalid username or password", also for the right one. Pressing the button again with an empty password box gets the same words, but is not counted.
 - After a restart of PostgreSQL alone, the first sign-in can be refused as if the password were wrong. Try again, or run `docker compose restart keycloak`.
 
 ## Tests
@@ -88,11 +88,11 @@ npm run e2e
 The button is hidden until you set your own keys.
 
 1. On GitHub: Settings, Developer settings, OAuth apps, "New OAuth App". The homepage URL is `http://localhost:8090`. The authorization callback URL is `http://localhost:8090/auth/realms/feedbackhub/broker/github/endpoint`.
-2. Copy the client ID and a client secret from the page of that app into `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` in `.env`.
+2. Copy the client ID and a client secret from the page of that app into `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` in `.env`. If GitHub shows a "404" page after the button, look whether the two values are in each other's place.
 3. Start again from zero (see "How to run"). This deletes all local data.
 4. Choose GitHub on the sign-in page, then confirm the email in Mailpit like any new user.
 
-This was checked with made-up keys as far as GitHub's page, never with real ones.
+The owner tried this by hand with his own keys on 27 December 2026, on a stack from zero, and it worked. No automated test covers it: it needs a real GitHub account.
 
 ## Develop
 ### A part of it on your own machine
@@ -152,12 +152,12 @@ kubectl get pods --namespace feedbackhub --watch
 
 The last command keeps running: end it with Ctrl+C when all pods are ready, after a few minutes. The pods `api` and `seed` fail a few times at first: they try again until the database is ready. Then open `http://localhost:8091` and sign in with the same users. The demo data is there.
 
-- Emails: `kubectl port-forward --namespace feedbackhub service/mailpit 8026:8025` opens Mailpit on `http://localhost:8026`.
+- Emails: `kubectl port-forward --namespace feedbackhub service/mailpit 8026:8025` opens Mailpit on `http://localhost:8026`. Keycloak's emails have Keycloak's own plain look there, like the sign-in pages: only Compose mounts the folder with our themes.
 - After a change in `secrets.env`, run `kubectl delete namespace feedbackhub` (it deletes the data), then apply again: Kubernetes does not replace a database pod that never became ready.
 - `k3d cluster delete fh` removes everything.
 
 ### A released version
-This works from the first version tag on. If `git tag` prints nothing, there is no release yet: build as above. Each tag has its images in GitHub's registry. Check out the tag, set `VERSION` in `.env` to it, for example `VERSION=v0.1.0`, and run:
+The first release is `v0.3.0`, and `git tag` lists them all. Each tag has its images in GitHub's registry. They are public: no sign-in is needed. A tag runs the app as it was at that tag, and its own README describes it. Check out the tag, set `VERSION` in `.env` to it, for example `VERSION=v0.3.0`, and run:
 
 ```
 docker compose -f compose.yaml -f deploy/compose/compose.release.yaml --profile full up -d --wait
@@ -166,7 +166,7 @@ docker compose -f compose.yaml -f deploy/compose/compose.release.yaml --profile 
 Another version: change `VERSION`, check out its tag and run the same command. The database moves forward only: an older version runs on the newer tables. The images are for amd64 processors only; on another one, for example an Apple M-series, build them as above.
 
 ## Known limits
-- Sign-in with GitHub was never tried with real keys.
+- No automated test signs in with GitHub. It was tried by hand.
 - There is no public demo.
 - No screen reader was used. The browser tests run in Chromium.
 

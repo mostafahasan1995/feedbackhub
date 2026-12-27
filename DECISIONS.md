@@ -142,23 +142,25 @@ The daily limit counts the user's requests that still exist, so deleting one fre
 - An audience mapper puts `feedbackhub-api` in the access token, so the API can refuse tokens made for something else.
 - New users must confirm their email. This includes users who come from GitHub: "Trust email" is off.
 - Secrets are `${NAME}` placeholders in the realm file. Keycloak accepts a missing one without an error, so Compose refuses to start when one is empty.
-- Five wrong passwords lock the account for 5 minutes. The count goes back to zero with a right password, or 12 hours after the last wrong one. Until then each further wrong password locks again: for 5 minutes, from the 10th on for 10, from the 15th on for 15, never longer. Keycloak's default adds a second lock: two wrong passwords within one second lock the account for a minute, because no person types that fast.
+- The fifth wrong password locks the account for 1 minute. Each further wrong one locks it a minute longer than the one before: the 6th for 2 minutes, the 10th for 6, from the 19th on for 15, never longer. Every lock ends by itself. The count goes back to zero with a right password, or 12 hours after the last wrong one. During a lock nothing is counted, and a submit with an empty password box is never counted. Keycloak's default adds a second lock: two wrong passwords within one second lock the account for a minute, because no person types that fast.
 - A password has at least 12 characters and is not the username or the email. There is no rule about digits or signs.
 - "Forgot password" sends a link by email, valid for 5 minutes. The answer on the page is the same for an unknown address.
 
 **Why, in the owner's words** (translated from Arabic):
 > Because it is more widely used, and all of its settings are kept in one file.
 
-**Why these numbers.** The reasons were written by an agent. The owner asked for the protection and approved the numbers on 26 December 2026.
-- Five: a person who mistypes gets four more tries. Somebody who guesses gets 10 passwords in the first half hour and later about 100 a day for one account, which finds only the very common ones.
+**Why these numbers.** The numbers and the reasons are an agent's proposal. The owner asked for the protection and approved the first numbers on 26 December 2026. On 27 December 2026 he tried the lock on his PC and asked for a shorter first lock that grows, with the numbers that are recommended. The numbers above were told to him the same day. In the evening of that day he tried the lock with these numbers by hand on his PC, on a stack started from an empty database. Afterwards he said that the lock attempts were fully successful, that everything is fine and that it is ready for delivery. So he approves the numbers ([T-35](docs/ai-log/T-35.md)).
+- Five: a person who mistypes gets four more tries.
+- A short first lock: a person who mistyped five times waits one minute and tries again.
+- A lock that grows with every wrong password, not in steps of five: who goes on guessing waits longer each time. Worked out from the measured locks: one account allows 15 wrong passwords in the first hour, 2 more than with the numbers of 26 December, and about 100 a day, as before. In steps of five, the same first minute would allow 26 in the first hour. All of this finds only the very common passwords.
 - Minutes and not "until an admin helps": a lock that stays would let anybody close every account of the board, and make work for the admin each time.
 - Length and not signs: every further character makes guessing harder many times over, while "one digit and one sign" mostly gives `Password1!`. A few words in a row are long and can be remembered.
 
 **Cost.** Keycloak is the largest container of the stack: a memory limit of 1 GB and up to two minutes for the first start. The realm file is read only when the realm does not exist yet: a later change needs a new database or the same change by hand in the console.
 
-A lock works for an attacker too: who knows an email address can keep that person from signing in, 5 to 15 minutes at a time, as long as they go on. There is a way out: a new password by email ends the lock at once when the link is opened in the browser that asked for it. Opened in another browser or on another device, the link changes the password too, but the lock runs to its end. Who is signed in already stays signed in. The page answers "Invalid username or password" during a lock, also for the right password, so that nobody learns whether there is one; an honest person does not learn it either. The lock counts per account: one wrong password tried on many accounts is not noticed. All this is for the realm of the board; the admin console of Keycloak has its own realm and its defaults.
+A lock works for an attacker too: who knows an email address can keep that person from signing in as long as they go on: for a minute at first, then longer with every further wrong password, and in the end one wrong password every 15 minutes keeps the account closed. There is a way out: a new password by email ends the lock at once when the link is opened in the browser that asked for it. Opened in another browser or on another device, the link changes the password too, but the lock runs to its end. Who is signed in already stays signed in. The page answers "Invalid username or password" during a lock, also for the right password, so that nobody learns whether there is one; an honest person does not learn it either. The lock counts per account: one wrong password tried on many accounts is not noticed. All this is for the realm of the board; the admin console of Keycloak has its own realm and its defaults.
 
-**When to revisit.** When the realm has to change on a server whose users must be kept. When somebody uses the lock against others: then a limit per network address at the gateway.
+**When to revisit.** When the realm has to change on a server whose users must be kept. When somebody uses the lock against others: then a limit on the requests of one address at the proxy in front ([SCOPE.md](SCOPE.md), "Trimmed on purpose").
 
 ## Configuration
 
@@ -280,7 +282,7 @@ The reasons in this entry were written by an agent. The owner read a summary of 
 - A mock of the database cannot show that a unique index stops the second vote. PostgreSQL can.
 - The tokens are really signed and really checked. A test that switches the check off proves nothing about it.
 - The browser finds what no other layer sees. In T-05 a deep link was lost after the sign-in while every other test was green. In T-07 axe found a button whose name did not hold its visible text.
-- A browser journey is slow, and it says that something is wrong but not where. So there are 17 browser tests beside about a thousand smaller ones.
+- A browser journey is slow, and it says that something is wrong but not where. So there are 29 browser tests beside about a thousand smaller ones.
 - No retries. A test that passes at the second try hides a race.
 
 **Cost.** The API tests need a running PostgreSQL. A fault that only the browser can find shows up after the merge to `main`, not before it: whoever changes sign-in, gateway or images runs the journeys by hand first. axe finds only a part of all accessibility faults, so each screen is also used with the keyboard. The journeys run in Chromium only, and in Edge on Windows.
