@@ -11,8 +11,8 @@
   "bruteForceProtected": true,
   "permanentLockout": false,
   "failureFactor": 5,
-  "bruteForceStrategy": "MULTIPLE",
-  "waitIncrementSeconds": 300,
+  "bruteForceStrategy": "LINEAR",
+  "waitIncrementSeconds": 60,
   "maxFailureWaitSeconds": 900,
   "maxDeltaTimeSeconds": 43200,
   "smtpServer": {

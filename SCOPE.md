@@ -38,6 +38,7 @@ Known, and left out because a board of this size does not need them yet:
 - **Metrics and tracing.** There are JSON logs with a request id, and health routes.
 - **Avatar upload.** The brief allows initials.
 - **A role editor.** Roles are given in Keycloak's console.
+- **A limit on the requests of one address.** The lock counts wrong passwords per account. A limit per address belongs to the proxy in front, where TLS ends: it is the first to see the address of the caller. The gateway is not the place: its image, `caddy:2.11.9-alpine`, has no module that limits requests, it takes the address of whoever connects to it, which behind a proxy is the proxy, and on Kubernetes an Ingress stands in its place. The API is not the place either: `/auth` goes from the gateway straight to Keycloak, so a limit there would not cover the sign-in and the registration page ([T-35](docs/ai-log/T-35.md)).
 
 ## Designed, not built
 
@@ -58,7 +59,7 @@ The [prototype](docs/design/prototype.html) shows more than the brief asks. Thes
 ## Known limits
 
 - **Sign-in with GitHub was never tried with real keys.** The redirect to GitHub and its return address were checked with made-up keys ([T-02](docs/ai-log/T-02.md)).
-- **A lock can be used against somebody.** Who knows an email address can type five wrong passwords and keep that person from signing in for 5 to 15 minutes, again and again. The way out is "Forgot password", with the link opened in the same browser. Who is signed in stays signed in. The page does not say that there is a lock ([T-33](docs/ai-log/T-33.md)).
+- **A lock can be used against somebody.** Who knows an email address can type five wrong passwords and keep that person from signing in for 1 minute, and with every further wrong password for a minute longer, up to 15. The way out is "Forgot password", with the link opened in the same browser. Who is signed in stays signed in. The page does not say that there is a lock ([T-33](docs/ai-log/T-33.md), [T-35](docs/ai-log/T-35.md)).
 - **The registration form tells that an address is taken.** "Forgot password" does not.
 - **The lock and the password rules are for the board's users only.** Keycloak's own console, `/auth/admin`, keeps its defaults: it must not be reachable from outside.
 - **After a restart of PostgreSQL alone, the first sign-in fails** ([issue #36](https://github.com/mostafahasan1995/feedbackhub/issues/36)). Tried with the images of `compose.yaml`: it failed after 5 of 5 restarts, while Keycloak said it was ready, and worked again after one to three attempts. Keycloak uses database connections that are already closed, and shows the sign-in form again as if the password were wrong. Restarting Keycloak after the database avoids it ([T-26](docs/ai-log/T-26.md)).
