@@ -16,9 +16,9 @@ Claude Design made the design prototype. Everything else was done with Claude Co
 | Claude Design | The design prototype, before any code | [prototype.html](docs/design/prototype.html) |
 | Claude Opus 4.8, on my server | The first backlog: 26 stories, before any code | [the backlog as received](docs/backlog/v1-ai-generated.md) |
 | Claude Fable 5.2, on my PC | Reviewed that backlog, then wrote the plan, the tickets and the workflow | [T-00](docs/ai-log/T-00.md) |
-| Claude Opus 5.6, an implementer agent for each group of tickets | Code, tests, manifests and documents for T-01 to T-27 | the line "Run by" in each [log](docs/ai-log) |
+| Claude Opus 5.6, an implementer agent for each group of tickets | Code, tests, manifests and documents for T-01 to T-27, T-29 and T-31 to T-33 | the line "Run by" in each [log](docs/ai-log) |
 | Claude Fable 5.2, on my PC | T-30: a coordinator session, an implementer agent and a reviewer agent, after I had tried the app there | [T-30](docs/ai-log/T-30.md) |
-| A separate agent for each group, T-02 to T-25 | Review with a fresh context: it reads the tickets and the diff, runs the checks, plants faults, and may not edit files | the section "Review" in each log |
+| A separate agent for each group, T-02 to T-25 and T-29 to T-33 | Review with a fresh context: it reads the tickets and the diff, runs the checks, plants faults, and may not edit files | the section "Review" in each log |
 | A coordinator session | Talks to me on Telegram, starts the agents, opens and merges the pull requests | [CLAUDE.md](CLAUDE.md), "Roles" |
 
 **The design came first.** I gave Claude Design the assignment and asked for one HTML file as the base of the design: the visual identity, the theme and the colours, modern, interactive and with motion, and as close to the assignment as possible. I brought the result in before the first commit ([T-00](docs/ai-log/T-00.md)), and every screen is built from it.
@@ -31,6 +31,8 @@ Claude Design made the design prototype. Everything else was done with Claude Co
 - Work in groups, and discuss the reasons instead of approving each ticket ([T-03](docs/ai-log/T-03.md)).
 - The last category in use cannot be retired ([T-19](docs/ai-log/T-19.md)).
 - `nodemailer` for the emails: the agent had to stop and ask for a new package ([T-23](docs/ai-log/T-23.md)).
+- An admin can write an Arabic name for every category and status, before the hand-in and not later ([T-31](docs/ai-log/T-31.md)).
+- The sign-in gets its protection before the hand-in, and the numbers of the lock and the password ([T-33](docs/ai-log/T-33.md)).
 
 **What stays with me by rule:** version tags, a new package, any change to a frozen decision, and skipping a test ([CLAUDE.md](CLAUDE.md)). Steps that I meant to do by hand, for example the Keycloak console, were done by an agent, which left me a list to repeat them ([T-02](docs/ai-log/T-02.md), "Replay list").
 
@@ -39,12 +41,12 @@ Claude Design made the design prototype. Everything else was done with Claude Co
 ## 6.2 Working method
 
 **Plan first, then generate against the plan.**
-1. [docs/plan/tickets.md](docs/plan/tickets.md) holds the frozen decisions, the contracts (routes, tables, settings) and 30 tickets. Each ticket has "Accept" lines that can be checked, and what to watch out for.
+1. [docs/plan/tickets.md](docs/plan/tickets.md) holds the frozen decisions, the contracts (routes, tables, settings) and 34 tickets. Each ticket has "Accept" lines that can be checked, and what to watch out for.
 2. [CLAUDE.md](CLAUDE.md) is loaded by every session: roles, a loop of nine steps, rules, and what to do when something goes wrong. For example: library APIs come from the installed version and never from memory, and no test may be weakened to get green.
 3. An implementer gets a short brief: the ticket ids, the branch, "follow CLAUDE.md", and what earlier reviews taught. The brief points to the ticket and does not retell it.
 4. The implementer writes the plan and the checks into the ticket's log, then tests, then code.
 5. The reviewer gets only the ticket ids and the branch name. It does not get the implementer's opinion.
-6. A pull request is merged when CI is green and no serious finding is open: [#34](https://github.com/mostafahasan1995/feedbackhub/pull/34), [#35](https://github.com/mostafahasan1995/feedbackhub/pull/35), [#37](https://github.com/mostafahasan1995/feedbackhub/pull/37), [#38](https://github.com/mostafahasan1995/feedbackhub/pull/38), [#39](https://github.com/mostafahasan1995/feedbackhub/pull/39), [#40](https://github.com/mostafahasan1995/feedbackhub/pull/40), [#43](https://github.com/mostafahasan1995/feedbackhub/pull/43).
+6. A pull request is merged when CI is green and no serious finding is open: [#34](https://github.com/mostafahasan1995/feedbackhub/pull/34), [#35](https://github.com/mostafahasan1995/feedbackhub/pull/35), [#37](https://github.com/mostafahasan1995/feedbackhub/pull/37), [#38](https://github.com/mostafahasan1995/feedbackhub/pull/38), [#39](https://github.com/mostafahasan1995/feedbackhub/pull/39), [#40](https://github.com/mostafahasan1995/feedbackhub/pull/40), [#43](https://github.com/mostafahasan1995/feedbackhub/pull/43), [#49](https://github.com/mostafahasan1995/feedbackhub/pull/49), [#51](https://github.com/mostafahasan1995/feedbackhub/pull/51).
 
 **How the results were checked.** Besides tests, CI and the review, the agents did two things in nearly every ticket:
 - **Planted faults.** The agent breaks the code on purpose, one change at a time, and looks whether a test turns red. A fault that no test notices is a missing test. Example: [T-04](docs/ai-log/T-04.md), "Each check was removed once from the code".
@@ -54,7 +56,7 @@ Claude Design made the design prototype. Everything else was done with Claude Co
 
 > How about we change the plan: explaining or justifying a technology choice happens in a discussion between us, and you write down the result. The way we work now will slow us down a lot. Look at all the tasks and tell me if we can sort them into groups, and give each group to an agent […] so that we gain time, submit three days before the deadline, and can try it and understand it.
 
-The result was seven groups, at most two agents at a time, one pull request per group ([#33](https://github.com/mostafahasan1995/feedbackhub/pull/33)). Tests, CI and the independent review stayed. The cost: some reasons in [DECISIONS.md](DECISIONS.md) were written by an agent before I had discussed them, and the document says where.
+The result was seven groups, at most two agents at a time, one pull request per group ([#33](https://github.com/mostafahasan1995/feedbackhub/pull/33)). Three more groups came on 26 December, after I had tried the app. Tests, CI and the independent review stayed. The cost: some reasons in [DECISIONS.md](DECISIONS.md) were written by an agent before I had discussed them, and the document says where.
 
 **Would I do it again? Yes.** After the first three tickets I saw that one ticket at a time was slow. Groups use the agents better and save time. There is a second gain: an agent that holds several tickets understands the context and the logic they share. The condition is that the tickets of a group are close to each other or depend on each other.
 
@@ -123,8 +125,13 @@ The coordinator's brief added one problem that an earlier ticket had noted: a to
 
 **Versions from memory** ([T-00](docs/ai-log/T-00.md)). The planner assumed a version of the Angular command line that does not exist. Since then, versions are read from the registry.
 
+**A fix that the reviewer proposed broke the page for a finger** ([T-32](docs/ai-log/T-32.md)). On a phone, a tab that had the keyboard focus could stand half hidden. The reviewer proposed to scroll it into view when it gets the focus, and the implementer built it with a test ([f65817c](https://github.com/mostafahasan1995/feedbackhub/commit/f65817c)). Both had tried it only with the keyboard. A finger gives the focus too: the row moved away under it, and 5 of 14 taps on the half visible tab did nothing.
+- *How it was noticed:* the re-review of the fix. The reviewer found the fault in its own proposal.
+- *The fix:* the row scrolls only for the keyboard, with a test that presses the tab ([35cb342](https://github.com/mostafahasan1995/feedbackhub/commit/35cb342)).
+- *What it shows:* a proposal from a review is checked like any other code.
+
 **What I noticed myself.** None of the faults above was found by me: the reviewer agent, CI or the working agent found them. What I found came from using the app on my PC, after every check was green:
-- **On the Arabic page, the categories and statuses were in English.** An agent had decided this and written it into a log, but not into [SCOPE.md](SCOPE.md), so I had not seen the decision. I refused both options that I was offered and asked for a third ([T-30](docs/ai-log/T-30.md)).
+- **On the Arabic page, the categories and statuses were in English.** An agent had decided this and written it into a log, but not into [SCOPE.md](SCOPE.md), so I had not seen the decision. I refused both options that I was offered and asked for a third ([T-30](docs/ai-log/T-30.md)). It covered only the ten built-in names, so an admin can now write the Arabic name of every entry ([T-31](docs/ai-log/T-31.md)).
 - **I did not find the vote button.** I saw the shape with the number and did not take it for a button. Its outline has a contrast of 1.3 to 1. axe reported nothing.
 
 Both say the same: green checks do not replace a person who uses the product.
@@ -134,6 +141,8 @@ My general concern is secrets. An agent that is given a password sometimes write
 ## 6.5 A rejection
 
 **The last category** ([T-19](docs/ai-log/T-19.md)). The first version of the category page worked and met its ticket. It also let an admin retire the last category in use, and after that nobody could submit a request. The ticket named no rule, so the agent asked instead of inventing one. I decided that the last category stays, also when two admins act at the same moment. It shipped as an error 409 with the reason on the page ([d60f4dc](https://github.com/mostafahasan1995/feedbackhub/commit/d60f4dc)).
+
+**"Later" for the Arabic names** ([T-31](docs/ai-log/T-31.md)). The first answer to the English names on the Arabic page was a fixed list in the code, for the ten built-in names. The agent recommended to stop there and to write the rest into the next steps, because it was a big piece of work for the last days. I said no: the app has two languages, so an admin who adds a category must be able to name it in both. It was built with a migration, a second field on the admin page and its own check for duplicates, and the fixed list is gone ([#49](https://github.com/mostafahasan1995/feedbackhub/pull/49)).
 
 **Before any code**, the plan had Angular Material. I already had a design of my own, and the planner had not asked for one. The plan now uses the styles of my prototype on plain HTML controls ([T-00](docs/ai-log/T-00.md), [5585ea1](https://github.com/mostafahasan1995/feedbackhub/commit/5585ea1)). Its cost is in [DECISIONS.md](DECISIONS.md), "Frontend": we test the accessibility of our own controls ourselves.
 

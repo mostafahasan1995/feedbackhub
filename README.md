@@ -37,6 +37,11 @@ To stop: `docker compose --profile full down`. The data stays, and the second co
 - **Forgot the password:** "Forgot Password?" on the sign-in page sends a link in the same way.
 - **As admin:** open a request to change its status or pin it. "Admin" holds the categories, the statuses, the rules of the board and the invitations.
 
+| | |
+| --- | --- |
+| ![The sign-in page](docs/screenshots/sign-in.png) | ![The board](docs/screenshots/board.png) |
+| ![The board in Arabic, dark](docs/screenshots/board-ar-dark.png) | ![A request, as an admin sees it](docs/screenshots/request-admin.png) |
+
 | Address | What |
 | --- | --- |
 | `http://localhost:8090` | the app |
