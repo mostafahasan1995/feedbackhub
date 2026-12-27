@@ -24,14 +24,21 @@ async function newestEmail(request: APIRequestContext, to: string, subject: stri
 }
 
 /** Shows the HTML part as a mail program would, and checks the frame around Keycloak's text. */
-async function expectOurFrame(page: Page, { HTML, Text }: Email, firstWords: string): Promise<void> {
+async function expectOurFrame(
+  page: Page,
+  { HTML, Text }: Email,
+  firstWords: string,
+  lastWords: string,
+): Promise<void> {
   // The text part is Keycloak's own and holds the link.
   expect(Text.startsWith(firstWords)).toBe(true);
   const link = /http\S+/.exec(Text)![0];
 
   await page.setContent(HTML);
-  // Keycloak's text is still there, and its one link goes where the text part says.
+  // Keycloak's text is still there, all four paragraphs of it, and its one link goes where the text part says.
+  await expect(page.locator('p')).toHaveCount(4);
   await expect(page.locator('p').first()).toContainText(firstWords);
+  await expect(page.locator('p').last()).toHaveText(lastWords);
   const button = page.getByRole('link');
   await expect(button).toHaveAttribute('href', link);
 
@@ -96,6 +103,7 @@ test('Keycloak\'s emails "confirm your address" and "new password" have our fram
     page,
     await newestEmail(request, email, 'Verify email'),
     'Someone has created a FeedbackHub account with this email address.',
+    "If you didn't create this account, just ignore this message.",
   );
   // The link of the HTML part confirms the address: Keycloak goes on to the password.
   await page.getByRole('link').click();
@@ -116,6 +124,7 @@ test('Keycloak\'s emails "confirm your address" and "new password" have our fram
       forgetful,
       await newestEmail(request, email, 'Reset password'),
       "Someone just requested to change your FeedbackHub account's credentials.",
+      "If you don't want to reset your credentials, just ignore this message and nothing will be changed.",
     );
     // The link of the HTML part lets the person choose a new password.
     await forgetful.getByRole('link').click();
