@@ -58,7 +58,7 @@ The [prototype](docs/design/prototype.html) shows more than the brief asks. Thes
 
 ## Known limits
 
-- **Sign-in with GitHub was never tried with real keys.** The redirect to GitHub and its return address were checked with made-up keys ([T-02](docs/ai-log/T-02.md)).
+- **No automated test signs in with GitHub.** It needs a real GitHub account. The owner tried it by hand with his own keys on 27 December 2026, on a stack from zero: GitHub's page, back to Keycloak, the email confirmed in Mailpit, signed in to the board. It worked ([T-35](docs/ai-log/T-35.md), "Noticed, not fixed"). The redirect to GitHub and its return address were also checked with made-up keys ([T-02](docs/ai-log/T-02.md)).
 - **A lock can be used against somebody.** Who knows an email address can type five wrong passwords and keep that person from signing in for 1 minute, and with every further wrong password for a minute longer, up to 15. The way out is "Forgot password", with the link opened in the same browser. Who is signed in stays signed in. The page does not say that there is a lock ([T-33](docs/ai-log/T-33.md), [T-35](docs/ai-log/T-35.md)).
 - **The registration form tells that an address is taken.** "Forgot password" does not.
 - **The lock and the password rules are for the board's users only.** Keycloak's own console, `/auth/admin`, keeps its defaults: it must not be reachable from outside.

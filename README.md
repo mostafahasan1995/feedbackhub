@@ -83,11 +83,11 @@ npm run e2e
 The button is hidden until you set your own keys.
 
 1. On GitHub: Settings, Developer settings, OAuth apps, "New OAuth App". The homepage URL is `http://localhost:8090`. The authorization callback URL is `http://localhost:8090/auth/realms/feedbackhub/broker/github/endpoint`.
-2. Copy the client ID and a client secret from the page of that app into `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` in `.env`.
+2. Copy the client ID and a client secret from the page of that app into `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` in `.env`. If GitHub shows a "404" page after the button, look whether the two values are in each other's place.
 3. Start again from zero (see "How to run"). This deletes all local data.
 4. Choose GitHub on the sign-in page, then confirm the email in Mailpit like any new user.
 
-This was checked with made-up keys as far as GitHub's page, never with real ones.
+The owner tried this by hand with his own keys on 27 December 2026, on a stack from zero, and it worked. No automated test covers it: it needs a real GitHub account.
 
 ## Develop
 ### A part of it on your own machine
@@ -161,7 +161,7 @@ docker compose -f compose.yaml -f deploy/compose/compose.release.yaml --profile 
 Another version: change `VERSION`, check out its tag and run the same command. The database moves forward only: an older version runs on the newer tables. The images are for amd64 processors only; on another one, for example an Apple M-series, build them as above.
 
 ## Known limits
-- Sign-in with GitHub was never tried with real keys.
+- No automated test signs in with GitHub. It was tried by hand.
 - There is no public demo.
 - No screen reader was used. The browser tests run in Chromium.
 
