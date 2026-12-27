@@ -51,7 +51,7 @@ To stop: `docker compose --profile full down`. The data stays, and the second co
 - The passwords, `PUBLIC_URL`, the GitHub keys and the realm file are read only when the database is empty. After a change, start again from zero.
 - The demo data has eight more colleagues. They only voted, and nobody can sign in as one of them.
 - The demo data never changes a row that is there, so the third command can run again. It does not undo your changes.
-- After 5 wrong passwords an account is locked for 5 minutes. The page then says "Invalid username or password", also for the right one.
+- The 5th wrong password locks an account for 1 minute. Each further wrong one locks it a minute longer than the one before, up to 15 minutes. During a lock the page says "Invalid username or password", also for the right one. Pressing the button again with an empty password box gets the same words, but is not counted.
 - After a restart of PostgreSQL alone, the first sign-in can be refused as if the password were wrong. Try again, or run `docker compose restart keycloak`.
 
 ## Tests
