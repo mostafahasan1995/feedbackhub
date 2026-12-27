@@ -43,7 +43,7 @@ To stop: `docker compose --profile full down`. The data stays, and the second co
 | `http://localhost:8090/api/docs` | the routes of the API |
 | `http://localhost:8090/auth/realms/feedbackhub/account/` | your Keycloak account: sign in or register |
 | `http://localhost:8090/auth/admin/` | Keycloak console: user `admin`, password `local-only-console`. Choose the realm `feedbackhub` under "Manage realms" |
-| `http://localhost:8025` | Mailpit: every email that Keycloak and the app send |
+| `http://localhost:8025` | Mailpit: every email that Keycloak and the app send. Keycloak's emails (confirm your address, new password) have the look of the board. The app's own email about a comment is text only |
 | `localhost:5432` | PostgreSQL: user `feedbackhub`, password `local-only-app-db`, databases `feedbackhub`, `feedbackhub_test` (tests) and `feedbackhub_shadow` (`prisma migrate dev`) |
 
 ### Good to know
@@ -147,7 +147,7 @@ kubectl get pods --namespace feedbackhub --watch
 
 The last command keeps running: end it with Ctrl+C when all pods are ready, after a few minutes. The pods `api` and `seed` fail a few times at first: they try again until the database is ready. Then open `http://localhost:8091` and sign in with the same users. The demo data is there.
 
-- Emails: `kubectl port-forward --namespace feedbackhub service/mailpit 8026:8025` opens Mailpit on `http://localhost:8026`.
+- Emails: `kubectl port-forward --namespace feedbackhub service/mailpit 8026:8025` opens Mailpit on `http://localhost:8026`. Keycloak's emails have Keycloak's own plain look there, like the sign-in pages: only Compose mounts the folder with our themes.
 - After a change in `secrets.env`, run `kubectl delete namespace feedbackhub` (it deletes the data), then apply again: Kubernetes does not replace a database pod that never became ready.
 - `k3d cluster delete fh` removes everything.
 

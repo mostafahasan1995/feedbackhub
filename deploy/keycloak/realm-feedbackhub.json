@@ -3,6 +3,7 @@
   "displayName": "FeedbackHub",
   "enabled": true,
   "loginTheme": "feedbackhub",
+  "emailTheme": "feedbackhub",
   "registrationAllowed": true,
   "verifyEmail": true,
   "resetPasswordAllowed": true,
