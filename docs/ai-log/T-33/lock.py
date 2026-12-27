@@ -1,7 +1,8 @@
 """T-33: what a lock does and when it ends. About 12 minutes.
 
 What it does to the demo users, so run it only on a stack for trying things out:
-- bob, alice and admin are locked for 5 minutes each, more than once. Nobody signs in as one of them meanwhile.
+- For 5 minutes each time it locks admin once, alice twice and bob once, and bob once more for 1 minute.
+  Nobody signs in as one of them meanwhile.
 - admin gets the password "a-new-password" by email. At the end, and also after an error or Ctrl+C, the one of
   SEED_ADMIN_PASSWORD is set again. If that fails, or the script is killed, the new one stays.
 - They end unlocked, with their old passwords. After an error a lock can stay for up to 5 minutes.
