@@ -3,7 +3,7 @@
 Written from the ticket logs in [docs/ai-log](docs/ai-log). Every claim links to a commit, a pull request or a log file.
 The section numbers follow the brief, which goes from 6.5 to 6.7.
 
-**In short:** AI agents wrote the code, the tests and the documents, this one included. I typed no code by hand. I gave the task, brought the design and took the decisions listed below, and the agents worked under written rules. For each group of tickets, a separate agent that had not written the code reviewed it before the merge.
+**In short:** AI agents wrote the code, the tests and the documents, this one included. That was my choice, and I stand behind it: I trust AI to write code today, because I decide how it works, which methods it uses, and how the result is tested and reviewed. The way of working comes from my experience with AI tools. I planned, decided, watched each step and tried the app myself. For each group of tickets, a separate agent that had not written the code reviewed it before the merge.
 
 What this file says about my own work and opinions comes from my answers, given in Arabic. An agent translated and shortened them, and I approved the text.
 
@@ -15,16 +15,16 @@ Claude Design made the design prototype. Everything else was done with Claude Co
 | --- | --- | --- |
 | Claude Design | The design prototype, before any code | [prototype.html](docs/design/prototype.html) |
 | Claude Opus 4.8, on my server | The first backlog: 26 stories, before any code | [the backlog as received](docs/backlog/v1-ai-generated.md) |
-| Claude Fable 5.2, on my PC | Reviewed that backlog, then wrote the plan, the tickets and the workflow | [T-00](docs/ai-log/T-00.md) |
+| Claude Fable 5.2, on my PC | Reviewed that backlog, then wrote down the plan, the tickets and the workflow, from my instructions and for my approval | [T-00](docs/ai-log/T-00.md) |
 | Claude Opus 5.6, an implementer agent for each group of tickets | Code, tests, manifests and documents for T-01 to T-27, T-29 and T-31 to T-33 | the line "Run by" in each [log](docs/ai-log) |
-| Claude Fable 5.2, on my PC | T-30: a coordinator session, an implementer agent and a reviewer agent, after I had tried the app there | [T-30](docs/ai-log/T-30.md) |
-| A separate agent for each group, T-02 to T-25 and T-29 to T-33 | Review with a fresh context: it reads the tickets and the diff, runs the checks, plants faults, and may not edit files | the section "Review" in each log |
+| Claude Fable 5.2, on my PC | T-30, T-34 and T-35: a coordinator session, implementer agents and reviewer agents, each time after I had tried the app there | [T-30](docs/ai-log/T-30.md), [T-34](docs/ai-log/T-34.md), [T-35](docs/ai-log/T-35.md) |
+| A separate agent for each group, T-02 to T-25 and T-29 to T-35 | Review with a fresh context: it reads the tickets and the diff, runs the checks, plants faults, and may not edit files | the section "Review" in each log |
 | A coordinator session | Talks to me on Telegram, starts the agents, opens and merges the pull requests | [CLAUDE.md](CLAUDE.md), "Roles" |
 
 **The design came first.** I gave Claude Design the assignment and asked for one HTML file as the base of the design: the visual identity, the theme and the colours, modern, interactive and with motion, and as close to the assignment as possible. I brought the result in before the first commit ([T-00](docs/ai-log/T-00.md)), and every screen is built from it.
 
 **What I decided:**
-- Split the work into clear tasks before any code ([T-00](docs/ai-log/T-00.md), the prompt).
+- Split the work into clear tasks before any code, each with a user story, acceptance criteria, test cases and edge cases ([T-00](docs/ai-log/T-00.md), the prompt).
 - Use my own design, and drop the component library of the plan ([T-00](docs/ai-log/T-00.md)).
 - Prisma 7 and not 8, and exact versions ([T-01](docs/ai-log/T-01.md), [DECISIONS.md](DECISIONS.md)).
 - Keycloak as the identity provider ([T-02](docs/ai-log/T-02.md)).
@@ -32,31 +32,37 @@ Claude Design made the design prototype. Everything else was done with Claude Co
 - The last category in use cannot be retired ([T-19](docs/ai-log/T-19.md)).
 - `nodemailer` for the emails: the agent had to stop and ask for a new package ([T-23](docs/ai-log/T-23.md)).
 - An admin can write an Arabic name for every category and status, before the hand-in and not later ([T-31](docs/ai-log/T-31.md)).
-- The sign-in gets its protection before the hand-in, and the numbers of the lock and the password ([T-33](docs/ai-log/T-33.md)).
+- The sign-in gets its protection before the hand-in ([T-33](docs/ai-log/T-33.md)). After my own test: a short first lock that grows, and emails in the look of the app ([T-35](docs/ai-log/T-35.md), [T-34](docs/ai-log/T-34.md)).
+
+**The structure was decided together.** The agent proposed, I asked, and we settled it: one repository with three separate packages, a modular monolith, what belongs to which module, how a call goes from the controller through the service to Prisma, the tables and their relations, and the demo data. The options and the reasons are in [DECISIONS.md](DECISIONS.md). These are the parts of the code that I went into in depth and looked at myself.
 
 **What stays with me by rule:** version tags, a new package, any change to a frozen decision, and skipping a test ([CLAUDE.md](CLAUDE.md)). Steps that I meant to do by hand, for example the Keycloak console, were done by an agent, which left me a list to repeat them ([T-02](docs/ai-log/T-02.md), "Replay list").
 
-**What I kept for myself:** the parts that carry responsibility or need a decision. That is the list above, and where the repository lives and who may merge into it. An agent typed the Git commands ([T-00](docs/ai-log/T-00.md)). I also gave the changes of each group a quick review. It was not a line-by-line check, and the merge did not wait for it: the merge waited for CI and the reviewer agent.
+**What I kept for myself:** the parts that carry responsibility or need a decision. That is the list above, and where the repository lives and who may merge into it. An agent typed the Git commands ([T-00](docs/ai-log/T-00.md)). Outside the structure I gave the changes of each group a quick review and not a line-by-line check. The merge waited for CI and the reviewer agent. I also made one small change to the code by hand: the outline of the vote button was too pale ([22967ba](https://github.com/mostafahasan1995/feedbackhub/commit/22967ba)).
 
 ## 6.2 Working method
 
+**The workflow is mine, the wording is the agent's.** From earlier work with AI tools I know that a workflow has to fit the business logic, the deadline and the kind of project. I asked for clear tickets with acceptance criteria and test cases, and said how a ticket is carried out and checked. The agent turned this into [CLAUDE.md](CLAUDE.md), in the form that agents follow best, with an implementer and a separate reviewer. I approved it before the first commit ([T-00](docs/ai-log/T-00.md)), and later I changed it to groups (below).
+
 **Plan first, then generate against the plan.**
-1. [docs/plan/tickets.md](docs/plan/tickets.md) holds the frozen decisions, the contracts (routes, tables, settings) and 34 tickets. Each ticket has "Accept" lines that can be checked, and what to watch out for.
+1. [docs/plan/tickets.md](docs/plan/tickets.md) holds the frozen decisions, the contracts (routes, tables, settings) and 36 tickets. Each ticket has "Accept" lines that can be checked, and what to watch out for.
 2. [CLAUDE.md](CLAUDE.md) is loaded by every session: roles, a loop of nine steps, rules, and what to do when something goes wrong. For example: library APIs come from the installed version and never from memory, and no test may be weakened to get green.
 3. An implementer gets a short brief: the ticket ids, the branch, "follow CLAUDE.md", and what earlier reviews taught. The brief points to the ticket and does not retell it.
 4. The implementer writes the plan and the checks into the ticket's log, then tests, then code.
 5. The reviewer gets only the ticket ids and the branch name. It does not get the implementer's opinion.
-6. A pull request is merged when CI is green and no serious finding is open: [#34](https://github.com/mostafahasan1995/feedbackhub/pull/34), [#35](https://github.com/mostafahasan1995/feedbackhub/pull/35), [#37](https://github.com/mostafahasan1995/feedbackhub/pull/37), [#38](https://github.com/mostafahasan1995/feedbackhub/pull/38), [#39](https://github.com/mostafahasan1995/feedbackhub/pull/39), [#40](https://github.com/mostafahasan1995/feedbackhub/pull/40), [#43](https://github.com/mostafahasan1995/feedbackhub/pull/43), [#49](https://github.com/mostafahasan1995/feedbackhub/pull/49), [#51](https://github.com/mostafahasan1995/feedbackhub/pull/51).
+6. A pull request is merged when CI is green and no serious finding is open: [#34](https://github.com/mostafahasan1995/feedbackhub/pull/34), [#35](https://github.com/mostafahasan1995/feedbackhub/pull/35), [#37](https://github.com/mostafahasan1995/feedbackhub/pull/37), [#38](https://github.com/mostafahasan1995/feedbackhub/pull/38), [#39](https://github.com/mostafahasan1995/feedbackhub/pull/39), [#40](https://github.com/mostafahasan1995/feedbackhub/pull/40), [#43](https://github.com/mostafahasan1995/feedbackhub/pull/43), [#49](https://github.com/mostafahasan1995/feedbackhub/pull/49), [#51](https://github.com/mostafahasan1995/feedbackhub/pull/51), [#57](https://github.com/mostafahasan1995/feedbackhub/pull/57), [#60](https://github.com/mostafahasan1995/feedbackhub/pull/60).
 
 **How the results were checked.** Besides tests, CI and the review, the agents did two things in nearly every ticket:
 - **Planted faults.** The agent breaks the code on purpose, one change at a time, and looks whether a test turns red. A fault that no test notices is a missing test. Example: [T-04](docs/ai-log/T-04.md), "Each check was removed once from the code".
 - **Using the built app in a real browser**, with the keyboard, in both themes and at 360 px. It found what no test saw, for example a deep link that was lost after the sign-in ([T-05](docs/ai-log/T-05.md)).
 
+And I tried the app by hand on my PC, in stages, on a stack started from zero: the sign-in, also with GitHub, the registration, the emails, the lock and the Arabic page. What I found is in 6.4.
+
 **The method changed once.** At first each ticket waited for my "go", and I gave a reason for each choice of technology. On 24 December I changed that, because it was too slow ([T-03](docs/ai-log/T-03.md), translated from Arabic):
 
 > How about we change the plan: explaining or justifying a technology choice happens in a discussion between us, and you write down the result. The way we work now will slow us down a lot. Look at all the tasks and tell me if we can sort them into groups, and give each group to an agent […] so that we gain time, submit three days before the deadline, and can try it and understand it.
 
-The result was seven groups, at most two agents at a time, one pull request per group ([#33](https://github.com/mostafahasan1995/feedbackhub/pull/33)). Three more groups came on 26 December, after I had tried the app. Tests, CI and the independent review stayed. The cost: some reasons in [DECISIONS.md](DECISIONS.md) were written by an agent before I had discussed them, and the document says where.
+The result was seven groups, at most two agents at a time, one pull request per group ([#33](https://github.com/mostafahasan1995/feedbackhub/pull/33)). Five more groups came on 26 and 27 December, each after I had tried the app. Tests, CI and the independent review stayed. The cost: some reasons in [DECISIONS.md](DECISIONS.md) were written by an agent before I had discussed them, and the document says where.
 
 **Would I do it again? Yes.** After the first three tickets I saw that one ticket at a time was slow. Groups use the agents better and save time. There is a second gain: an agent that holds several tickets understands the context and the logic they share. The condition is that the tickets of a group are close to each other or depend on each other.
 
@@ -131,18 +137,20 @@ The coordinator's brief added one problem that an earlier ticket had noted: a to
 - *What it shows:* a proposal from a review is checked like any other code.
 
 **What I noticed myself.** None of the faults above was found by me: the reviewer agent, CI or the working agent found them. What I found came from using the app on my PC, after every check was green:
-- **On the Arabic page, the categories and statuses were in English.** An agent had decided this and written it into a log, but not into [SCOPE.md](SCOPE.md), so I had not seen the decision. I refused both options that I was offered and asked for a third ([T-30](docs/ai-log/T-30.md)). It covered only the ten built-in names, so an admin can now write the Arabic name of every entry ([T-31](docs/ai-log/T-31.md)).
-- **I did not find the vote button.** I saw the shape with the number and did not take it for a button. Its outline has a contrast of 1.3 to 1. axe reported nothing.
+- **On the Arabic page, the categories and statuses were in English.** An agent had decided this and written it into a log, but not into [SCOPE.md](SCOPE.md), so I had not seen the decision ([T-30](docs/ai-log/T-30.md)). How it was solved is in 6.5.
+- **The vote button was too pale.** I saw the shape with the number and did not take it for a button. Its outline had a contrast of 1.3 to 1, and axe reported nothing. I changed the colour of the outline.
+- **The lock after five wrong passwords seemed not to work.** I pressed the sign-in button many times, mostly with an empty password box. Keycloak's log showed 29 failed sign-ins, but its count said 5: an empty password is not counted. With a password typed each time, the account locked at the fifth, as configured. I still asked for a better rule: a first lock of one minute that grows with each further wrong password ([T-35](docs/ai-log/T-35.md)).
+- **The emails were ugly** and had nothing of the app. Now they have its look ([T-34](docs/ai-log/T-34.md)).
 
-Both say the same: green checks do not replace a person who uses the product.
+They all say the same: green checks do not replace a person who uses the product.
 
-My general concern is secrets. An agent that is given a password sometimes writes or stores it in the wrong place. It usually says so and asks for the password to be changed, but by then it has happened. So the rules forbid secrets in Git, logs, chat and briefs ([CLAUDE.md](CLAUDE.md), "Rules"), and the whole history was searched for them before the release ([T-26](docs/ai-log/T-26.md)).
+My general concern is secrets. An agent that is given a password sometimes writes or stores it in the wrong place. It usually says so and asks for the password to be changed, but by then it has happened. It happened here too: a helper script that an agent wrote to read the logs of CI sent my GitHub token along when GitHub redirected it to its own log storage, three times. A reviewer agent found it, and the script was corrected the same day. I made a new token that is valid for this repository only, and the work went on with it ([T-28](docs/ai-log/T-28.md)). The rules forbid secrets in Git, logs, chat and briefs ([CLAUDE.md](CLAUDE.md), "Rules"), and the whole history was searched for them before the release ([T-26](docs/ai-log/T-26.md)).
 
 ## 6.5 A rejection
 
 **The last category** ([T-19](docs/ai-log/T-19.md)). The first version of the category page worked and met its ticket. It also let an admin retire the last category in use, and after that nobody could submit a request. The ticket named no rule, so the agent asked instead of inventing one. I decided that the last category stays, also when two admins act at the same moment. It shipped as an error 409 with the reason on the page ([d60f4dc](https://github.com/mostafahasan1995/feedbackhub/commit/d60f4dc)).
 
-**"Later" for the Arabic names** ([T-31](docs/ai-log/T-31.md)). The first answer to the English names on the Arabic page was a fixed list in the code, for the ten built-in names. The agent recommended to stop there and to write the rest into the next steps, because it was a big piece of work for the last days. I said no: the app has two languages, so an admin who adds a category must be able to name it in both. It was built with a migration, a second field on the admin page and its own check for duplicates, and the fixed list is gone ([#49](https://github.com/mostafahasan1995/feedbackhub/pull/49)).
+**Arabic names as a layer in the frontend** ([T-30](docs/ai-log/T-30.md), [T-31](docs/ai-log/T-31.md)). The first solution was a fixed list in the frontend for the ten built-in names. I had asked for it myself, because it was quick, and it worked. But an admin can add a category, and a fixed list cannot know its name. In an app with two languages the names must be in both from the start, in the data itself. The agent recommended to leave this for the next steps, because it was a big piece of work for the last days. I said no, and we changed it down to the database: with a migration, a second field on the admin page and its own check for duplicates, and the fixed list is gone ([#49](https://github.com/mostafahasan1995/feedbackhub/pull/49)).
 
 **Before any code**, the plan had Angular Material. I already had a design of my own, and the planner had not asked for one. The plan now uses the styles of my prototype on plain HTML controls ([T-00](docs/ai-log/T-00.md), [5585ea1](https://github.com/mostafahasan1995/feedbackhub/commit/5585ea1)). Its cost is in [DECISIONS.md](DECISIONS.md), "Frontend": we test the accessibility of our own controls ourselves.
 
@@ -155,4 +163,4 @@ Every commit except merges has a trailer. The rule is in the [README](README.md)
 
 `git log --grep="AI-Assisted: heavy"` lists them. It is nearly every commit.
 
-**Two markers are wrong.** [98959c6](https://github.com/mostafahasan1995/feedbackhub/commit/98959c6) and [b6ad683](https://github.com/mostafahasan1995/feedbackhub/commit/b6ad683) say `light`, but an agent wrote them: they switch the browser tests on a branch on and off. They should say `heavy`. The history is not rewritten, so they stay as they are. No other commit says `light`.
+**Two markers are wrong.** [98959c6](https://github.com/mostafahasan1995/feedbackhub/commit/98959c6) and [b6ad683](https://github.com/mostafahasan1995/feedbackhub/commit/b6ad683) say `light`, but an agent wrote them: they switch the browser tests on a branch on and off. They should say `heavy`. The history is not rewritten, so they stay as they are. The one right `light` is my change to the vote button, [22967ba](https://github.com/mostafahasan1995/feedbackhub/commit/22967ba).

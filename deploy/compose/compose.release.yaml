@@ -2,7 +2,7 @@
 # docker compose -f compose.yaml -f deploy/compose/compose.release.yaml --profile full up -d --wait
 services:
   migrate:
-    image: &api ghcr.io/mostafahasan1995/feedbackhub-api:${VERSION:?set it in .env, for example v0.3.0}
+    image: &api ghcr.io/mostafahasan1995/feedbackhub-api:${VERSION:?set it in .env, for example v1.0.0}
     build: !reset null
 
   api:
@@ -10,5 +10,5 @@ services:
     build: !reset null
 
   web:
-    image: ghcr.io/mostafahasan1995/feedbackhub-web:${VERSION:?set it in .env, for example v0.3.0}
+    image: ghcr.io/mostafahasan1995/feedbackhub-web:${VERSION:?set it in .env, for example v1.0.0}
     build: !reset null
