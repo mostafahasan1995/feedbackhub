@@ -8,6 +8,8 @@ interface Limits {
   max: number;
   /** The field may be missing. It may not be null. */
   optional?: boolean;
+  /** The field may be null. An empty text becomes null: it is how a form says "nothing". */
+  nullable?: boolean;
 }
 
 /**
@@ -22,21 +24,27 @@ const VISIBLE =
  * class-validator's own Length counts some signs differently than PostgreSQL does.
  */
 export const Text = (
-  { min, max, optional = false }: Limits,
-  options: Pick<ApiPropertyOptions, 'example'> = {},
+  { min, max, optional = false, nullable = false }: Limits,
+  options: Pick<ApiPropertyOptions, 'example' | 'description'> = {},
 ) =>
   applyDecorators(
     ApiProperty({
       ...options,
       type: String,
-      minLength: min,
+      minLength: nullable ? 0 : min,
       maxLength: max,
       required: !optional,
+      ...(nullable && { nullable }),
     }),
-    ValidateIf((_object, value) => !optional || value !== undefined),
-    Transform(({ value }: { value: unknown }) =>
-      typeof value === 'string' ? value.trim() : value,
+    ValidateIf(
+      (_object, value) =>
+        !(optional && value === undefined) && !(nullable && value === null),
     ),
+    Transform(({ value }: { value: unknown }) => {
+      if (typeof value !== 'string') return value;
+      const text = value.trim();
+      return nullable && text === '' ? null : text;
+    }),
     ValidateBy({
       name: 'text',
       validator: {

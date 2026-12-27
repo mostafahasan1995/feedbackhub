@@ -11,7 +11,7 @@
       <span class="tag pinned"><app-icon name="pin" />{{ 'request.pinned' | transloco }}</span>
     }
     <app-status-name [status]="request().status" />
-    <bdi>{{ request().category.name | listName }}</bdi>
+    <bdi>{{ request().category | listName }}</bdi>
     <app-byline [author]="request().author" [date]="request().createdAt" />
   </div>
 </div>

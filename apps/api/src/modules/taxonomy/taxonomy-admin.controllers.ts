@@ -54,7 +54,7 @@ export class CategoriesAdminController {
   @Post()
   @ApiCreatedResponse({ type: AdminCategoryDto })
   @ApiProblem(400)
-  @ApiProblem(409, 'name_taken')
+  @ApiProblem(409, 'name_taken or name_ar_taken')
   add(@Body() body: CreateCategoryDto): Promise<AdminCategoryDto> {
     return this.taxonomy.add('category', body);
   }
@@ -71,7 +71,7 @@ export class CategoriesAdminController {
   @ApiOkResponse({ type: AdminCategoryDto })
   @ApiProblem(400)
   @ApiProblem(404)
-  @ApiProblem(409, 'name_taken or last_category')
+  @ApiProblem(409, 'name_taken, name_ar_taken or last_category')
   change(
     @IdParam() id: string,
     @Body() body: UpdateCategoryDto,
@@ -103,7 +103,7 @@ export class StatusesAdminController {
   @Post()
   @ApiCreatedResponse({ type: AdminStatusDto })
   @ApiProblem(400)
-  @ApiProblem(409, 'name_taken')
+  @ApiProblem(409, 'name_taken or name_ar_taken')
   add(@Body() body: CreateStatusDto): Promise<AdminStatusDto> {
     return this.taxonomy.add('status', body);
   }
@@ -120,7 +120,7 @@ export class StatusesAdminController {
   @ApiOkResponse({ type: AdminStatusDto })
   @ApiProblem(400)
   @ApiProblem(404)
-  @ApiProblem(409, 'name_taken or default_status')
+  @ApiProblem(409, 'name_taken, name_ar_taken or default_status')
   change(
     @IdParam() id: string,
     @Body() body: UpdateStatusDto,

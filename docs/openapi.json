@@ -588,7 +588,7 @@
             }
           },
           "409": {
-            "description": "name_taken",
+            "description": "name_taken or name_ar_taken",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -762,7 +762,7 @@
             }
           },
           "409": {
-            "description": "name_taken or last_category",
+            "description": "name_taken, name_ar_taken or last_category",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -951,7 +951,7 @@
             }
           },
           "409": {
-            "description": "name_taken",
+            "description": "name_taken or name_ar_taken",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1125,7 +1125,7 @@
             }
           },
           "409": {
-            "description": "name_taken or default_status",
+            "description": "name_taken, name_ar_taken or default_status",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2844,6 +2844,12 @@
             "type": "string",
             "example": "Bug"
           },
+          "nameAr": {
+            "type": "string",
+            "nullable": true,
+            "example": "خطأ",
+            "description": "For the Arabic page. null: it shows \"name\" there too."
+          },
           "isActive": {
             "type": "boolean",
             "description": "false: retired, nobody can choose it"
@@ -2855,6 +2861,7 @@
         "required": [
           "id",
           "name",
+          "nameAr",
           "isActive",
           "requestCount"
         ]
@@ -2867,6 +2874,14 @@
             "example": "Bug",
             "minLength": 1,
             "maxLength": 24
+          },
+          "nameAr": {
+            "type": "string",
+            "example": "خطأ",
+            "description": "null or an empty text removes it",
+            "minLength": 0,
+            "maxLength": 24,
+            "nullable": true
           }
         },
         "required": [
@@ -2898,6 +2913,14 @@
             "minLength": 1,
             "maxLength": 24
           },
+          "nameAr": {
+            "type": "string",
+            "example": "خطأ",
+            "description": "null or an empty text removes it",
+            "minLength": 0,
+            "maxLength": 24,
+            "nullable": true
+          },
           "isActive": {
             "type": "boolean",
             "description": "false retires it, true restores it"
@@ -2914,6 +2937,12 @@
           "name": {
             "type": "string",
             "example": "New"
+          },
+          "nameAr": {
+            "type": "string",
+            "nullable": true,
+            "example": "جديد",
+            "description": "For the Arabic page. null: it shows \"name\" there too."
           },
           "color": {
             "type": "string",
@@ -2948,6 +2977,7 @@
         "required": [
           "id",
           "name",
+          "nameAr",
           "color",
           "progress",
           "isDefault",
@@ -2963,6 +2993,14 @@
             "example": "Bug",
             "minLength": 1,
             "maxLength": 24
+          },
+          "nameAr": {
+            "type": "string",
+            "example": "خطأ",
+            "description": "null or an empty text removes it",
+            "minLength": 0,
+            "maxLength": 24,
+            "nullable": true
           },
           "color": {
             "type": "string",
@@ -2998,6 +3036,14 @@
             "example": "Bug",
             "minLength": 1,
             "maxLength": 24
+          },
+          "nameAr": {
+            "type": "string",
+            "example": "خطأ",
+            "description": "null or an empty text removes it",
+            "minLength": 0,
+            "maxLength": 24,
+            "nullable": true
           },
           "color": {
             "type": "string",
@@ -3151,11 +3197,18 @@
           "name": {
             "type": "string",
             "example": "Bug"
+          },
+          "nameAr": {
+            "type": "string",
+            "nullable": true,
+            "example": "خطأ",
+            "description": "For the Arabic page. null: it shows \"name\" there too."
           }
         },
         "required": [
           "id",
-          "name"
+          "name",
+          "nameAr"
         ]
       },
       "StatusDto": {
@@ -3168,6 +3221,12 @@
           "name": {
             "type": "string",
             "example": "New"
+          },
+          "nameAr": {
+            "type": "string",
+            "nullable": true,
+            "example": "جديد",
+            "description": "For the Arabic page. null: it shows \"name\" there too."
           },
           "color": {
             "type": "string",
@@ -3195,6 +3254,7 @@
         "required": [
           "id",
           "name",
+          "nameAr",
           "color",
           "progress",
           "isDefault"
@@ -3244,6 +3304,12 @@
             "type": "string",
             "example": "New"
           },
+          "nameAr": {
+            "type": "string",
+            "nullable": true,
+            "example": "جديد",
+            "description": "For the Arabic page. null: it shows \"name\" there too."
+          },
           "color": {
             "type": "string",
             "enum": [
@@ -3267,6 +3333,7 @@
         "required": [
           "id",
           "name",
+          "nameAr",
           "color",
           "progress"
         ]

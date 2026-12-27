@@ -6,6 +6,7 @@ import { messageFor } from '../api/error-interceptor';
 import { Loader } from '../api/loader';
 import { BootstrapData } from '../bootstrap/bootstrap-data';
 import { BootstrapStore } from '../bootstrap/bootstrap-store';
+import { Named } from '../i18n/pipes';
 import { Messages } from '../messages/messages';
 import { SaveState } from '../settings/settings-store';
 
@@ -14,9 +15,8 @@ export type StatusColor = BootstrapData['statuses'][number]['color'];
 export type Kind = 'categories' | 'statuses';
 
 /** One row of `GET /api/admin/categories` or `GET /api/admin/statuses`. */
-export interface AdminItem {
+export interface AdminItem extends Named {
   id: string;
-  name: string;
   /** False: retired. It stays on its requests, but nobody can choose it. */
   isActive: boolean;
   requestCount: number;
@@ -27,7 +27,7 @@ export interface AdminItem {
 }
 
 export type ItemChange = Partial<
-  Pick<AdminItem, 'name' | 'isActive' | 'color' | 'progress'> & { isDefault: true }
+  Pick<AdminItem, 'name' | 'nameAr' | 'isActive' | 'color' | 'progress'> & { isDefault: true }
 >;
 
 interface Task {

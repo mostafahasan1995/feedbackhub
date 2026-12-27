@@ -17,4 +17,5 @@ html[lang=ar]{
    direction keeps its full stop at its end. It still stands at the side where the page begins. */
 .item h3,.item .d,.lead h1,.prose,.col span,.cm p,.q p,.q b,.q a,.cm .by b,.dl dd,input.in,textarea.in{unicode-bidi:plaintext}
 [dir=ltr] :is(.item h3,.item .d,.lead h1,.prose,.cm p,.q p){text-align:left}
+input.in[dir=rtl]{text-align:right}
 [dir=rtl] :is(.item h3,.item .d,.lead h1,.prose,.cm p,.q p){text-align:right}

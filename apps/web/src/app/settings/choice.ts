@@ -1,17 +1,17 @@
 import { Component, input, output } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { isolated } from '../i18n/isolated';
-import { ListNamePipe } from '../i18n/pipes';
+import { ListNamePipe, Named } from '../i18n/pipes';
 
 /**
  * One option of a list. `text` is a translation key, `name` is shown as it is, and `listName` is
- * the name of a category or a status.
+ * a category or a status, whose name depends on the language of the page.
  */
 export interface Option {
   value: string;
   text?: string;
   name?: string;
-  listName?: string;
+  listName?: Named;
 }
 
 /** A setting with a few possible values. */
@@ -25,7 +25,7 @@ export interface Option {
         <option [value]="option.value" [selected]="option.value === value()">
           @if (option.text) {
             {{ option.text | transloco }}
-          } @else if (option.listName !== undefined) {
+          } @else if (option.listName) {
             {{ isolated(option.listName | listName) }}
           } @else {
             {{ option.name }}

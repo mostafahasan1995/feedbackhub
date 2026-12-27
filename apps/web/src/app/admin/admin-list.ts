@@ -11,7 +11,8 @@ import {
   untracked,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { PluralPipe } from '../i18n/pipes';
+import { ApiError } from '../api/api-error';
+import { Named, PluralPipe } from '../i18n/pipes';
 import { Confirm } from '../layout/confirm';
 import { Icon } from '../layout/icon';
 import { KeepFocus } from '../layout/keep-focus';
@@ -43,8 +44,9 @@ export class AdminList {
 
   protected readonly colours = COLOURS;
   protected readonly isStatus = computed(() => this.kind() === 'statuses');
-  /** The translation key of the message under "New category". */
+  /** The translation keys of the messages under "New category" and its Arabic name. */
   protected readonly addError = signal('');
+  protected readonly addArabicError = signal('');
   protected readonly adding = signal(false);
 
   /** The id of the row that the question is about. */
@@ -59,15 +61,20 @@ export class AdminList {
   }
 
   protected checkName(own?: string): (name: string) => Refusal | undefined {
-    return (name) => {
-      const plain = (text: string) => text.normalize('NFC').toLowerCase();
-      if (!name) return { text: 'lists.nameMissing' };
-      if ([...name].length > LONGEST) return { text: 'lists.nameLong' };
-      const used = this.store
-        .shown()
-        ?.some((item) => item.id !== own && plain(item.name) === plain(name));
-      return used ? { text: 'lists.nameUsed' } : undefined;
-    };
+    return (name) => (name ? this.check('name', name, own) : { text: 'lists.nameMissing' });
+  }
+
+  protected checkArabicName(own?: string): (name: string) => Refusal | undefined {
+    return (name) => this.check('nameAr', name, own);
+  }
+
+  private check(field: keyof Named, name: string, own?: string): Refusal | undefined {
+    const plain = (text: string | null) => (text ?? '').normalize('NFC').toLowerCase();
+    if ([...name].length > LONGEST) return { text: 'lists.nameLong' };
+    const used =
+      name !== '' &&
+      this.store.shown()?.some((item) => item.id !== own && plain(item[field]) === plain(name));
+    return used ? { text: `lists.${field}Used` } : undefined;
   }
 
   protected readonly checkProgress = (text: string): Refusal | undefined => {
@@ -77,26 +84,40 @@ export class AdminList {
       : { text: 'lists.progressWrong' };
   };
 
-  protected add(event: Event, field: HTMLInputElement): void {
+  protected add(event: Event, field: HTMLInputElement, arabicField: HTMLInputElement): void {
     event.preventDefault();
     if (this.adding()) return;
-    const name = field.value.trim();
+    const [name, nameAr] = [field.value.trim(), arabicField.value.trim()];
     this.addError.set(this.checkName()(name)?.text ?? '');
-    if (this.addError()) {
-      field.focus();
+    this.addArabicError.set(this.checkArabicName()(nameAr)?.text ?? '');
+    if (this.addError() || this.addArabicError()) {
+      (this.addError() ? field : arabicField).focus();
       return;
     }
-    const written = field.value;
+    const written = [field, arabicField].map((one) => ({ one, text: one.value }));
     this.adding.set(true);
     this.store.add(
-      { name, ...(this.isStatus() ? { color: 'grey' as const, progress: 0 } : {}) },
+      {
+        name,
+        ...(nameAr && { nameAr }),
+        ...(this.isStatus() && { color: 'grey' as const, progress: 0 }),
+      },
       (error) => {
         this.adding.set(false);
-        if (error) this.addError.set('lists.notAdded');
+        if (error) this.refuse(error);
         // Unless the admin is already writing the next one.
-        else if (field.value === written) field.value = '';
+        else for (const { one, text } of written) if (one.value === text) one.value = '';
       },
     );
+  }
+
+  /** The API knows better: another admin was faster, or it takes less than this page does. */
+  private refuse({ code, fields }: ApiError): void {
+    let arabic = '';
+    if (code === 'name_ar_taken') arabic = 'lists.nameArUsed';
+    else if ('nameAr' in fields) arabic = 'lists.nameArWrong';
+    this.addArabicError.set(arabic);
+    if (!arabic || 'name' in fields) this.addError.set('lists.notAdded');
   }
 
   protected move(id: string, by: 1 | -1): void {

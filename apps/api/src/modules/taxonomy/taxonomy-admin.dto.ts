@@ -31,9 +31,17 @@ export class AdminStatusDto extends StatusDto {
   requestCount: number;
 }
 
+const length = { min: 1, max: 24 };
+
 export class CreateCategoryDto {
-  @Text({ min: 1, max: 24 }, { example: 'Bug' })
+  @Text(length, { example: 'Bug' })
   name: string;
+
+  @Text(
+    { ...length, optional: true, nullable: true },
+    { example: 'خطأ', description: 'null or an empty text removes it' },
+  )
+  nameAr?: string | null;
 }
 
 export class CreateStatusDto extends CreateCategoryDto {

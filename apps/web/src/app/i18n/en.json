@@ -285,13 +285,19 @@
     "statusesText": "The steps a request goes through, in this order. The filled circle shows how far along it is, in percent. Without a number the request is closed without work.",
     "new_categories": "New category",
     "new_statuses": "New status",
+    "newAr_categories": "Arabic name of the new category",
+    "newAr_statuses": "Arabic name of the new status",
     "add": "Add",
+    "nameAr": "Arabic name",
     "nameOf": "Name of {{name}}",
+    "nameArOf": "Arabic name of {{name}}",
     "colourOf": "Colour of {{name}}",
     "progressOf": "Progress of {{name}} in percent",
     "nameMissing": "Enter a name first.",
     "nameLong": "Use up to 24 characters.",
     "nameUsed": "That name is already used.",
+    "nameArUsed": "That Arabic name is already used.",
+    "nameArWrong": "Write an Arabic name that people can see.",
     "progressWrong": "Use 0 to 100, or nothing.",
     "notAdded": "Not added yet. Try again.",
     "requests": {
@@ -328,17 +334,5 @@
     "green": "Green",
     "teal": "Teal",
     "grey": "Grey"
-  },
-  "names": {
-    "bug": "Bug",
-    "feature": "Feature",
-    "improvement": "Improvement",
-    "question": "Question",
-    "new": "New",
-    "underReview": "Under review",
-    "planned": "Planned",
-    "inProgress": "In progress",
-    "done": "Done",
-    "declined": "Declined"
   }
 }

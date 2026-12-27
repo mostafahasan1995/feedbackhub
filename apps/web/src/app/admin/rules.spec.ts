@@ -91,7 +91,7 @@ describe('Rules and features', () => {
     expect(app.focused).toBe('Admin');
   });
 
-  it('says the built-in names of the list defaults in Arabic on the Arabic page', async () => {
+  it('says the Arabic names in the list defaults on the Arabic page', async () => {
     await open();
     await app.speak('ar');
     expect(app.texts('#status option')).toEqual(['كل الحالات', '\u2068جديد\u2069']);

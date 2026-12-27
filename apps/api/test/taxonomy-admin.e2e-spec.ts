@@ -17,6 +17,7 @@ const nowhere = '99999999-0000-4000-8000-000000000001';
 interface Item {
   id: string;
   name: string;
+  nameAr: string | null;
   isActive: boolean;
   isDefault?: boolean;
   requestCount: number;
@@ -170,6 +171,203 @@ describe('categories and statuses', () => {
       expect(
         answers.map(({ status }) => status).toSorted((a, b) => a - b),
       ).toEqual([201, 409, 409, 409]);
+    });
+
+    describe('the Arabic name', () => {
+      const nameAr = async (id: string) =>
+        (await list(kind)).find((item) => item.id === id)?.nameAr;
+
+      it('is null when a new one has none', async () => {
+        for (const [index, none] of [
+          {},
+          { nameAr: null },
+          { nameAr: '' },
+          { nameAr: ' ' },
+        ].entries()) {
+          const { status, body } = await add(kind, {
+            name: `Fresh ${index}`,
+            ...none,
+            ...extra,
+          });
+          expect([status, body.nameAr]).toEqual([201, null]);
+        }
+      });
+
+      it('comes with a new one, and is in every answer', async () => {
+        const { status, body } = await add(kind, {
+          name: 'Praise',
+          nameAr: ' مديح ',
+          ...extra,
+        });
+        expect([status, body.nameAr]).toEqual([201, 'مديح']);
+        expect(await nameAr(body.id)).toBe('مديح');
+        expect((await bootstrap())[kind].at(-1)).toMatchObject({
+          name: 'Praise',
+          nameAr: 'مديح',
+        });
+        const id = await addRequest(prisma, {
+          title: 'With an Arabic name',
+          [field]: body.id,
+        });
+        const one = await send('get', `/api/requests/${id}`, alice);
+        const all = await send('get', '/api/requests', alice);
+        const edited = await send('patch', `/api/requests/${id}`, alice, {
+          title: 'Edited request',
+        });
+        const triaged = await send(
+          'patch',
+          `/api/admin/requests/${id}`,
+          admin,
+          {
+            pinned: true,
+          },
+        );
+        for (const request of [
+          one.body,
+          all.body.items[0],
+          edited.body,
+          triaged.body,
+        ])
+          expect(request[field]).toMatchObject({
+            id: body.id,
+            name: 'Praise',
+            nameAr: 'مديح',
+          });
+      });
+
+      it.each([null, '', '  '])('is removed by %j', async (none) => {
+        const before = await nameAr(used);
+        expect(before).toBeTruthy();
+        // Only what is sent changes.
+        const renamed = await patch(kind, used, { name: 'Renamed' });
+        expect(renamed.body).toMatchObject({ name: 'Renamed', nameAr: before });
+        const removed = await patch(kind, used, { nameAr: none });
+        expect(removed.status).toBe(200);
+        expect(removed.body).toMatchObject({ name: 'Renamed', nameAr: null });
+        const id = await addRequest(prisma, {
+          title: 'Without one',
+          [field]: used,
+        });
+        const { body } = await send('get', `/api/requests/${id}`, alice);
+        expect(body[field].nameAr).toBeNull();
+        // Many rows can be without one.
+        const [other] = (await list(kind)).filter(({ id }) => id !== used);
+        expect((await patch(kind, other.id, { nameAr: none })).status).toBe(
+          200,
+        );
+      });
+
+      it.each([
+        'ش'.repeat(24),
+        '😀'.repeat(24),
+        '{{name}}',
+        'constructor',
+        '<b>',
+      ])('takes "%s" as it is', async (text) => {
+        const { status, body } = await patch(kind, used, { nameAr: text });
+        expect([status, body.nameAr]).toEqual([200, text]);
+      });
+
+      it.each<unknown>([
+        'ش'.repeat(25),
+        '\u200b',
+        'a\0b',
+        7,
+        false,
+        ['مديح'],
+        {},
+      ])('refuses %j', async (wrong) => {
+        const before = await list(kind);
+        const changed = await patch(kind, used, { nameAr: wrong });
+        const added = await add(kind, {
+          name: 'New one',
+          nameAr: wrong,
+          ...extra,
+        });
+        for (const { status, body } of [changed, added]) {
+          expect([status, body.code]).toEqual([400, 'validation_failed']);
+          expect(body.errors[0].field).toBe('nameAr');
+        }
+        expect(await list(kind)).toEqual(before);
+      });
+
+      it('is there once in a list, whatever its capitals and bytes are', async () => {
+        const [first, second] = await list(kind);
+        await patch(kind, second.id, { nameAr: 'Caf\u00e9', isActive: false });
+        for (const nameAr of ['Caf\u00e9', ' CAFE\u0301 ']) {
+          const added = await add(kind, { name: 'Fresh', nameAr, ...extra });
+          const changed = await patch(kind, first.id, { nameAr });
+          for (const { status, body } of [added, changed])
+            expect([status, body.code]).toEqual([409, 'name_ar_taken']);
+        }
+        expect(await nameAr(first.id)).toBe(first.nameAr);
+        // Its own one in other capitals is no duplicate, and the other list has its own names.
+        const own = await patch(kind, second.id, { nameAr: 'CAF\u00c9' });
+        expect(own.status).toBe(200);
+        const other =
+          kind === 'categories'
+            ? add('statuses', {
+                name: 'X',
+                nameAr: 'Café',
+                color: 'teal',
+                progress: 1,
+              })
+            : add('categories', { name: 'X', nameAr: 'Café' });
+        expect((await other).status).toBe(201);
+      });
+
+      it('may be the same as an English name, also of another row', async () => {
+        const [first, second] = await list(kind);
+        const changed = await patch(kind, first.id, { nameAr: second.name });
+        expect([changed.status, changed.body.nameAr]).toEqual([
+          200,
+          second.name,
+        ]);
+        const added = await add(kind, {
+          name: 'Fresh',
+          nameAr: first.name,
+          ...extra,
+        });
+        expect([added.status, added.body.nameAr]).toEqual([201, first.name]);
+      });
+
+      it('is given once, also when several admins do it at the same moment', async () => {
+        const [first, second] = await list(kind);
+        const answers = await Promise.all([
+          ...['One', 'Two', 'Three'].map((name) =>
+            add(kind, { name, nameAr: 'توأم', ...extra }),
+          ),
+          patch(kind, first.id, { nameAr: 'توأم' }),
+          patch(kind, second.id, { nameAr: 'توأم' }),
+        ]);
+        const refused = answers.filter(({ status }) => status === 409);
+        expect(refused.map(({ body }) => body.code)).toEqual(
+          Array(4).fill('name_ar_taken'),
+        );
+        const twins = (await list(kind)).filter(
+          (item) => item.nameAr === 'توأم',
+        );
+        expect(twins).toHaveLength(1);
+      });
+
+      it('is not for a user to give', async () => {
+        const before = await list(kind);
+        const added = await send('post', `/api/admin/${kind}`, alice, {
+          name: 'Praise',
+          nameAr: 'مديح',
+          ...extra,
+        });
+        const changed = await send(
+          'patch',
+          `/api/admin/${kind}/${used}`,
+          alice,
+          {
+            nameAr: 'مديح',
+          },
+        );
+        expect([added.status, changed.status]).toEqual([403, 403]);
+        expect(await list(kind)).toEqual(before);
+      });
     });
 
     it('takes a new order, and only a whole one', async () => {
