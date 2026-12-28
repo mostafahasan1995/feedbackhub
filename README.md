@@ -157,7 +157,7 @@ The last command keeps running: end it with Ctrl+C when all pods are ready, afte
 - `k3d cluster delete fh` removes everything.
 
 ### A released version
-The current release is `v1.0.0`, the first was `v0.3.0`, and `git tag` lists them all. Each tag has its images in GitHub's registry. They are public: no sign-in is needed. A tag runs the app as it was at that tag, and its own README describes it. Check out the tag, set `VERSION` in `.env` to it, for example `VERSION=v1.0.0`, and run:
+The current release is `v1.0.1`, the first was `v0.3.0`, and `git tag` lists them all. Each tag has its images in GitHub's registry. They are public: no sign-in is needed. A tag runs the app as it was at that tag, and its own README describes it. Check out the tag, set `VERSION` in `.env` to it, for example `VERSION=v1.0.1`, and run:
 
 ```
 docker compose -f compose.yaml -f deploy/compose/compose.release.yaml --profile full up -d --wait
