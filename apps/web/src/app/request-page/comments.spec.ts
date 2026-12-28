@@ -1,5 +1,5 @@
 import { RealApp, textOf } from '../../testing/real-app';
-import { ALICE, BOB, comment, feedbackRequest } from '../../testing/requests';
+import { ALICE, BOB, comment, commentPage, feedbackRequest } from '../../testing/requests';
 
 const LIST = 'GET /api/requests/r1/comments';
 const POST = 'POST /api/requests/r1/comments';
@@ -18,7 +18,7 @@ describe('Comments', () => {
   async function open(comments = [comment(), comment({ id: 'k2', author: ALICE, body: 'Mine' })]) {
     app = await RealApp.open('/requests/r1');
     await app.answer('GET /api/requests/r1', feedbackRequest({ commentCount: comments.length }));
-    await app.answer(LIST, comments);
+    await app.answer(LIST, commentPage(comments));
   }
 
   it('shows them as the API sends them, as plain text', async () => {
@@ -50,7 +50,7 @@ describe('Comments', () => {
     expect(textOf(app.find('app-comments .state h2'))).toBe('The comments did not load');
     expect(app.toasts).toEqual([]);
     await app.press('Try again');
-    await app.answer(LIST, []);
+    await app.answer(LIST, commentPage([]));
     expect(heading()).toBe('No comments yet');
     expect(app.focused).not.toBe('nothing');
     expect(field('comment-new')).not.toBeNull();
@@ -114,7 +114,7 @@ describe('Comments', () => {
         settings: { 'comments.requireApproval': on },
       });
       await app.answer('GET /api/requests/r1', feedbackRequest({ commentCount: 1 }));
-      await app.answer(LIST, [comment(), waits]);
+      await app.answer(LIST, commentPage([comment(), waits]));
     }
 
     it('marks what waits, and does not count it', async () => {
@@ -280,6 +280,156 @@ describe('Comments', () => {
       await app.press('Cancel', 'app-comments app-confirm');
       expect(app.focused).toBe('Delete this comment');
       await app.expectNoCall();
+    });
+  });
+
+  describe('in pages', () => {
+    const NEXT = 'place 1';
+    const minute = (number: number) => new Date(Date.UTC(2026, 0, 1, 0, number)).toISOString();
+    const numbered = (from: number, to: number, own = {}) =>
+      Array.from({ length: to - from + 1 }, (_, index) => {
+        const number = String(from + index).padStart(2, '0');
+        return comment({
+          id: `c${number}`,
+          body: `Number ${number}`,
+          createdAt: minute(from + index),
+          ...own,
+        });
+      });
+    const texts = (from: number, to: number) => numbered(from, to).map(({ body }) => body);
+    const status = () => textOf(app.find('app-comments [role="status"]'));
+    const mine = (own = {}) =>
+      comment({ id: 'c99', author: ALICE, body: 'My new one', createdAt: minute(99), ...own });
+
+    beforeEach(async () => {
+      app = await RealApp.open('/requests/r1');
+      await app.answer('GET /api/requests/r1', feedbackRequest({ commentCount: 25 }));
+      const { request } = await app.answer(
+        LIST,
+        commentPage(numbered(1, 10), { total: 25, next: NEXT }),
+      );
+      expect(request.params.keys()).toEqual([]);
+    });
+
+    it('shows the first page, the number of all, and more on request', async () => {
+      expect(bodies()).toEqual(texts(1, 10));
+      expect(heading()).toBe('25 comments');
+      expect(status()).toBe('');
+
+      app.control('Load more').focus();
+      app.control('Load more').click();
+      app.control('Load more').click();
+      await app.settled();
+      expect(app.control('Load more').getAttribute('aria-disabled')).toBe('true');
+      const second = commentPage(numbered(11, 20), { total: 25, next: 'place 2' });
+      const { request } = await app.answer(LIST, second);
+      expect(request.params.get('after')).toBe(NEXT);
+      expect(bodies()).toEqual(texts(1, 20));
+      expect(status()).toBe('Comments shown: 20 of 25');
+      expect(document.activeElement?.id).toBe('comment-c11');
+
+      await app.press('Load more');
+      const last = await app.answer(LIST, commentPage(numbered(21, 25), { total: 25 }));
+      expect(last.request.params.get('after')).toBe('place 2');
+      expect(bodies()).toEqual(texts(1, 25));
+      expect(heading()).toBe('25 comments');
+      expect(app.texts('app-comments .more button')).toEqual([]);
+      expect(document.activeElement?.id).toBe('comment-c21');
+      await app.expectNoCall();
+    });
+
+    it('leaves the focus where the user has put it meanwhile', async () => {
+      await app.press('Load more');
+      field('comment-new').focus();
+      await app.answer(LIST, commentPage(numbered(11, 20), { total: 25, next: 'place 2' }));
+      expect(document.activeElement).toBe(field('comment-new'));
+    });
+
+    it('moves the focus to the heading when there was nothing more', async () => {
+      await app.press('Load more');
+      await app.answer(LIST, commentPage([], { total: 9 }));
+      expect(app.focused).toBe('10 comments');
+      expect(status()).toBe('Comments shown: 10 of 10');
+    });
+
+    it('shows a new one at once, and once, in its place when all are there', async () => {
+      await app.fill('#comment-new', 'My new one');
+      await app.press('Post comment');
+      await app.answer(POST, mine(), 201);
+      expect(bodies()).toEqual([...texts(1, 10), 'My new one']);
+      expect(heading()).toBe('26 comments');
+
+      await app.press('Load more');
+      // Somebody else was a moment quicker.
+      const rest = [...numbered(11, 25), comment({ id: 'c98', createdAt: minute(98) }), mine()];
+      await app.answer(LIST, commentPage(rest, { total: 27 }));
+      expect(bodies()).toEqual([...texts(1, 25), 'A comment', 'My new one']);
+      expect(heading()).toBe('27 comments');
+    });
+
+    it('does not show it twice when the page is quicker than the answer', async () => {
+      await app.fill('#comment-new', 'My new one');
+      await app.press('Post comment');
+      const post = await app.call(POST);
+      await app.press('Load more');
+      await app.answer(LIST, commentPage([...numbered(11, 25), mine()], { total: 26 }));
+      post.flush(mine(), { status: 201, statusText: 'x' });
+      await app.settled();
+      expect(bodies()).toEqual([...texts(1, 25), 'My new one']);
+      expect(heading()).toBe('26 comments');
+    });
+
+    it('asks again when something has changed while a page was on its way', async () => {
+      await app.fill('#comment-new', 'My new one');
+      await app.press('Post comment');
+      await app.answer(POST, mine(), 201);
+      await app.press('Load more');
+      const late = await app.call(LIST);
+      await app.press('Delete this comment');
+      await app.press('Delete comment');
+      await app.answer('DELETE /api/comments/c99', null, 204);
+      expect(late.cancelled).toBe(true);
+      await app.answer(LIST, commentPage(numbered(11, 25), { total: 25 }));
+      expect(bodies()).toEqual(texts(1, 25));
+      expect(heading()).toBe('25 comments');
+    });
+
+    it('does not count what waits, before and after everything is loaded', async () => {
+      await app.fill('#comment-new', 'My new one');
+      await app.press('Post comment');
+      const waits = mine({ status: 'pending' });
+      await app.answer(POST, waits, 201);
+      expect(heading()).toBe('25 comments');
+      await app.press('Load more');
+      await app.answer(LIST, commentPage([...numbered(11, 25), waits], { total: 26 }));
+      expect(heading()).toBe('25 comments');
+    });
+
+    it.each([
+      [0, 'No connection. Check your network and try again.'],
+      [500, 'Something went wrong on our side. Try again in a moment.'],
+    ])('keeps what is loaded after the error %i, and tries again', async (code, message) => {
+      await app.press('Load more');
+      if (code) await app.fail(LIST, code);
+      else {
+        (await app.call(LIST)).error(new ProgressEvent('error'));
+        await app.settled();
+      }
+      expect(status()).toBe(message);
+      expect(app.toasts).toEqual([]);
+      expect(bodies()).toEqual(texts(1, 10));
+      expect(app.focused).toBe('Load more');
+      await app.press('Load more');
+      expect(status()).toBe('');
+      await app.answer(LIST, commentPage(numbered(11, 25), { total: 25 }));
+      expect(bodies()).toEqual(texts(1, 25));
+    });
+
+    it('says in Arabic too how many there are', async () => {
+      await app.speak('ar');
+      await app.press('تحميل المزيد');
+      await app.answer(LIST, commentPage(numbered(11, 20), { total: 25, next: 'place 2' }));
+      expect(status()).toBe('التعليقات المعروضة: 20 من 25');
     });
   });
 

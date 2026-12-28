@@ -10,10 +10,13 @@ import {
   input,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { finalize } from 'rxjs';
 import { ApiError } from '../api/api-error';
+import { messageFor } from '../api/error-interceptor';
 import { Session } from '../auth/session';
 import { BootstrapStore } from '../bootstrap/bootstrap-store';
 import { AgoPipe, PluralPipe } from '../i18n/pipes';
@@ -59,11 +62,15 @@ export class Comments {
   private readonly requestId = computed(() => this.request().id);
 
   /** Without those that wait. Until the comments are there, the number that came with the request. */
-  protected readonly count = computed(
-    () =>
-      this.store.value()?.filter(({ status }) => status === 'visible').length ??
-      this.request().commentCount,
-  );
+  protected readonly count = computed(() => this.store.count(this.request().commentCount));
+  protected readonly moreError = computed(() => {
+    const error = this.store.moreError();
+    return error && messageFor(error);
+  });
+  private readonly moreButton = viewChild<ElementRef<HTMLElement>>('more');
+  /** What a screen reader says after "Load more". */
+  protected readonly loaded = signal<{ shown: number; total: number } | undefined>(undefined);
+
   /** The user's comments wait for an admin. */
   protected readonly approval = computed(
     () => !this.session.isAdmin && this.bootstrap.data()?.settings['comments.requireApproval'],
@@ -90,7 +97,16 @@ export class Comments {
   constructor() {
     effect(() => {
       const id = this.requestId();
-      untracked(() => this.store.load(id));
+      untracked(() => {
+        this.loaded.set(undefined);
+        this.store.load(id);
+      });
+    });
+    this.store.arrived.pipe(takeUntilDestroyed()).subscribe(({ first, shown, total }) => {
+      this.loaded.set({ shown, total });
+      // The keyboard goes on with what is new, unless the user is somewhere else by now.
+      if (first && document.activeElement === this.moreButton()?.nativeElement)
+        this.focus(`comment-${first}`);
     });
   }
 

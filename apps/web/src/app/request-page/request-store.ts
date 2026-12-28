@@ -22,13 +22,15 @@ export class RequestStore extends Loader<string, FeedbackRequest> {
       ),
     );
     votes.changed.pipe(takeUntilDestroyed()).subscribe(({ id, votes }) => this.change(id, votes));
-    inject(RequestsApi)
-      .saved.pipe(takeUntilDestroyed())
-      .subscribe(({ id, change }) => {
-        this.change(id, change);
-        // The answer that is on its way may have left the server before the save.
-        if (this.busy() && this.query === id) this.load(id);
-      });
+    const api = inject(RequestsApi);
+    api.gone.pipe(takeUntilDestroyed()).subscribe(({ id, error }) => {
+      if (this.value()?.id === id) this.fail(error);
+    });
+    api.saved.pipe(takeUntilDestroyed()).subscribe(({ id, change }) => {
+      this.change(id, change);
+      // The answer that is on its way may have left the server before the save.
+      if (this.busy() && this.query === id) this.load(id);
+    });
   }
 
   /** Puts what has changed on the screen, if it still shows this request. */

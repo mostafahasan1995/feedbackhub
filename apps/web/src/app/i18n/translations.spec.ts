@@ -2,7 +2,7 @@ import { ApplicationInitStatus } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { TRANSLOCO_LOADER, TranslocoService } from '@jsverse/transloco';
 import { RealApp, textOf } from '../../testing/real-app';
-import { feedbackRequest, requestPage } from '../../testing/requests';
+import { commentPage, feedbackRequest, requestPage } from '../../testing/requests';
 import en from './en.json';
 import { provideTranslations } from './translations';
 
@@ -31,7 +31,7 @@ describe('Text of a user inside a translation', () => {
     const app = await RealApp.open('/requests/r1');
     await app.answer('GET /api/requests/r1', feedbackRequest({ title }));
     expect(app.find('.vote.big')?.getAttribute('aria-label')).toBe(`Upvote: ${title}, 2 votes`);
-    await app.answer('GET /api/requests/r1/comments', []);
+    await app.answer('GET /api/requests/r1/comments', commentPage([]));
   });
 
   it.each(['{{name}}', '{{when}}'])('stays as it is in a name: %s', async (displayName) => {

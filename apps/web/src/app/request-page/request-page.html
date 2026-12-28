@@ -1,5 +1,7 @@
 <div class="wrap page" appKeepFocus>
-  <a class="link" routerLink="/"><app-icon name="back" />{{ 'request.all' | transloco }}</a>
+  <a class="link" routerLink="/" [queryParams]="lastView.address()"
+    ><app-icon name="back" />{{ 'request.all' | transloco }}</a
+  >
   @if (store.value(); as request) {
     <div class="two">
       <div>

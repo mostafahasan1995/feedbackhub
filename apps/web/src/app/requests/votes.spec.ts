@@ -1,6 +1,6 @@
 import { reducedMotion } from '../../testing/browser';
 import { RealApp } from '../../testing/real-app';
-import { feedbackRequest, requestPage } from '../../testing/requests';
+import { commentPage, feedbackRequest, requestPage } from '../../testing/requests';
 
 const PUT = 'PUT /api/requests/r1/vote';
 const DELETE = 'DELETE /api/requests/r1/vote';
@@ -88,7 +88,7 @@ describe('Votes', () => {
   it('works on the request page, and survives leaving it', async () => {
     app = await RealApp.open('/requests/r1');
     await app.answer('GET /api/requests/r1', feedbackRequest());
-    await app.answer('GET /api/requests/r1/comments', []);
+    await app.answer('GET /api/requests/r1/comments', commentPage([]));
     await press();
     expect(shown()).toEqual(['3', 'true']);
     expect(app.texts('.dl dd')[2]).toBe('3');
@@ -129,7 +129,7 @@ describe('Votes', () => {
     await press();
     await app.press('Dark mode for the reports', '.item');
     await app.answer('GET /api/requests/r1', feedbackRequest());
-    await app.answer('GET /api/requests/r1/comments', []);
+    await app.answer('GET /api/requests/r1/comments', commentPage([]));
     expect(shown()).toEqual(['3', 'true']);
     await app.fail(PUT, 503);
     expect(shown()).toEqual(['2', 'false']);
