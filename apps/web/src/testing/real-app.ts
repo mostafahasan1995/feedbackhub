@@ -48,8 +48,6 @@ export class RealApp {
     url: string,
     { roles = ['user'], settings, data, bootstrapStatus = 200, open = [] }: Options = {},
   ) {
-    // Before the import: Keycloak binds its methods when the configuration creates it.
-    Keycloak.prototype.init = async () => true;
     const { appConfig } = await import('../app/app.config');
     localStorage.clear();
     window.scrollTo = () => undefined;

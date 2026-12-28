@@ -4,7 +4,6 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import Keycloak from 'keycloak-js';
-import type { MockInstance } from 'vitest';
 import { bootstrapData } from '../testing/bootstrap-data';
 import { fakeKeycloak } from '../testing/fake-keycloak';
 import index from '../index.html' with { loader: 'text' };
@@ -17,18 +16,16 @@ describe('the app with its real configuration', () => {
   let backend: HttpTestingController;
   let router: Router;
   let appConfig: ApplicationConfig;
-  let init: MockInstance<Keycloak['init']>;
   const keycloak = fakeKeycloak();
 
   beforeAll(async () => {
-    // Keycloak binds its methods when it is created, and the configuration creates it on import.
-    init = vi.spyOn(Keycloak.prototype, 'init').mockResolvedValue(true);
     ({ appConfig } = await import('./app.config'));
   });
 
   beforeEach(async () => {
     localStorage.clear();
-    init.mockClear();
+    keycloak.init.mockClear();
+    keycloak.login.mockClear();
     keycloak.logout.mockClear();
     window.scrollTo = vi.fn();
     TestBed.configureTestingModule({
@@ -42,7 +39,6 @@ describe('the app with its real configuration', () => {
     backend = TestBed.inject(HttpTestingController);
     router = TestBed.inject(Router);
   });
-  afterAll(() => init.mockRestore());
 
   async function open(url = '/') {
     fixture = TestBed.createComponent(App);
@@ -82,9 +78,43 @@ describe('the app with its real configuration', () => {
     });
 
   it('asks Keycloak for a sign-in with PKCE before it starts', () => {
-    expect(init).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ onLoad: 'login-required', pkceMethod: 'S256' }),
+    expect(keycloak.init).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ pkceMethod: 'S256' }),
     );
+    // With it, Keycloak would leave the page as soon as the session has ended.
+    expect(keycloak.init).not.toHaveBeenCalledWith(
+      expect.objectContaining({ onLoad: expect.anything() }),
+    );
+    expect(keycloak.login).not.toHaveBeenCalled();
+  });
+
+  describe('the start', () => {
+    const start = () => {
+      TestBed.resetTestingModule().configureTestingModule({
+        providers: [...appConfig.providers, { provide: Keycloak, useValue: keycloak }],
+      });
+      return TestBed.inject(ApplicationInitStatus);
+    };
+
+    it('goes to the sign-in page and waits there when nobody is signed in', async () => {
+      keycloak.init.mockResolvedValueOnce(false);
+      // The browser is leaving the page.
+      keycloak.login.mockReturnValueOnce(new Promise(() => undefined));
+      const status = start();
+      await vi.waitFor(() => expect(keycloak.login).toHaveBeenCalledOnce());
+      expect(status.done).toBe(false);
+    });
+
+    it('goes on without a sign-in when Keycloak fails, and does not try for ever', async () => {
+      const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      keycloak.init.mockRejectedValueOnce({ error: 'access_denied' });
+      const status = start();
+      await status.donePromise;
+      expect(status.done).toBe(true);
+      expect(keycloak.login).not.toHaveBeenCalled();
+      expect(log).toHaveBeenCalledOnce();
+      log.mockRestore();
+    });
   });
 
   it('loads theme-init.js in the head, and lets it block', () => {
