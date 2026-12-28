@@ -106,6 +106,15 @@ The rules in the database:
 - Deleting a user removes their votes and keeps their requests and comments without an author (`SET NULL`). Deleting a request removes its votes and comments (`CASCADE`). A category or status that is in use cannot be deleted (`RESTRICT`).
 - Counts are computed on read. A stored counter would be faster, and wrong after the first missed update.
 
+The search in Arabic (added on 28 December 2026 for [T-36](docs/ai-log/T-36.md); the reasons were written by an agent):
+- People often leave out the hamza, the vowel signs and the tatweel, or type ه for ة and ي for ى. So the search compares both sides after the same rule: the stored text, and the words that somebody types. A rule on one side only would lose the texts that are written like the words.
+- The rule is one function in the database, `search_text`. A copy in the API could get out of step with the index.
+- The index is on the results of this function. That works only because the function is immutable: the same text gives the same result at any time, on any setting. If the rule ever changes, the index has to be built again in the same migration.
+- The other option was a second column that the database fills by itself. It would hold every text twice, and Prisma would have to know a column that nobody may write.
+- Prisma cannot describe such an index, so it is only in the migration. Checked: `prisma migrate dev` and `prisma migrate diff` find no difference and leave it alone.
+- The stored text and the answers stay as they were written. The similar requests compare the titles as before, with an index of their own.
+- The cost: a word of one or two letters cannot use the index, as before, and comparing an Arabic text is slower with the rule than without. A text of only ASCII signs is left out of the rule, so it is as fast as it was. An English text with one other sign, for example ’ or é, is not left out, and pays the same price.
+
 The daily limit counts the user's requests that still exist, so deleting one frees a place. The limit protects the board from being flooded, and a deleted request does not flood it. Counting deleted ones too would need a record of them.
 
 **Cost.** Some queries and constraints need hand-written SQL. `prisma migrate dev` needs an empty shadow database to compare with. We gave it its own, `feedbackhub_shadow`: the other way is the right to create databases, which the running app never needs. The Prisma CLI is in the API image, because the image runs the migrations: together with what it installs, it is the largest part of the image.
@@ -220,12 +229,13 @@ The reasons in this entry were written by an agent. The owner read a summary of 
 
 **Options considered.** Only our data, or the Keycloak account too. The requests and comments: delete them, or keep them without a name. The order: Keycloak first, or our database first.
 
-**Choice.** Both are deleted, in one step. Our rows go inside a transaction, Keycloak is asked at its end, and only its yes commits it. Votes, settings, the used invitation and waiting emails go with the user. Requests and comments stay, as "Deleted user". Only the id stays in `deleted_users`. An admin cannot delete their own account in the app.
+**Choice.** Both are deleted, in one step. Our rows go inside a transaction, Keycloak is asked at its end, and only its yes commits it. Votes, settings, the used invitation and waiting emails go with the user. An invitation that is still open for the address goes too, when the token says that the address is confirmed. Requests and comments stay, as "Deleted user". Only the id stays in `deleted_users`. An admin cannot delete their own account in the app.
 
 **Why.**
 - Other people have voted on and answered these texts. Removing them would take away part of what others wrote.
 - When Keycloak does not answer, nothing has happened and the person can try again. The other order could leave data without an account that can reach it.
 - Without the list of deleted ids, the next request with the old token would look like a first sign-in and create the user again.
+- An open invitation holds the address of a person who has left. The app reads the address from the token of this call. Without the confirmation, somebody could register with the address of another person and delete that person's invitation (added on 28 December 2026 for [T-36](docs/ai-log/T-36.md)).
 
 **Cost.** The transaction is open during the calls to Keycloak, five seconds at most. When Keycloak has said yes and the commit then fails, the sign-in is gone and the data is still there. The person can delete it again as long as their token lives; after that somebody has to do it by hand. A name inside a text stays: the app cannot know it.
 

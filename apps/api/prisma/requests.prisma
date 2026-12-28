@@ -22,8 +22,10 @@ model Request {
   @@index([categoryId])
   @@index([statusId])
   @@index([authorId, createdAt])
-  // Needs the extension pg_trgm. The search looks inside words.
-  @@index([title(ops: raw("gin_trgm_ops")), description(ops: raw("gin_trgm_ops"))], type: Gin, map: "requests_search_idx")
+  // For the similar requests. Needs the extension pg_trgm.
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "requests_similar_idx")
+  // The index of the search, requests_search_idx, is only in the migration "arabic_search": it is on
+  // search_text(title) and search_text(description), and Prisma cannot describe that.
   @@map("requests")
 }
 

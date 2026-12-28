@@ -1,7 +1,8 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { PrismaService } from '../src/database/prisma.service.js';
+import { Prisma } from '../src/generated/prisma/client.js';
 import { createTestApp } from './support/app.js';
-import { addRequest, emptyBoard, statuses } from './support/board.js';
+import { addRequest, emptyBoard, planOf, statuses } from './support/board.js';
 import { clientOf } from './support/client.js';
 import { admin, alice, bob } from './support/issuer.js';
 
@@ -63,6 +64,21 @@ describe('GET /api/requests/similar', () => {
         'Export expense reports to PDF',
       ]);
     expect(await titles('zebra')).toEqual([]);
+  });
+
+  it('can use the index', async () => {
+    const query = vi.spyOn(prisma, '$queryRaw');
+    try {
+      await titles('dark mode');
+      const [call] = query.mock.calls as unknown as Parameters<
+        typeof Prisma.sql
+      >[];
+      expect(await planOf(prisma, Prisma.sql(...call))).toContain(
+        'requests_similar_idx',
+      );
+    } finally {
+      query.mockRestore();
+    }
   });
 
   it('answers with five at most', async () => {

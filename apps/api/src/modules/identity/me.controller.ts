@@ -8,6 +8,7 @@ import {
 import { ApiProblem } from '../../common/api-problem.js';
 import {
   type AuthenticatedUser,
+  ConfirmedEmail,
   CurrentUser,
 } from '../../common/auth/index.js';
 import { SettingsService, UpdateOwnSettingsDto } from '../settings/index.js';
@@ -51,8 +52,11 @@ export class MeController {
   @ApiNoContentResponse()
   @ApiProblem(409, 'code "admin_account": an admin cannot leave this way')
   @ApiProblem(502, 'Keycloak did not delete the user, so nothing was deleted')
-  remove(@CurrentUser() user: AuthenticatedUser): Promise<void> {
-    return this.users.remove(user);
+  remove(
+    @CurrentUser() user: AuthenticatedUser,
+    @ConfirmedEmail() confirmedEmail: string | undefined,
+  ): Promise<void> {
+    return this.users.remove(user, confirmedEmail);
   }
 
   /** Null removes the own value, so the app's value counts again. */

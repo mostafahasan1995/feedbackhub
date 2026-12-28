@@ -44,6 +44,7 @@ export class AuthGuard implements CanActivate {
     }
 
     request.user = await this.users.signIn(claims);
+    if (claims.emailVerified) request.confirmedEmail = claims.email;
     return true;
   }
 }

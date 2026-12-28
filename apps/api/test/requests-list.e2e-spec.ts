@@ -1,11 +1,13 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { JWTPayload } from 'jose';
 import { PrismaService } from '../src/database/prisma.service.js';
+import { Prisma } from '../src/generated/prisma/client.js';
 import { createTestApp } from './support/app.js';
 import {
   addRequest,
   categories,
   emptyBoard,
+  planOf,
   statuses,
 } from './support/board.js';
 import { clientOf } from './support/client.js';
@@ -239,6 +241,109 @@ describe('GET /api/requests', () => {
       expect(status).toBe(400);
       expect(body.code).toBe('validation_failed');
       expect(body.errors[0].field).toBe(field);
+    });
+  });
+
+  describe('with Arabic text', () => {
+    const night = 'إضافة الوضع الليلي';
+    const button = 'زر اضافه في القائمة';
+    const calendar = 'A calendar for the team';
+    beforeAll(async () => {
+      await emptyBoard(prisma);
+      await addRequest(prisma, { title: night, createdAt: day(3) });
+      await addRequest(prisma, { title: button, createdAt: day(2) });
+      await addRequest(prisma, {
+        title: calendar,
+        description: 'نحتاج إلى إِضَافَة تقويم، 100% بالعربية',
+        createdAt: day(1),
+      });
+    });
+    const find = (q: string) => titles(`?q=${encodeURIComponent(q)}`);
+
+    // The last one is written with separate signs: alef, then the hamza below it.
+    it.each(['اضافة', 'إضافة', 'إضافةً', 'اضافه', 'إضـــافة', 'ا\u0655ضافة'])(
+      'finds every way to write the word, in title and description, for "%s"',
+      async (q) => {
+        expect(await find(q)).toEqual([night, button, calendar]);
+      },
+    );
+
+    it('sends the text as it was written', async () => {
+      const { items } = await list(`?q=${encodeURIComponent('اضافه تقويم')}`);
+      expect(items).toMatchObject([
+        { description: 'نحتاج إلى إِضَافَة تقويم، 100% بالعربية' },
+      ]);
+    });
+
+    it.each([
+      ['أإآٱ', 'اااا'],
+      ['مستشفى', 'مستشفي'],
+      ['مكتبة', 'مكتبه'],
+      ['مسؤول', 'مسوول'],
+      ['وظائف', 'وظايف'],
+      ['هٰذا', 'هذا'],
+      ['مُدَرِّسٌ', 'مدرس'],
+      ['جميـــل', 'جميل'],
+    ])('counts "%s" and "%s" as the same', async (one, other) => {
+      for (const [stored, typed] of [
+        [one, other],
+        [other, one],
+      ]) {
+        const title = `12345678 ${stored}`;
+        const id = await addRequest(prisma, { title });
+        expect(await find(typed)).toEqual([title]);
+        await prisma.request.delete({ where: { id } });
+      }
+    });
+
+    it('leaves out every sign that is not a letter', async () => {
+      // Tatweel, 064B to 065F and the small alef, each between two letters.
+      const signs = [
+        0x640,
+        ...Array.from({ length: 21 }, (_, i) => 0x64b + i),
+        0x670,
+      ];
+      const title = `ب${signs.map((sign) => `${String.fromCodePoint(sign)}ب`).join('')}`;
+      const id = await addRequest(prisma, { title });
+      expect(await find('ب'.repeat(signs.length + 1))).toEqual([title]);
+      await prisma.request.delete({ where: { id } });
+    });
+
+    it.each(['كتاب', 'اضافة%', 'اضاف_', '%ً%', '\\ً'])(
+      'finds nothing for "%s"',
+      async (q) => {
+        expect(await find(q)).toEqual([]);
+      },
+    );
+
+    it('takes % as a plain sign beside Arabic letters', async () => {
+      expect(await find('100% بالعربيه')).toEqual([calendar]);
+    });
+
+    // Nothing is left to look for, as with an empty q.
+    it.each(['ً', 'َُِّْ', 'ـ'])('filters nothing for only "%s"', async (q) => {
+      expect(await find(q)).toHaveLength(3);
+    });
+
+    it('uses the index, for the rows and for the total', async () => {
+      // In a small table any other index is cheaper.
+      await prisma.$executeRaw`
+        INSERT INTO requests (title, description, category_id, status_id)
+        SELECT 'Filler number ' || n, repeat(md5(n::text), 20),
+          ${categories.bug}::uuid, ${statuses.new}::uuid
+        FROM generate_series(1, 1000) n`;
+      await prisma.$executeRaw`VACUUM ANALYZE requests`;
+      const query = vi.spyOn(prisma, '$queryRaw');
+      expect(await find('اضافه')).toHaveLength(3);
+      const sent = query.mock.calls as unknown as Parameters<
+        typeof Prisma.sql
+      >[];
+      expect(sent).toHaveLength(2);
+      const statements = sent.map((call) => Prisma.sql(...call));
+      for (const statement of statements)
+        expect(await planOf(prisma, statement)).toContain(
+          'requests_search_idx',
+        );
     });
   });
 

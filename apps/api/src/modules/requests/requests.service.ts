@@ -280,8 +280,13 @@ function matching(query: ListRequestsQuery, userId: string): Prisma.Sql {
   if (query.q) {
     // These three signs have a meaning in a pattern.
     const pattern = `%${query.q.replaceAll(/[\\%_]/g, String.raw`\$&`)}%`;
+    // The rule of the database for what counts as the same Arabic text. It leaves these signs
+    // alone. The index is on the same two expressions.
     conditions.push(
-      Prisma.sql`(r.title ILIKE ${pattern} OR r.description ILIKE ${pattern})`,
+      Prisma.sql`(
+        search_text(r.title) ILIKE search_text(${pattern})
+        OR search_text(r.description) ILIKE search_text(${pattern})
+      )`,
     );
   }
   return Prisma.join(conditions, ' AND ');

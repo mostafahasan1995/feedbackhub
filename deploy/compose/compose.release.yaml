@@ -1,6 +1,18 @@
 # Runs a released version: pulls the images from the registry and builds nothing.
 # docker compose -f compose.yaml -f deploy/compose/compose.release.yaml --profile full up -d --wait
+#
+# Every service comes back after a crash and after a restart of the machine, unless somebody has
+# stopped it. Only "migrate" does not: it runs once and ends.
 services:
+  postgres:
+    restart: unless-stopped
+
+  mailpit:
+    restart: unless-stopped
+
+  keycloak:
+    restart: unless-stopped
+
   migrate:
     image: &api ghcr.io/mostafahasan1995/feedbackhub-api:${VERSION:?set it in .env, for example v1.0.0}
     build: !reset null
@@ -8,7 +20,12 @@ services:
   api:
     image: *api
     build: !reset null
+    restart: unless-stopped
 
   web:
     image: ghcr.io/mostafahasan1995/feedbackhub-web:${VERSION:?set it in .env, for example v1.0.0}
     build: !reset null
+    restart: unless-stopped
+
+  gateway:
+    restart: unless-stopped

@@ -20,7 +20,10 @@ export class MeDto {
   own: OwnSettingsDto;
 }
 
+/** The length of a display name. */
+export const nameLength = { min: 2, max: 40 };
+
 export class UpdateMeDto {
-  @Text({ min: 2, max: 40, optional: true }, { example: 'Alice Haddad' })
+  @Text({ ...nameLength, optional: true }, { example: 'Alice Haddad' })
   displayName?: string;
 }

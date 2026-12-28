@@ -156,6 +156,41 @@ describe('invitations', () => {
     expect((await comeIn(person(2))).status).toBe(200);
   });
 
+  // An admin may invite somebody who has an account already.
+  it.each(['carol@example.com', 'CAROL@Example.com'])(
+    'goes with the account of its address when it is still open, for %s',
+    async (email) => {
+      await policy('open');
+      await comeIn(person(1, { email }));
+      for (const address of ['Carol@example.com', 'dave@example.com'])
+        await invite(address);
+      const gone = await send('delete', '/api/me', person(1, { email }));
+      expect(gone.status).toBe(204);
+      expect(await list()).toMatchObject([{ email: 'dave@example.com' }]);
+    },
+  );
+
+  it.each([false, undefined])(
+    'stays when the token says email_verified: %s',
+    async (email_verified) => {
+      await policy('open');
+      const who = person(1, { email_verified });
+      await comeIn(who);
+      await invite('carol@example.com');
+      expect((await send('delete', '/api/me', who)).status).toBe(204);
+      expect(await list()).toMatchObject([{ email: 'carol@example.com' }]);
+    },
+  );
+
+  it('stays when another account has accepted it', async () => {
+    await invite('carol@example.com');
+    await comeIn(person(1));
+    await policy('open');
+    await comeIn(person(2));
+    expect((await send('delete', '/api/me', person(2))).status).toBe(204);
+    expect(await list()).toMatchObject([{ acceptedAt: expect.any(String) }]);
+  });
+
   it('adds one, and lists the newest first', async () => {
     const { status, body } = await invite('  Carol@Example.com ');
     expect(status).toBe(201);
