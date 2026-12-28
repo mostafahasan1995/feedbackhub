@@ -7,11 +7,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { AuthenticatedUser } from '../../common/auth/index.js';
+import { cutToFit } from '../../common/text.js';
 import { PrismaService } from '../../database/prisma.service.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { SettingsService, type SettingValue } from '../settings/index.js';
 import { IdentityAdmin } from './identity-admin.js';
 import { InvitationsService } from './invitations.service.js';
+import { nameLength } from './me.dto.js';
 import { InvalidTokenException, type TokenClaims } from './token.service.js';
 
 class RegistrationRefusedException extends ForbiddenException {
@@ -111,11 +113,7 @@ export class UsersService {
       }
       if (refusal) throw refusal;
       const user = await transaction.user.create({
-        data: {
-          id,
-          email,
-          displayName: claims.name ?? email.split('@')[0],
-        },
+        data: { id, email, displayName: displayNameOf(claims) },
       });
       // Also when anyone may register: the admin's list says who has come.
       const invited =
@@ -168,3 +166,9 @@ export class UsersService {
 
 const isAdmin = ({ roles }: Pick<TokenClaims, 'roles'>) =>
   roles.includes('admin');
+
+/** Nobody can be asked for another name here, so there is always one. */
+const displayNameOf = ({ name = '', email }: TokenClaims) =>
+  cutToFit(name, nameLength) ??
+  cutToFit(email.split('@')[0], nameLength) ??
+  'User';
