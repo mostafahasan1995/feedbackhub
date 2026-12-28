@@ -6,10 +6,11 @@
 -- ("immutable"): an index could not keep the results otherwise.
 --
 -- translate() turns each sign of the first list into the sign at the same place in the second. The
--- signs after the end of the second list are removed.
+-- signs after the end of the second list are removed. It is slow, so a text of only ASCII signs, one
+-- byte each, is left out: an English board searches as fast as before.
 CREATE FUNCTION "search_text"("value" TEXT) RETURNS TEXT
-    LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE
-    RETURN translate(
+    LANGUAGE SQL IMMUTABLE PARALLEL SAFE
+    RETURN CASE WHEN octet_length("value") = char_length("value") THEN "value" ELSE translate(
         "value",
         -- Alef with hamza above, with hamza below, with madda, wasla. Alef maqsura, yeh with hamza.
         -- Teh marbuta. Waw with hamza.
@@ -22,7 +23,7 @@ CREATE FUNCTION "search_text"("value" TEXT) RETURNS TEXT
         || U&'\0670',
         -- Alef four times, yeh twice, heh, waw.
         U&'\0627\0627\0627\0627' || U&'\064A\064A' || U&'\0647' || U&'\0648'
-    );
+    ) END;
 
 -- For the search. It replaces the index of the same name on the text as it was written.
 DROP INDEX "requests_search_idx";
