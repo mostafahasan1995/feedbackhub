@@ -27,12 +27,18 @@ test('a comment that was typed in an ended session is still there', async ({ pag
   await expect(page.locator('#toasts')).toContainText('Your session has ended');
   await expect(field).toHaveValue('Ten minutes of careful writing');
   // The second try is no different: no call without an answer, no jump to another page.
+  // Its answer is waited for: the button alone may not be busy yet, right after the click.
+  const answer = page.waitForResponse(
+    (response) => response.request().method() === 'POST' && response.url().endsWith('/comments'),
+  );
   await page.getByRole('button', { name: 'Post comment' }).click();
+  expect((await answer).status()).toBe(401);
   await expect(page.getByRole('button', { name: 'Post comment' })).not.toHaveClass(/busy/);
   await expect(field).toHaveValue('Ten minutes of careful writing');
 
   // The message asks the user to do something, so it does not go away by itself.
-  await page.clock.fastForward('01:00');
+  // Others close after 4.2 seconds. Less than the 30 seconds after which a call is given up.
+  await page.clock.fastForward('00:10');
   await expect(page.locator('#toasts')).toContainText('Your session has ended');
   await page.locator('.toast').getByRole('button', { name: 'Close' }).click();
   await expect(page.locator('.toast')).toHaveCount(0);
