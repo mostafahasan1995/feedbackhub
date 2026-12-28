@@ -27,13 +27,14 @@ async function pretend(page: Page, { title, description, name, comment }: Writte
   await change(/\/api\/bootstrap$/, user);
   await change(/\/api\/requests\?/, (list) => ({ ...list, items: list.items.map(request) }));
   await change(/\/api\/requests\/[^/]+$/, request);
-  await change(/\/comments$/, (comments) =>
-    comments.map((one: object) => ({
+  await change(/\/comments$/, (page) => ({
+    ...page,
+    items: page.items.map((one: object) => ({
       ...one,
       body: comment,
       author: { id: '99999999-0000-4000-8000-000000000001', displayName: name },
     })),
-  );
+  }));
 }
 
 // A call of the page can still be on its way when a test ends.

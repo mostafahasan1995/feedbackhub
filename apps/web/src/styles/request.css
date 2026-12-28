@@ -18,6 +18,9 @@
 
 /* In the prototype, style attributes. */
 .cms{margin-top:16px}
+/* "Load more" and what went wrong with it, below the text of the comments. Not in the prototype. */
+.more{padding-inline-start:50px}
+.more .btn,.more .err{margin-bottom:18px}
 .cm .by{gap:4px 12px}
 .cm .do{gap:0 8px}
 .two{margin-top:12px}

@@ -1,4 +1,4 @@
-import { RequestComment } from '../app/request-page/comment-store';
+import { CommentPage, RequestComment } from '../app/request-page/comment-store';
 import { FeedbackRequest, RequestPage } from '../app/requests/request';
 
 export const ALICE = { id: '00000000-0000-4000-8000-000000000002', displayName: 'Alice H.' };
@@ -34,6 +34,11 @@ export function comment(own: Partial<RequestComment> = {}): RequestComment {
     edited: false,
     ...own,
   };
+}
+
+/** The answer for these comments. Without `own` they are all there are. */
+export function commentPage(items: RequestComment[], own: Partial<CommentPage> = {}): CommentPage {
+  return { items, total: items.length, next: null, ...own };
 }
 
 /** `count` requests r1, r2, … */

@@ -16,7 +16,7 @@
   "errors": {
     "offline": "No connection. Check your network and try again.",
     "noAnswer": "No answer. It may be saved already: reload the page before you try again.",
-    "signedOut": "Your session has ended. Reload the page to sign in again.",
+    "signedOut": "Your session has ended. Copy any text that you want to keep, then reload the page to sign in again.",
     "forbidden": "You are not allowed to do this.",
     "notFound": "This does not exist any more.",
     "conflict": "Someone changed this in the meantime. Reload the page and try again.",
@@ -168,6 +168,8 @@
     "loading": "Loading the comments",
     "errorTitle": "The comments did not load",
     "errorText": "The connection dropped before they arrived.",
+    "more": "Load more",
+    "shown": "Comments shown: {{shown}} of {{total}}",
     "add": "Add a comment",
     "example": "Share how this affects your work",
     "post": "Post comment",

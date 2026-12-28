@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { RealApp, textOf } from '../../testing/real-app';
 import { RequestsApi } from '../requests/requests-api';
-import { ALICE, comment, feedbackRequest, requestPage } from '../../testing/requests';
+import { ALICE, comment, commentPage, feedbackRequest, requestPage } from '../../testing/requests';
 
 const PATCH = 'PATCH /api/admin/requests/r1';
 const statuses = [
@@ -26,10 +26,10 @@ describe('Triage', () => {
   async function open(request = feedbackRequest(), roles: ('user' | 'admin')[] = ['admin']) {
     app = await RealApp.open('/requests/r1', { roles, data: { statuses: [...statuses] } });
     await app.answer('GET /api/requests/r1', request);
-    await app.answer('GET /api/requests/r1/comments', [
-      comment(),
-      comment({ id: 'k2', author: ALICE }),
-    ]);
+    await app.answer(
+      'GET /api/requests/r1/comments',
+      commentPage([comment(), comment({ id: 'k2', author: ALICE })]),
+    );
   }
   const deleteButtons = () => app.texts('main .link.red, main .btn.danger');
 
@@ -141,7 +141,7 @@ describe('Triage', () => {
     await app.answerBoard(requestPage([feedbackRequest()]));
     await app.press('Dark mode for the reports', '.item');
     await app.answer('GET /api/requests/r1', feedbackRequest());
-    await app.answer('GET /api/requests/r1/comments', []);
+    await app.answer('GET /api/requests/r1/comments', commentPage([]));
     await togglePin();
     // Exactly one call: the second change waits for the first.
     const status = { ...statuses[1] };

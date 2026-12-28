@@ -10,7 +10,13 @@ import type { CommentStatus, Prisma } from '../../generated/prisma/client.js';
 import { NotificationsService } from '../notifications/index.js';
 import { RequestsService } from '../requests/index.js';
 import { SettingsService } from '../settings/index.js';
-import type { CommentDto, QueuedCommentDto } from './comments.dto.js';
+import type {
+  CommentDto,
+  CommentPageDto,
+  ListCommentsQuery,
+  QueuedCommentDto,
+} from './comments.dto.js';
+import { readPosition, writePosition } from './position.js';
 
 const columns = {
   id: true,
@@ -33,20 +39,41 @@ export class CommentsService {
   /** The oldest first. A pending one only for its author and for admins. */
   async list(
     requestId: string,
+    { after, limit }: ListCommentsQuery,
     user: AuthenticatedUser,
-  ): Promise<CommentDto[]> {
+  ): Promise<CommentPageDto> {
     await this.requests.mustExist(requestId);
-    const comments = await this.prisma.comment.findMany({
-      where: {
-        requestId,
-        ...(!isAdmin(user) && {
-          OR: [{ status: 'visible' }, { authorId: user.id }],
-        }),
-      },
-      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-      select: columns,
-    });
-    return comments.map(toDto);
+    const where: Prisma.CommentWhereInput = {
+      requestId,
+      ...(!isAdmin(user) && {
+        OR: [{ status: 'visible' }, { authorId: user.id }],
+      }),
+    };
+    const from = readPosition(after);
+    const [total, comments] = await Promise.all([
+      this.prisma.comment.count({ where }),
+      this.prisma.comment.findMany({
+        where: {
+          ...where,
+          // Two comments can share a time, so the id decides. `gte` is what the index can use.
+          ...(from && {
+            createdAt: { gte: from.createdAt },
+            NOT: { createdAt: from.createdAt, id: { lte: from.id } },
+          }),
+        },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        // One more than asked: it says whether there is a next page.
+        take: limit + 1,
+        select: columns,
+      }),
+    ]);
+    const items = comments.slice(0, limit);
+    const last = items.at(-1);
+    return {
+      items: items.map(toDto),
+      total,
+      next: last && comments.length > limit ? writePosition(last) : null,
+    };
   }
 
   async create(

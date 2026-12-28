@@ -1,5 +1,5 @@
 import { RealApp, textOf } from '../../testing/real-app';
-import { ALICE, feedbackRequest, requestPage } from '../../testing/requests';
+import { ALICE, commentPage, feedbackRequest, requestPage } from '../../testing/requests';
 
 const SIMILAR = 'GET /api/requests/similar';
 const found = [
@@ -98,7 +98,7 @@ describe('Similar requests', () => {
   it('is not there when a request is edited', async () => {
     app = await RealApp.open('/requests/r1');
     await app.answer('GET /api/requests/r1', feedbackRequest({ author: ALICE }));
-    await app.answer('GET /api/requests/r1/comments', []);
+    await app.answer('GET /api/requests/r1/comments', commentPage([]));
     await app.press('Edit');
     await app.fill('[data-field="title"]', 'dark mode for all');
     await pause();

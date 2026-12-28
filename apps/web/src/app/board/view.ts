@@ -53,6 +53,14 @@ export const NEWEST_FIRST: View = {
   pageSize: '',
 };
 
+/** All requests of the user, also with default filters. The order stays the one they like. */
+export const allMine = (settings: Settings): View => ({
+  ...defaultView(settings),
+  mine: 'true',
+  status: '',
+  category: '',
+});
+
 /** The list of `NEWEST_FIRST`, on any of its pages. */
 export const isNewestFirst = (view: View): boolean =>
   NAMES.every((name) => name === 'page' || view[name] === NEWEST_FIRST[name]);

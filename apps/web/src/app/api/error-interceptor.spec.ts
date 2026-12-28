@@ -1,7 +1,9 @@
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import Keycloak from 'keycloak-js';
 import { firstValueFrom, NEVER } from 'rxjs';
+import { fakeKeycloak } from '../../testing/fake-keycloak';
 import { Messages } from '../messages/messages';
 import { ApiError, showsItsOwnErrors } from './api-error';
 import { errorInterceptor, messageFor } from './error-interceptor';
@@ -10,10 +12,13 @@ describe('errorInterceptor', () => {
   let http: HttpClient;
   let backend: HttpTestingController;
   let messages: Messages;
+  let keycloak: ReturnType<typeof fakeKeycloak>;
 
   beforeEach(() => {
+    keycloak = fakeKeycloak();
     TestBed.configureTestingModule({
       providers: [
+        { provide: Keycloak, useValue: keycloak },
         provideHttpClient(withInterceptors([errorInterceptor])),
         provideHttpClientTesting(),
       ],
@@ -35,7 +40,8 @@ describe('errorInterceptor', () => {
 
   it.each([
     [400, 'errors.unknown'],
-    [401, 'errors.signedOut'],
+    // Still signed in: Keycloak was away when the token had to be renewed.
+    [401, 'errors.server'],
     [403, 'errors.forbidden'],
     [404, 'errors.notFound'],
     [409, 'errors.conflict'],
@@ -46,6 +52,13 @@ describe('errorInterceptor', () => {
     const error = await fail(status, { status, title: 't', detail: 'why', code: 'some_code' });
     expect(error).toMatchObject({ status, code: 'some_code', detail: 'why', fields: {} });
     expect(shown()).toEqual([text]);
+  });
+
+  it('says that the session has ended, also in a form, which shows its errors itself', async () => {
+    keycloak.authenticated = false;
+    const error = await fail(401, { status: 401, code: 'unauthorized' });
+    expect(shown()).toEqual(['errors.signedOut']);
+    expect(messageFor(error)).toBe('errors.signedOut');
   });
 
   it('does not wait for ever for an answer', () => {
@@ -85,6 +98,7 @@ describe('errorInterceptor', () => {
     it('ends too, and nothing was sent', () => {
       TestBed.resetTestingModule().configureTestingModule({
         providers: [
+          { provide: Keycloak, useValue: keycloak },
           // The second one stands for the step that adds the token.
           provideHttpClient(withInterceptors([errorInterceptor, () => NEVER])),
           provideHttpClientTesting(),

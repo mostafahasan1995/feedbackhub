@@ -11,7 +11,7 @@ import {
   Subject,
   tap,
 } from 'rxjs';
-import { showsItsOwnErrors } from '../api/api-error';
+import { ApiError, showsItsOwnErrors } from '../api/api-error';
 import { FeedbackRequest } from './request';
 
 /** What a user writes. */
@@ -39,6 +39,10 @@ export class RequestsApi {
    * Only the saved fields: the rest of the answer can be older than what the screen knows by now.
    */
   readonly saved = this.saves.asObservable();
+
+  private readonly missing = new Subject<{ id: string; error: ApiError }>();
+  /** A call has found out that this request is deleted. A request page listens. */
+  readonly gone = this.missing.asObservable();
 
   /** Changes of requests that are there already. */
   private readonly queue = new Subject<{ id: string; call: Observable<unknown> }>();
@@ -68,6 +72,7 @@ export class RequestsApi {
     const call = this.http
       .patch<FeedbackRequest>(`/api/requests/${id}`, draft, { context: showsItsOwnErrors() })
       .pipe(
+        this.noticesGone(id),
         this.counted(),
         tap(({ title, description, category, updatedAt }) =>
           this.saves.next({ id, change: { title, description, category, updatedAt } }),
@@ -78,6 +83,7 @@ export class RequestsApi {
 
   triage(id: string, change: TriageChange): Observable<FeedbackRequest> {
     const call = this.http.patch<FeedbackRequest>(`/api/admin/requests/${id}`, change).pipe(
+      this.noticesGone(id),
       this.counted(),
       tap(({ status, pinned, updatedAt }) =>
         this.saves.next({ id, change: { status, pinned, updatedAt } }),
@@ -87,7 +93,16 @@ export class RequestsApi {
   }
 
   remove(id: string): Observable<void> {
-    return this.http.delete<void>(`/api/requests/${id}`).pipe(this.counted());
+    return this.http.delete<void>(`/api/requests/${id}`).pipe(this.noticesGone(id), this.counted());
+  }
+
+  /** For every call about one request, also those of votes and comments: a 404 says it is deleted. */
+  noticesGone<Answer>(id: string): MonoTypeOperatorFunction<Answer> {
+    return tap({
+      error: (error: ApiError) => {
+        if (error.status === 404) this.missing.next({ id, error });
+      },
+    });
   }
 
   /** Sends the call when the ones before it, for the same request, are done. Nobody can take it back. */

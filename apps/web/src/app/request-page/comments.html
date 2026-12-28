@@ -6,9 +6,9 @@
       {{ 'comment.none' | transloco }}
     }
   </h2>
-  @if (store.value(); as comments) {
-    <div class="cms" [appSlide]="comments">
-      @for (comment of comments; track comment.id) {
+  @if (store.value(); as page) {
+    <div class="cms" [appSlide]="page.items">
+      @for (comment of page.items; track comment.id) {
         @if (editing() === comment.id) {
           <form class="cm" novalidate (submit)="save($event, comment.id, field)">
             <app-avatar
@@ -53,6 +53,8 @@
         } @else {
           <article
             class="cm"
+            tabindex="-1"
+            [id]="'comment-' + comment.id"
             [class.wait]="comment.status === 'pending'"
             [attr.data-k]="comment.id"
           >
@@ -99,6 +101,31 @@
         }
       }
     </div>
+    @if (page.next) {
+      <div class="row more">
+        <button
+          type="button"
+          class="btn line"
+          [class.busy]="store.loadingMore()"
+          [attr.aria-disabled]="store.loadingMore() || null"
+          (click)="store.loadMore()"
+          #more
+        >
+          @if (store.loadingMore()) {
+            <app-icon name="load" />
+          }
+          {{ 'comment.more' | transloco }}
+        </button>
+      </div>
+    }
+    <!-- Always there: a screen reader reads only what changes in it. -->
+    <p class="more" role="status">
+      @if (moreError(); as message) {
+        <span class="err"><app-icon name="warn" />{{ message | transloco }}</span>
+      } @else if (loaded(); as numbers) {
+        <span class="sr">{{ 'comment.shown' | transloco: numbers }}</span>
+      }
+    </p>
     <form class="cm" novalidate (submit)="post($event, body)">
       <app-avatar [userId]="session.userId" [name]="myName()" />
       <div class="f">
