@@ -1,6 +1,7 @@
 import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { RealApp } from '../../testing/real-app';
+import { RequestsApi } from '../requests/requests-api';
 import { commentPage, feedbackRequest, manyRequests, requestPage } from '../../testing/requests';
 
 const LIST = 'GET /api/requests';
@@ -71,8 +72,10 @@ describe('The place on the page', () => {
     expect(top).toBe(700);
     moves = [];
     top = 100;
-    await app.press('Bug', '.rail');
-    await app.answer(LIST, requestPage(manyRequests(2)));
+    // A change that was still being saved: the board loads again, without a new address.
+    TestBed.inject(RequestsApi).remove('r9').subscribe();
+    await app.answer('DELETE /api/requests/r9', null, 204);
+    await app.answerBoard(requestPage(manyRequests(2)));
     expect(moves).toEqual([]);
   });
 
