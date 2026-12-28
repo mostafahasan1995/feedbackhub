@@ -66,4 +66,14 @@ export class InvitationsService {
     });
     return count === 1;
   }
+
+  /** Deletes the open invitation for this address, in the transaction that deletes its account. */
+  async withdraw(
+    transaction: Prisma.TransactionClient,
+    email: string,
+  ): Promise<void> {
+    await transaction.invitation.deleteMany({
+      where: { email: email.toLowerCase(), acceptedAt: null },
+    });
+  }
 }
