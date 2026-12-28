@@ -73,15 +73,16 @@ describe('The place on the page', () => {
     expect(top).toBe(300);
     if (keys) window.dispatchEvent(new KeyboardEvent('keydown', keys));
     for (const step of ['forward', 'back'] as const) {
-      // The calls of the page that the user leaves.
-      app.backend.match(() => true);
       const here = app.router.url;
       TestBed.inject(Location)[step]();
       await vi.waitFor(() => expect(app.router.url).not.toBe(here));
       await app.settled();
     }
     height = 1000;
-    await app.answerBoard(requestPage(manyRequests(3)));
+    // The calls of the pages that were left are cancelled. The one for the chart goes on.
+    for (const call of app.backend.match(() => true))
+      if (!call.cancelled) call.flush(requestPage(manyRequests(3)));
+    await app.settled();
     expect(top).toBe(700);
   });
 

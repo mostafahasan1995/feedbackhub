@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { afterNextRender, effect, ElementRef, inject, Injector, signal } from '@angular/core';
 import { NavigationEnd, NavigationStart, Router } from '@angular/router';
 import { filter, fromEvent, map, merge, pairwise } from 'rxjs';
@@ -44,9 +45,9 @@ export function focusHeadingAfterNavigation(main: () => ElementRef<HTMLElement>)
  */
 function restorePlaceOnBack(router: Router, injector: Injector): () => boolean {
   const loading = inject(Loading);
-  /** How far each visited page was scrolled when the user left it, by the id of its navigation. */
-  const places = new Map<number, number>();
-  let current = 0;
+  const location = inject(Location);
+  /** The mark of the page that is on the screen. */
+  let current = '';
   /** Where the page must go. `undefined`: nowhere, the user is in charge. */
   const place = signal<number | undefined>(undefined);
   let goal: number | undefined;
@@ -54,18 +55,24 @@ function restorePlaceOnBack(router: Router, injector: Injector): () => boolean {
   history.scrollRestoration = 'manual';
   router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
     if (event instanceof NavigationStart) {
-      places.set(current, window.scrollY);
-      place.set(undefined);
-      goal = event.restoredState ? places.get(event.restoredState.navigationId) : undefined;
+      // A page that has not reached its place yet still has it.
+      if (current) savePlace(current, place() ?? window.scrollY);
+      const mark = (event.restoredState as Marked)?.mark;
+      goal = mark ? findPlace(mark) : undefined;
     } else if (event instanceof NavigationEnd) {
-      current = event.id;
+      place.set(undefined);
+      current = markEntry(location, event.id);
       // The new page draws itself first. Only then is it known what it loads.
       afterNextRender(() => place.set(goal), { injector });
     }
   });
 
   merge(...['wheel', 'touchstart', 'pointerdown', 'keydown'].map((type) => fromEvent(window, type)))
-    .pipe(takeUntilDestroyed())
+    .pipe(
+      // Alt or Cmd with an arrow is "back" or "forward" and moves nothing on this page.
+      filter((event) => !(event instanceof KeyboardEvent && (event.altKey || event.metaKey))),
+      takeUntilDestroyed(),
+    )
     .subscribe(() => place.set(undefined));
 
   effect(() => {
@@ -84,4 +91,36 @@ function restorePlaceOnBack(router: Router, injector: Injector): () => boolean {
     );
   });
   return () => goal !== undefined;
+}
+
+type Marked = { mark?: string } | null;
+
+/**
+ * Gives the page's entry in the browser's history a mark, and keeps the one it has. The ids of the
+ * router do not do: they start again at 1 after a reload, while the older entries keep theirs.
+ */
+function markEntry(location: Location, id: number): string {
+  const state = location.getState() as Marked;
+  if (state?.mark) return state.mark;
+  const mark = `${Date.now()}-${id}`;
+  location.replaceState(location.path(true), '', { ...state, mark });
+  return mark;
+}
+
+/** How far a page was scrolled when the user left it. It lives as long as the tab. */
+function savePlace(mark: string, top: number): void {
+  try {
+    sessionStorage.setItem(`place.${mark}`, String(top));
+  } catch {
+    // The browser blocks storage, or it is full. Then "back" leads to the top.
+  }
+}
+
+function findPlace(mark: string): number | undefined {
+  try {
+    const top = sessionStorage.getItem(`place.${mark}`);
+    return top === null ? undefined : Number(top);
+  } catch {
+    return undefined;
+  }
 }
