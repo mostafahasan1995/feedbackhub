@@ -55,7 +55,7 @@ To stop: `docker compose --profile full down`. The data stays, and the second co
 - All passwords come from `.env`. The values in `.env.example` are public: use them only on a machine where nobody else can reach the ports. The two passwords of the demo users need at least 12 characters, or Keycloak does not start.
 - The passwords, `PUBLIC_URL`, the GitHub keys and the realm file are read only when the database is empty. After a change, start again from zero.
 - The demo data has eight more colleagues. They only voted, and nobody can sign in as one of them.
-- The demo data never changes a row that is there, so the third command can run again. It does not undo your changes.
+- The third command can run again. It never changes a row that is there, so a changed title, status or name stays. It adds every demo row that is missing: a demo request, vote or comment that you have deleted comes back. Two things do not come back: a category or a status that an admin has deleted, with the demo requests that need it, and a user who has deleted the account.
 - The 5th wrong password locks an account for 1 minute. Each further wrong one locks it a minute longer than the one before, up to 15 minutes. A wrong password during a lock is not counted and does not make the lock longer. During a lock the page says "Invalid username or password", also for the right one. Pressing the button again with an empty password box gets the same words, but is not counted.
 - After a restart of PostgreSQL alone, the first sign-in can be refused as if the password were wrong. Try again, or run `docker compose restart keycloak`.
 
@@ -162,6 +162,8 @@ The current release is `v1.0.0`, the first was `v0.3.0`, and `git tag` lists the
 ```
 docker compose -f compose.yaml -f deploy/compose/compose.release.yaml --profile full up -d --wait
 ```
+
+The services come back by themselves after a crash and after a restart of the machine, as long as Docker starts with it. One that you stop stays stopped. `migrate` runs once, with each `up`.
 
 Another version: change `VERSION`, check out its tag and run the same command. The database moves forward only: an older version runs on the newer tables. The images are for amd64 processors only; on another one, for example an Apple M-series, build them as above.
 
