@@ -296,6 +296,19 @@ describe('GET /api/requests', () => {
       }
     });
 
+    it('leaves out every sign that is not a letter', async () => {
+      // Tatweel, 064B to 065F and the small alef, each between two letters.
+      const signs = [
+        0x640,
+        ...Array.from({ length: 21 }, (_, i) => 0x64b + i),
+        0x670,
+      ];
+      const title = `ب${signs.map((sign) => `${String.fromCodePoint(sign)}ب`).join('')}`;
+      const id = await addRequest(prisma, { title });
+      expect(await find('ب'.repeat(signs.length + 1))).toEqual([title]);
+      await prisma.request.delete({ where: { id } });
+    });
+
     it.each(['كتاب', 'اضافة%', 'اضاف_', '%ً%', '\\ً'])(
       'finds nothing for "%s"',
       async (q) => {

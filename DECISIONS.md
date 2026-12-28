@@ -113,7 +113,7 @@ The search in Arabic (added on 28 December 2026 for [T-36](docs/ai-log/T-36.md);
 - The other option was a second column that the database fills by itself. It would hold every text twice, and Prisma would have to know a column that nobody may write.
 - Prisma cannot describe such an index, so it is only in the migration. Checked: `prisma migrate dev` and `prisma migrate diff` find no difference and leave it alone.
 - The stored text and the answers stay as they were written. The similar requests compare the titles as before, with an index of their own.
-- The cost: a word of one or two letters cannot use the index, as before, and comparing an Arabic text is slower with the rule than without. A text of only ASCII signs is left out of the rule, so English is as fast as it was.
+- The cost: a word of one or two letters cannot use the index, as before, and comparing an Arabic text is slower with the rule than without. A text of only ASCII signs is left out of the rule, so it is as fast as it was. An English text with one other sign, for example ’ or é, is not left out, and pays the same price.
 
 The daily limit counts the user's requests that still exist, so deleting one frees a place. The limit protects the board from being flooded, and a deleted request does not flood it. Counting deleted ones too would need a record of them.
 
