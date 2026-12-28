@@ -143,7 +143,7 @@ describe('Board', () => {
     expect(app.toasts).toEqual(['Something went wrong on our side. Try again in a moment.']);
     await app.press('Try again');
     await app.answer(LIST, requestPage(manyRequests(3)));
-    expect(app.all('article')).toHaveLength(3);
+    expect(app.all('.item')).toHaveLength(3);
   });
 
   describe('search', () => {

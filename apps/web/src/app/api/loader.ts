@@ -55,7 +55,7 @@ export abstract class Loader<Query, Value> {
         this.state.set(state);
         if (state.status !== 'error') return;
         // After "Try again" the page looks the same as before, so a message says that it failed.
-        // And no text of a screen says that the session has ended.
+        // And no text of a screen speaks of the sign-in.
         if (again || state.error.status === 401) this.messages.show(messageFor(state.error));
       });
   }
