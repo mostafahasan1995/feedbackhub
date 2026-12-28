@@ -1,9 +1,11 @@
 import { computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, map, Observable, of, Subject, switchMap } from 'rxjs';
+import { Session } from '../auth/session';
 import { Messages } from '../messages/messages';
 import { ApiError } from './api-error';
 import { messageFor } from './error-interceptor';
+import { Loading } from './loading';
 
 type State<Value> =
   { status: 'loading' } | { status: 'error'; error: ApiError } | { status: 'ready'; value: Value };
@@ -14,6 +16,7 @@ type State<Value> =
  */
 export abstract class Loader<Query, Value> {
   private readonly messages = inject(Messages);
+  private readonly session = inject(Session);
   private readonly state = signal<State<Value>>({ status: 'loading' });
   private readonly pending = signal<false | 'load' | 'retry'>(false);
   private readonly queries = new Subject<Query>();
@@ -33,11 +36,13 @@ export abstract class Loader<Query, Value> {
   readonly retrying = computed(() => this.pending() === 'retry');
 
   constructor(fetch: (query: Query) => Observable<Value>) {
+    const loading = inject(Loading);
     this.queries
       .pipe(
         // A newer query cancels the call for the older one, so an answer never comes too late.
         switchMap((query) =>
           fetch(query).pipe(
+            loading.track(),
             map((value): State<Value> => ({ status: 'ready', value })),
             catchError((error: ApiError) => of<State<Value>>({ status: 'error', error })),
           ),
@@ -48,8 +53,10 @@ export abstract class Loader<Query, Value> {
         const again = this.pending() === 'retry';
         this.pending.set(false);
         this.state.set(state);
+        if (state.status !== 'error') return;
         // After "Try again" the page looks the same as before, so a message says that it failed.
-        if (again && state.status === 'error') this.messages.show(messageFor(state.error));
+        // And no text of a screen speaks of the sign-in.
+        if (again || state.error.status === 401) this.messages.show(messageFor(state.error));
       });
   }
 
@@ -62,8 +69,15 @@ export abstract class Loader<Query, Value> {
 
   retry(): void {
     if (this.pending() || this.query === undefined) return;
+    // The session has ended, so every call would fail. Keycloak leads back to this address.
+    if (!this.session.signedIn) return this.session.signIn();
     this.pending.set('retry');
     this.queries.next(this.query);
+  }
+
+  /** Shows an error that another call has found out. */
+  protected fail(error: ApiError): void {
+    this.state.set({ status: 'error', error });
   }
 
   /** Changes the value on the screen, for example after the API has saved something. */

@@ -1,5 +1,5 @@
 import { RealApp, textOf } from '../../testing/real-app';
-import { feedbackRequest, manyRequests, requestPage } from '../../testing/requests';
+import { commentPage, feedbackRequest, manyRequests, requestPage } from '../../testing/requests';
 
 const LIST = 'GET /api/requests';
 const CREATE = 'POST /api/requests';
@@ -26,7 +26,7 @@ describe('New request', () => {
     });
     if (url.startsWith('/requests')) {
       await app.answer('GET /api/requests/r1', feedbackRequest());
-      await app.answer('GET /api/requests/r1/comments', []);
+      await app.answer('GET /api/requests/r1/comments', commentPage([]));
     } else await app.answer(LIST, requestPage(manyRequests(2)));
     await app.press('New request', '.top');
   }

@@ -11,7 +11,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { BootstrapStore } from '../bootstrap/bootstrap-store';
@@ -26,6 +26,7 @@ import { RequestsApi } from '../requests/requests-api';
 import { Votes } from '../requests/votes';
 import { Chart } from './chart';
 import { Filters } from './filters';
+import { LastView } from './last-view';
 import { OpenRequests } from './open-requests';
 import { Pager } from './pager';
 import { RequestList } from './request-list';
@@ -95,6 +96,10 @@ export class Board {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
+    const lastView = inject(LastView);
+    this.route.queryParams
+      .pipe(takeUntilDestroyed())
+      .subscribe((address) => lastView.address.set(address));
 
     effect(() => {
       const query = this.query();

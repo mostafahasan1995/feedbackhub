@@ -35,6 +35,16 @@ describe('Messages', () => {
     for (const text of ['a', 'b', 'c', 'd']) messages.show(text);
     expect(texts()).toEqual(['b', 'c', 'd']);
   });
+
+  it('keeps the one about the ended session until the user closes it', () => {
+    messages.show('errors.signedOut');
+    for (const text of ['a', 'b', 'c']) messages.show(text);
+    expect(texts()).toEqual(['errors.signedOut', 'b', 'c']);
+    vi.advanceTimersByTime(60_000);
+    expect(texts()).toEqual(['errors.signedOut']);
+    messages.close(messages.list()[0].id);
+    expect(texts()).toEqual([]);
+  });
 });
 
 describe('Toasts', () => {

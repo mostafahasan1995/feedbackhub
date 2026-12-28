@@ -1,6 +1,7 @@
 import { afterEveryRender, Directive, ElementRef, inject, input } from '@angular/core';
 
-const handled = new WeakSet<Event>();
+/** For each event, the innermost place that has seen it so far. */
+const handled = new WeakMap<Event, Node>();
 
 /**
  * When the focused element inside goes away (a deleted row, a button that did its work), the
@@ -27,8 +28,9 @@ export class KeepFocus {
   }
 
   protected remember(event: Event): void {
-    // Inside of another one, the inner one takes care: its element is nearer.
-    this.last = handled.has(event) ? null : (event.target as Node);
-    handled.add(event);
+    // Inside of another one, the inner one takes care: its element is nearer. This one acts only
+    // when the inner one itself goes away.
+    this.last = handled.get(event) ?? (event.target as Node);
+    handled.set(event, this.host);
   }
 }

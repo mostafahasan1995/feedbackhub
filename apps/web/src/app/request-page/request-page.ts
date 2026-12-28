@@ -17,6 +17,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { finalize } from 'rxjs';
 import { ApiError } from '../api/api-error';
 import { Session } from '../auth/session';
+import { LastView } from '../board/last-view';
 import { AgoPipe, ListNamePipe } from '../i18n/pipes';
 import { Avatar } from '../layout/avatar';
 import { Confirm } from '../layout/confirm';
@@ -67,6 +68,7 @@ export class RequestPage {
   private readonly messages = inject(Messages);
   private readonly router = inject(Router);
   protected readonly session = inject(Session);
+  protected readonly lastView = inject(LastView);
 
   private readonly votes = inject(Votes);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap, { requireSync: true });

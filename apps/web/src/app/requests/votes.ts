@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { defer, map, Observable, Subject } from 'rxjs';
 import { FeedbackRequest } from './request';
+import { RequestsApi } from './requests-api';
 
 /** What `PUT` and `DELETE /api/requests/:id/vote` answer. */
 export type VoteState = Pick<FeedbackRequest, 'voteCount' | 'hasVoted'>;
@@ -24,6 +25,7 @@ type Latest = (request: FeedbackRequest) => FeedbackRequest;
 @Service()
 export class Votes {
   private readonly http = inject(HttpClient);
+  private readonly api = inject(RequestsApi);
   private readonly changes = new Subject<{ id: string; votes: VoteState }>();
   readonly changed = this.changes.asObservable();
 
@@ -76,7 +78,7 @@ export class Votes {
     const call = this.wanted.get(id)
       ? this.http.put<VoteState>(url, null)
       : this.http.delete<VoteState>(url);
-    call.subscribe({
+    call.pipe(this.api.noticesGone(id)).subscribe({
       next: (now) => {
         this.saved.set(id, { votes: votesOf(now), since: ++this.clock });
         if (this.wanted.get(id) === now.hasVoted) this.end(id);

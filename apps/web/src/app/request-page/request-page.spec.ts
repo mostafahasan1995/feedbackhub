@@ -1,5 +1,7 @@
+import { TestBed } from '@angular/core/testing';
 import { RealApp, textOf } from '../../testing/real-app';
-import { ALICE, feedbackRequest, requestPage } from '../../testing/requests';
+import { ALICE, comment, commentPage, feedbackRequest, requestPage } from '../../testing/requests';
+import { RequestsApi } from '../requests/requests-api';
 
 const ONE = 'GET /api/requests/r1';
 const COMMENTS = 'GET /api/requests/r1/comments';
@@ -21,7 +23,7 @@ describe('Request page', () => {
   async function open(request = feedbackRequest(), roles?: ('user' | 'admin')[]) {
     app = await RealApp.open('/requests/r1', { roles, data: { statuses: [...statuses] } });
     await app.answer(ONE, request);
-    await app.answer(COMMENTS, []);
+    await app.answer(COMMENTS, commentPage([]));
   }
   const openMine = () => open(feedbackRequest({ author: ALICE }));
 
@@ -32,9 +34,30 @@ describe('Request page', () => {
     expect(app.router.url).toBe('/requests/r1');
     expect(app.focused).toBe('Loading the request');
     await app.answer(ONE, feedbackRequest());
-    await app.answer(COMMENTS, []);
+    await app.answer(COMMENTS, commentPage([]));
     expect(app.focused).toBe('Dark mode for the reports');
     expect(app.all('main h1')).toHaveLength(1);
+  });
+
+  it.each([
+    ['/?status=s1&sort=top&page=2&q=dark', '/?status=s1&sort=top&page=2&q=dark'],
+    ['/', '/'],
+  ])('goes back from %s to the same view with "All requests"', async (view, url) => {
+    app = await RealApp.open(view);
+    await app.answer('GET /api/requests', requestPage([feedbackRequest()]));
+    // Another page in between changes nothing.
+    await app.press('Preferences', '.menu');
+    await app.router.navigateByUrl('/requests/r1');
+    await app.answer(ONE, feedbackRequest());
+    await app.answer(COMMENTS, commentPage([]));
+    await app.press('All requests');
+    expect(app.router.url).toBe(url);
+  });
+
+  it('goes to the plain board with "All requests" when it was not open yet', async () => {
+    await open();
+    await app.press('All requests');
+    expect(app.router.url).toBe('/');
   });
 
   it('shows everything about the request, as plain text', async () => {
@@ -196,7 +219,7 @@ describe('Request page', () => {
           expect(late.cancelled).toBe(true);
           await app.answer(ONE, saved);
         }
-        await app.answer(COMMENTS, []);
+        await app.answer(COMMENTS, commentPage([]));
         expect(heading()).toBe('A better title');
         await app.expectNoCall();
       },
@@ -212,7 +235,7 @@ describe('Request page', () => {
       await app.answerBoard(requestPage([old]));
       await app.press('Dark mode for the reports', '.item');
       await app.answer(ONE, old);
-      await app.answer(COMMENTS, []);
+      await app.answer(COMMENTS, commentPage([]));
       await app.press('Edit');
       const description = 'A description that is better too.';
       await app.fill('main [data-field="description"]', description);
@@ -348,6 +371,101 @@ describe('Request page', () => {
       expect(question()?.open).toBe(false);
       expect(app.toasts).toEqual(['Something went wrong on our side. Try again in a moment.']);
       expect(app.focused).toBe('Delete');
+      expect(heading()).toBe('Dark mode for the reports');
+    });
+  });
+
+  describe('when somebody else has deleted the request', () => {
+    async function expectGone() {
+      expect(heading()).toBe('This request is gone');
+      expect(app.focused).toBe('This request is gone');
+      await app.press('Back to the board');
+      await app.answerBoard();
+    }
+
+    it('says so after a vote', async () => {
+      await open();
+      app.find('.vote')!.focus();
+      app.find('.vote')!.click();
+      await app.fail('PUT /api/requests/r1/vote', 404, 'not_found');
+      await expectGone();
+    });
+
+    it.each([
+      ['delete', 'DELETE /api/comments/k2'],
+      ['edit', 'PATCH /api/comments/k2'],
+    ])('says so when the user wants to %s a comment', async (what, call) => {
+      app = await RealApp.open('/requests/r1');
+      await app.answer(ONE, feedbackRequest());
+      await app.answer(COMMENTS, commentPage([comment({ id: 'k2', author: ALICE })]));
+      if (what === 'delete') {
+        await app.press('Delete this comment');
+        await app.press('Delete comment');
+      } else {
+        await app.press('Edit this comment');
+        await app.fill('#comment-edit', 'Better');
+        await app.press('Save');
+      }
+      await app.fail(call, 404, 'not_found');
+      await app.fail(COMMENTS, 404, 'not_found');
+      expect(app.toasts).toEqual(['This does not exist any more.']);
+      await expectGone();
+    });
+
+    it('says so after an edit, and that the edit is lost', async () => {
+      await openMine();
+      await app.press('Edit');
+      await app.fill('main [data-field="title"]', 'A better title');
+      await app.press('Save changes');
+      await app.fail(SAVE, 404, 'not_found');
+      expect(app.toasts).toEqual(['Your changes to the request were not saved.']);
+      await expectGone();
+    });
+
+    it('says so after a delete', async () => {
+      await openMine();
+      await app.press('Delete');
+      await app.press('Delete request');
+      await app.fail(DELETE, 404, 'not_found');
+      expect(app.toasts).toEqual(['This does not exist any more.']);
+      await expectGone();
+    });
+
+    it('says so after a change of an admin', async () => {
+      await open(feedbackRequest(), ['user', 'admin']);
+      app.find('#triage-status')!.focus();
+      await app.fill('#triage-status', 's3', 'change');
+      await app.fail('PATCH /api/admin/requests/r1', 404, 'not_found');
+      await expectGone();
+    });
+
+    it('says so after a new comment', async () => {
+      await open();
+      await app.fill('#comment-new', 'Too late');
+      await app.press('Post comment');
+      await app.fail('POST /api/requests/r1/comments', 404, 'not_found');
+      await expectGone();
+    });
+
+    it('says so after "Load more"', async () => {
+      app = await RealApp.open('/requests/r1');
+      await app.answer(ONE, feedbackRequest());
+      await app.answer(COMMENTS, commentPage([comment()], { total: 2, next: 'place 1' }));
+      await app.press('Load more');
+      await app.fail(COMMENTS, 404, 'not_found');
+      await expectGone();
+    });
+
+    it('stays when it was another request', async () => {
+      await open();
+      const { gone } = TestBed.inject(RequestsApi);
+      const heard = vi.fn();
+      gone.subscribe(heard);
+      TestBed.inject(RequestsApi)
+        .remove('r2')
+        .subscribe({ error: () => undefined });
+      await app.fail('DELETE /api/requests/r2', 404, 'not_found');
+      expect(heard).toHaveBeenCalledOnce();
       expect(heading()).toBe('Dark mode for the reports');
     });
   });

@@ -1969,6 +1969,26 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Where the page before this one ended: its `next`",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10,
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -1977,10 +1997,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/CommentDto"
-                  }
+                  "$ref": "#/components/schemas/CommentPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
                 }
               }
             }
@@ -3587,6 +3614,31 @@
           "status",
           "createdAt",
           "edited"
+        ]
+      },
+      "CommentPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommentDto"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "description": "All comments that this user may see, on every page"
+          },
+          "next": {
+            "type": "string",
+            "nullable": true,
+            "description": "The `after` of the next page. Null: there is no more"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "next"
         ]
       },
       "WriteCommentDto": {

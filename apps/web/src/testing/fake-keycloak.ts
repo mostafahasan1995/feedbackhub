@@ -8,6 +8,7 @@ export function fakeKeycloak(roles: string[] = ['user']) {
     subject: '00000000-0000-4000-8000-000000000002',
     tokenParsed: { name: 'Alice Haddad' },
     hasRealmRole: (role: string) => roles.includes(role),
+    init: vi.fn().mockResolvedValue(true),
     updateToken: vi.fn().mockResolvedValue(false),
     login: vi.fn().mockResolvedValue(undefined),
     logout: vi.fn().mockResolvedValue(undefined),
