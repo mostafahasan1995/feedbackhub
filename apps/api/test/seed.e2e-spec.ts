@@ -45,6 +45,30 @@ describe('seed', () => {
     expect(await counts()).toEqual(first);
   });
 
+  it('brings back a deleted request, vote and comment, and keeps a changed row', async () => {
+    const before = await counts();
+    const [first, second] = await prisma.request.findMany({
+      where: { votes: { some: {} }, comments: { some: {} } },
+      orderBy: { id: 'asc' },
+      take: 2,
+    });
+    const title = 'Changed by somebody';
+    await prisma.request.delete({ where: { id: first.id } });
+    await prisma.request.update({ where: { id: second.id }, data: { title } });
+    await prisma.vote.deleteMany({ where: { requestId: second.id } });
+    await prisma.comment.deleteMany({ where: { requestId: second.id } });
+    try {
+      await seed(prisma);
+      expect(await counts()).toEqual(before);
+      expect(
+        await prisma.request.findUnique({ where: { id: second.id } }),
+      ).toMatchObject({ title });
+    } finally {
+      await clear();
+      await seed(prisma);
+    }
+  });
+
   it('gives the most voted open requests different numbers of votes', async () => {
     const most = await prisma.request.findMany({
       where: { status: { progress: { lt: 100 } } },

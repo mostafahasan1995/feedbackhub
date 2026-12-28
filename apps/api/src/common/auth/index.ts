@@ -2,6 +2,7 @@
 export { AuthenticatedUser } from './authenticated-user.dto.js';
 export {
   type AuthenticatedRequest,
+  ConfirmedEmail,
   CurrentUser,
   IS_PUBLIC,
   Public,

@@ -30,11 +30,13 @@ Approved by the owner on 24 Dec 2026, to finish three days early and leave time 
 | G10 Sign-in and finish | T-33, T-29, T-32 | Sun 27 Dec |
 | G11 Emails in our look | T-34 | Sun 27 Dec |
 | G12 A lock that grows | T-35 | Sun 27 Dec |
+| G13 Fixes from the last review | T-36, T-37 | Mon 28 Dec |
 
 - T-29 (login theme) was cut on 24 Dec and is back since 26 Dec, by the owner's decision. T-09 (VPS demo) runs last, if time remains.
 - G8 was added on 26 Dec 2026, after the owner tried the app on his PC. It runs on the PC, not on the VPS.
 - G9 and G10 were added on 26 Dec 2026 by the owner, after the check of the app on the PC. They run at the same time in two working trees. Not built, by the same decision: live notifications, a cache, the VPS demo.
 - G11 and G12 were added on 27 Dec 2026 by the owner, after he tried sign-in with GitHub, registration and the lock on his PC. They run on the PC, at the same time, in two working trees. The PC has one stack, so the two implementers take turns on it.
+- G13 was added on 28 Dec 2026 by the owner, after two fresh reviewers had read the whole repo against the brief. T-36 and T-37 run at the same time in two working trees. They become v1.0.1.
 - The owner makes the vote button visible by hand. No agent touches `apps/web/src/styles/vote.css`.
 - 28 to 30 Dec: the owner tries the app, replays the by-hand steps and studies the decisions.
 
@@ -52,8 +54,8 @@ The dates of the versions below are the latest dates. The groups aim to be earli
 The workflow and the rules are in `CLAUDE.md`: roles, the 9-step group loop, rules, the reviewer's checklist, what to do when something goes wrong, deployment, and the notes for the PC and the VPS.
 
 Ticket levels:
-- A (session effort high, reviewer effort max): T-02, T-03, T-04, T-09, T-10, T-12, T-16, T-17, T-21, T-23, T-31, T-33, T-35.
-- B (session effort medium, reviewer effort high): T-05, T-06, T-07, T-08, T-11, T-13, T-14, T-15, T-18, T-19, T-20, T-22, T-25, T-30, T-32, T-34.
+- A (session effort high, reviewer effort max): T-02, T-03, T-04, T-09, T-10, T-12, T-16, T-17, T-21, T-23, T-31, T-33, T-35, T-36.
+- B (session effort medium, reviewer effort high): T-05, T-06, T-07, T-08, T-11, T-13, T-14, T-15, T-18, T-19, T-20, T-22, T-25, T-30, T-32, T-34, T-37.
 - C (session effort medium, no reviewer; CI and you are the check): T-00, T-01, T-24, T-26, T-27, T-28, T-29.
 
 ## Frozen decisions
@@ -107,7 +109,7 @@ API (all under `/api`; everything except health and the docs page needs a valid 
 - `GET /requests?sort=new|top&status=&category=&q=&mine=&open=&page=&pageSize=` → `{ items, page, pageSize, total }`. Order: pinned, then the sort, then id. `open=true` keeps only open requests.
 - `POST /requests`; `GET /requests/:id`; `PATCH /requests/:id` (author); `DELETE /requests/:id` (author or admin).
 - `PUT` and `DELETE /requests/:id/vote` → `{ voteCount, hasVoted }`.
-- `GET` and `POST /requests/:id/comments`; `PATCH /comments/:id` (author); `DELETE /comments/:id` (author or admin).
+- `GET /requests/:id/comments?after=&limit=` → `{ items, total, next }` (T-37; before it, a plain array). The oldest first, 10 at a time, 50 at most. `total` counts what this user may see. `next` is the value for `after`, or null at the end. `POST /requests/:id/comments`; `PATCH /comments/:id` (author); `DELETE /comments/:id` (author or admin).
 - `GET /requests/similar?title=` (behind the flag).
 - `GET|PATCH /me`; `PATCH /me/settings`; `DELETE /me`.
 - Admin only: `PATCH /admin/requests/:id`; `GET|PATCH /admin/settings`; CRUD on `/admin/categories` and `/admin/statuses`.
@@ -419,3 +421,26 @@ Order: T-16 first (beside T-17 with a second lane) → T-17 → T-18 → T-19, T
 - AI_COLLABORATION.md, written from `docs/ai-log/`: 6.1 tools and who did what, said plainly (one model wrote the first backlog, a second reviewed it and wrote these tickets, other sessions wrote code, you decided and reviewed; say also how the design prototype was made); 6.2 the method (`CLAUDE.md`, this pack, briefings, the reviewer agent, the PR gate); 6.3 three real examples with prompt, first output and what shipped; 6.4 real failures; 6.5 one real rejection; 6.7 the marker rule.
 - Accept: every claim links to a commit, a PR or a log file; nothing is invented; `git log --grep "AI-Assisted: heavy"` matches what the README says; tag `v1.0.0`; reviewers invited.
 
+## After v1.0.0: v1.0.1 (Mon 28 Dec)
+
+### T-36 Fixes from the last review: API and running · agent · any · M
+- Needs: v1.0.0.
+- Build, search: `q` finds Arabic text also when it is typed without hamza, vowel signs or tatweel: the same letter in its forms counts as one (أ إ آ ٱ and ا; ى and ي; ة and ه; ؤ and و; ئ and ي). Both sides, the stored text and `q`, go through the same rule. It lives in one place, in the database. The search still uses an index. Only the comparison changes: the stored text and the answer stay as they were written.
+- Build, name: the first sign-in keeps the rule of `PATCH /me` for a display name. A longer name from the token is cut to 40 whole characters. A name that has nothing usable becomes the part of the address before the @, under the same rule. Nobody is refused because of a name.
+- Build, account deletion: an invitation that is still open for the address of the deleted account goes too, in the same transaction, only when the token says that the address is confirmed.
+- Build, running: in `deploy/compose/compose.release.yaml` the long-running services come back after a crash or a restart of the machine. `migrate` runs once, as before. `compose.yaml` does not change.
+- Build, documents: README says what the demo data command really does to rows that were deleted. SCOPE.md, "Known limits": no limit on the number of comments of one person. DECISIONS.md: the search, and what the deletion takes along.
+- Accept: a request with "إضافة الوضع الليلي" in its title is found by "اضافة", "إضافة" and "إضافةً", and one with "اضافه" by "إضافة"; the same for the description; "%" and "_" are still plain signs; English search is as before; a `q` of only vowel signs does not fail. `EXPLAIN` with `enable_seqscan` off shows the index. The migration runs on a database with data, and `prisma migrate diff` from the migrated database to the schema is empty. A first sign-in with a name of 501 characters gives 40, one with only spaces or invisible signs gives the part before the @. After `DELETE /me` no invitation with this address is left, in any case of letters; the invitation of another person stays; with an address that is not confirmed the open invitation stays. `docker compose config` shows the restart rule on every service except `migrate`.
+- Watch: Prisma may not be able to describe the index: then a second `prisma migrate dev` would drop it. Prove that it does not. "Similar requests" does not change.
+- Learn: why the rule must be the same on both sides; an index on an expression or a generated column; why a function in an index must be immutable.
+
+### T-37 Fixes from the last review: web, and comments in pages · agent · any · L
+- Needs: v1.0.0. It runs beside T-36. T-36 is merged first.
+- Build, comments: the route as in the contract above, with a position that stays right when a comment is added or deleted between two pages. The request page shows the first 10, and "Load more" while there are more. The heading shows the number of all. A new comment of mine is on the screen at once, also when others before it are not loaded; it is never there twice, and the order is right once all are loaded. Loading more keeps the keyboard focus at a useful place, tells a screen reader, and an error leaves the loaded ones on the screen with a way to try again.
+- Build, session: when the session has ended, a submit does not throw away what was typed. The page stays, and the message "Your session has ended" is seen. The first sign-in still goes to the sign-in page by itself.
+- Build, back: the browser's Back from a request brings the board back at the place where it was. The link "All requests" goes back to the last view of the board (sort, filters, search, page), and to the plain board when there was none.
+- Build, small: a request that was deleted somewhere else shows the "not there any more" state when an action on it answers 404. "My requests" in the account menu shows all of my requests, whatever the default filters are.
+- Build, tests: a browser test for the first journey of the brief: register from the app, confirm the address, land on the board. SCOPE.md no longer says that comments have no pages, and the number of browser tests in DECISIONS.md is right.
+- Accept: an API test for each point of the route: 25 comments come as 10, 10 and 5 with none twice and none missing, also when one of the first page is deleted in between; a pending one of somebody else is in neither `items` nor `total`; a broken `after` or `limit` gives 400. Browser tests: load more; Back restores the place at 1280 px and at 360 px; "All requests" keeps `?sort=top&page=2`; a comment that was typed in an ended session is still there after the submit, and the message shows. Each of them fails on v1.0.0. English and Arabic texts for everything new.
+- Watch: keycloak-js marks what is needed for the session as private: look for a public way in the installed version first, and say which one it is. "Try again" on the board must still make sense after the session has ended. The animation of the rows and the focus on the heading run at the same moment as the restored place.
+- Learn: pages by number or by position; what a single-page app has to do by hand that a browser does for a page.

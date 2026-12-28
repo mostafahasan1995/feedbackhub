@@ -7,11 +7,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { AuthenticatedUser } from '../../common/auth/index.js';
+import { cutToFit } from '../../common/text.js';
 import { PrismaService } from '../../database/prisma.service.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { SettingsService, type SettingValue } from '../settings/index.js';
 import { IdentityAdmin } from './identity-admin.js';
 import { InvitationsService } from './invitations.service.js';
+import { nameLength } from './me.dto.js';
 import { InvalidTokenException, type TokenClaims } from './token.service.js';
 
 class RegistrationRefusedException extends ForbiddenException {
@@ -55,13 +57,20 @@ export class UsersService {
   }
 
   /**
-   * Deletes the account here and in Keycloak, or in neither. Votes and settings go with the user,
-   * and requests and comments stay without an author, by the rules of the database.
+   * Deletes the account here and in Keycloak, or in neither. Votes, settings and the used
+   * invitation go with the user, and requests and comments stay without an author, by the rules
+   * of the database. An invitation that is still open is deleted here.
    *
    * One case is left: Keycloak has deleted the user, and then its answer or our commit is lost.
    * The user is still here and can call this again as long as the token lives.
+   *
+   * @param confirmedEmail the address in the token, when Keycloak has confirmed it. Without that,
+   * anybody could remove the invitation of somebody else by typing their address.
    */
-  async remove({ id, roles }: AuthenticatedUser): Promise<void> {
+  async remove(
+    { id, roles }: AuthenticatedUser,
+    confirmedEmail: string | undefined,
+  ): Promise<void> {
     if (roles.includes('admin')) {
       throw new ConflictException('An admin cannot delete their own account.', {
         errorCode: 'admin_account',
@@ -85,6 +94,10 @@ export class UsersService {
         // A second call of the same moment. The first one did everything.
         if (count === 0) return;
         await transaction.deletedUser.create({ data: { id } });
+        // After the user, as in `register`: first the user, then the invitation.
+        if (confirmedEmail) {
+          await this.invitations.withdraw(transaction, confirmedEmail);
+        }
         await this.identity.deleteUser(id).catch((error: unknown) => {
           this.logger.error(error);
           throw new BadGatewayException(
@@ -111,11 +124,7 @@ export class UsersService {
       }
       if (refusal) throw refusal;
       const user = await transaction.user.create({
-        data: {
-          id,
-          email,
-          displayName: claims.name ?? email.split('@')[0],
-        },
+        data: { id, email, displayName: displayNameOf(claims) },
       });
       // Also when anyone may register: the admin's list says who has come.
       const invited =
@@ -168,3 +177,9 @@ export class UsersService {
 
 const isAdmin = ({ roles }: Pick<TokenClaims, 'roles'>) =>
   roles.includes('admin');
+
+/** Nobody can be asked for another name here, so there is always one. */
+const displayNameOf = ({ name = '', email }: TokenClaims) =>
+  cutToFit(name, nameLength) ??
+  cutToFit(email.split('@')[0], nameLength) ??
+  'User';

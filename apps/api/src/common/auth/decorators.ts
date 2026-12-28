@@ -10,7 +10,11 @@ import type { AuthenticatedUser } from './authenticated-user.dto.js';
 export const IS_PUBLIC = 'isPublic';
 export const REQUIRED_ROLES = 'requiredRoles';
 
-export type AuthenticatedRequest = Request & { user: AuthenticatedUser };
+export type AuthenticatedRequest = Request & {
+  user: AuthenticatedUser;
+  /** Not a part of the user, whom `GET /bootstrap` sends to the browser. */
+  confirmedEmail?: string;
+};
 
 /** No token needed. Only for the health routes. */
 export const Public = () => SetMetadata(IS_PUBLIC, true);
@@ -22,4 +26,10 @@ export const Roles = (...required: Role[]) =>
 export const CurrentUser = createParamDecorator(
   (_data: unknown, context: ExecutionContext) =>
     context.switchToHttp().getRequest<AuthenticatedRequest>().user,
+);
+
+/** The address in the token. Undefined when the token does not say that it is confirmed. */
+export const ConfirmedEmail = createParamDecorator(
+  (_data: unknown, context: ExecutionContext) =>
+    context.switchToHttp().getRequest<AuthenticatedRequest>().confirmedEmail,
 );

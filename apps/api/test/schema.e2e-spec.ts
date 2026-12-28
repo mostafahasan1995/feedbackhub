@@ -241,7 +241,8 @@ describe('database rules', () => {
       await transaction.$executeRaw`SET LOCAL enable_seqscan = off`;
       return transaction.$queryRaw<{ 'QUERY PLAN': string }[]>`
         EXPLAIN SELECT id FROM requests
-        WHERE title ILIKE '%dark%' OR description ILIKE '%dark%'`;
+        WHERE search_text(title) ILIKE '%dark%'
+          OR search_text(description) ILIKE '%dark%'`;
     });
     expect(JSON.stringify(plan)).toContain('requests_search_idx');
   });

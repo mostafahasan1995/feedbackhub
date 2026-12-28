@@ -52,7 +52,7 @@ export class TokenService {
       sub: sub as string,
       email,
       emailVerified: payload.email_verified === true,
-      name: typeof name === 'string' && name.trim() ? name.trim() : undefined,
+      name: typeof name === 'string' ? name : undefined,
       roles: readRoles(payload.realm_access),
     };
   }
