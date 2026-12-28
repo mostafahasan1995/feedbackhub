@@ -168,14 +168,14 @@ describe('comments', () => {
   });
 
   describe('in pages', () => {
-    /** Two of them share each moment, so the time alone gives no order. */
+    /** Two of them share each moment, also the last of a page and the first of the next. */
     const addMany = async (count: number) => {
       await prisma.comment.createMany({
         data: Array.from({ length: count }, (_, index) => ({
           requestId,
           body: `Comment ${index}`,
-          createdAt: new Date(Date.UTC(2026, 0, 1, 0, 0, 0, index >> 1)),
-          updatedAt: new Date(Date.UTC(2026, 0, 1, 0, 0, 0, index >> 1)),
+          createdAt: new Date(Date.UTC(2026, 0, 1, 0, 0, 0, (index + 1) >> 1)),
+          updatedAt: new Date(Date.UTC(2026, 0, 1, 0, 0, 0, (index + 1) >> 1)),
         })),
       });
       const rows = await prisma.comment.findMany({

@@ -30,7 +30,7 @@ What was checked at the end, with the output: [T-26](docs/ai-log/T-26.md).
 Known, and left out because a board of this size does not need them yet:
 - **Sign-out in all tabs at once.** Another tab notices at its next token refresh, up to five minutes later.
 - **Two people editing the same thing.** The last save wins. An edit sends only the fields that changed. Approving a comment is the exception: a text that changed meanwhile is not approved.
-- **Tuning for large data.** Pages use an offset, counts are computed on read, and the comments of a request have no pages. Nothing was measured with more than the demo data.
+- **Tuning for large data.** The pages of the list use an offset, and counts are computed on read. Nothing was measured with more than the demo data.
 - **A banner when the settings cannot be loaded.** The page shows its error state with "Try again".
 - **A generated API client.** The generator needs TypeScript 5 and Angular 22 needs 6 ([T-00](docs/ai-log/T-00.md)). The types are written by hand.
 - **Notifications other than the email about a comment.** The brief asks for email preferences, and this is built. Nobody is told when a status changes, or when an admin approves or deletes a comment. It would be built in two steps: emails through the same outbox, then a list in the app that is fed by Server-Sent Events.
@@ -104,6 +104,6 @@ With another week, in this order:
 7. **Speed, where it is measured to be needed.** We do not solve a problem before we have it. First measure the list and the search with data of a realistic size and under load. Then, only for the part that is slow:
    - more indexes, on columns that are read often and hold many different values;
    - a cache, in one of three places: for reads that repeat, in the memory of the API, or in the frontend;
-   - pages for comments, and whether any part needs to be split off.
+   - a look at whether any part needs to be split off.
 8. **Backups, with a tested restore.** A backup that nobody has restored is a hope.
 9. The move to Prisma 8, which ends the audit findings.
