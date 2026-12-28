@@ -65,6 +65,19 @@ describe('The place on the page', () => {
     },
   );
 
+  // On a Mac these keys scroll to the end of the page, or by a part of it.
+  it.each([
+    { key: 'ArrowUp', metaKey: true },
+    { key: 'ArrowDown', altKey: true },
+  ])('does not change any more after the keys %o', async (keys) => {
+    await thereAndBack();
+    window.dispatchEvent(new KeyboardEvent('keydown', keys));
+    top = 50;
+    height = 1000;
+    await app.answerBoard();
+    expect(top).toBe(50);
+  });
+
   it.each([
     ['at once', undefined],
     ['with the keys Alt and Right', { key: 'ArrowRight', altKey: true }],
@@ -98,6 +111,18 @@ describe('The place on the page', () => {
     await app.answer('DELETE /api/requests/r9', null, 204);
     await app.answerBoard(requestPage(manyRequests(2)));
     expect(moves).toEqual([]);
+  });
+
+  it('is the top when the browser refuses to store anything', async () => {
+    const refuse = () => {
+      throw new DOMException('refused', 'SecurityError');
+    };
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(refuse);
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(refuse);
+    await thereAndBack();
+    height = 1000;
+    await app.answerBoard();
+    expect(top).toBe(0);
   });
 
   it('is the top for a page that is opened with a link', async () => {

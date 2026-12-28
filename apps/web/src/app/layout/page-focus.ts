@@ -69,8 +69,7 @@ function restorePlaceOnBack(router: Router, injector: Injector): () => boolean {
 
   merge(...['wheel', 'touchstart', 'pointerdown', 'keydown'].map((type) => fromEvent(window, type)))
     .pipe(
-      // Alt or Cmd with an arrow is "back" or "forward" and moves nothing on this page.
-      filter((event) => !(event instanceof KeyboardEvent && (event.altKey || event.metaKey))),
+      filter((event) => !(event instanceof KeyboardEvent && isOnTheWay(event))),
       takeUntilDestroyed(),
     )
     .subscribe(() => place.set(undefined));
@@ -92,6 +91,13 @@ function restorePlaceOnBack(router: Router, injector: Injector): () => boolean {
   });
   return () => goal !== undefined;
 }
+
+/**
+ * "Back" or "forward" by the keyboard: Alt or Cmd, and then an arrow or, on a Mac, a bracket. They
+ * move nothing on this page. The same keys with other ones do, for example Cmd and the arrow up.
+ */
+const isOnTheWay = ({ key, altKey, metaKey }: KeyboardEvent) =>
+  (altKey || metaKey) && ['Alt', 'Meta', 'ArrowLeft', 'ArrowRight', '[', ']'].includes(key);
 
 type Marked = { mark?: string } | null;
 
