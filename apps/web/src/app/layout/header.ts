@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { filter, map } from 'rxjs';
-import { isNewestFirst, NEWEST_FIRST, readView, toAddress } from '../board/view';
+import { allMine, isNewestFirst, NEWEST_FIRST, readView, toAddress } from '../board/view';
 import { Session } from '../auth/session';
 import { BootstrapStore } from '../bootstrap/bootstrap-store';
 import { NewRequest } from '../requests/new-request';
@@ -47,6 +47,10 @@ export class Header {
     if (!settings || !this.session.isAdmin) return undefined;
     const address = toAddress(NEWEST_FIRST, settings);
     return Object.keys(address).length > 0 ? address : undefined;
+  });
+  protected readonly mine = computed(() => {
+    const settings = this.bootstrap.data()?.settings;
+    return settings ? toAddress(allMine(settings), settings) : { mine: true };
   });
   private readonly path = computed(() => this.address().split(/[?#]/)[0]);
   /** The page shows what "Recent" opens, on any of its pages. */

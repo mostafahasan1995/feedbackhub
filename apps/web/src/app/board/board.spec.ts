@@ -1,3 +1,4 @@
+import Keycloak from 'keycloak-js';
 import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { reducedMotion } from '../../testing/browser';
@@ -102,6 +103,36 @@ describe('Board', () => {
       expect(search()).toBe('');
       expect(heading()).toBe('You have not submitted anything yet');
     });
+
+    it('shows all requests of the user there, whatever the default filters are', async () => {
+      app = await RealApp.open('/', {
+        settings: { 'list.status': 's1', 'list.category': 'c1', 'list.sort': 'top' },
+      });
+      expect(query(await app.answer(LIST, requestPage([])))).toMatchObject({ status: 's1' });
+      await app.press('My requests', '.menu');
+      expect(query(await app.answer(LIST, requestPage([])))).toEqual({
+        mine: 'true',
+        sort: 'top',
+        page: '1',
+      });
+      expect(pressed()).toEqual(['My requests', 'Any status', 'Any category']);
+    });
+  });
+
+  it('signs in again with "Try again" after the session has ended', async () => {
+    app = await RealApp.open('/');
+    await app.answer(LIST, requestPage(manyRequests(3)));
+    const keycloak = TestBed.inject(Keycloak);
+    keycloak.authenticated = false;
+    await app.press('New', '.rail');
+    await app.fail(LIST, 401, 'unauthorized');
+    expect(app.toasts).toEqual([
+      'Your session has ended. Copy any text that you want to keep, then reload the page to sign in again.',
+    ]);
+    expect(keycloak.login).not.toHaveBeenCalled();
+    await app.press('Try again');
+    expect(keycloak.login).toHaveBeenCalledOnce();
+    await app.expectNoCall();
   });
 
   describe('search', () => {
