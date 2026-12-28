@@ -1,7 +1,44 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsISO8601, IsOptional } from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+  IsIn,
+  IsInt,
+  IsISO8601,
+  IsOptional,
+  Max,
+  Min,
+  ValidateBy,
+} from 'class-validator';
 import { Text } from '../../common/text.js';
 import { AuthorDto } from '../requests/index.js';
+import { readPosition } from './position.js';
+
+export class ListCommentsQuery {
+  @ApiPropertyOptional({
+    description: 'Where the page before this one ended: its `next`',
+  })
+  @IsOptional()
+  @ValidateBy({
+    name: 'position',
+    validator: {
+      validate: (value) => readPosition(value) !== undefined,
+      defaultMessage: () => 'must be the "next" of another page',
+    },
+  })
+  after?: string;
+
+  @ApiPropertyOptional({
+    type: 'integer',
+    minimum: 1,
+    maximum: 50,
+    default: 10,
+  })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  limit: number = 10;
+}
 
 /** The body of a new comment and of an edit. */
 export class WriteCommentDto {
@@ -34,6 +71,24 @@ export class CommentDto {
 
   @ApiProperty({ description: 'The author changed it later' })
   edited: boolean;
+}
+
+export class CommentPageDto {
+  @ApiProperty({ type: [CommentDto] })
+  items: CommentDto[];
+
+  @ApiProperty({
+    type: 'integer',
+    description: 'All comments that this user may see, on every page',
+  })
+  total: number;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'The `after` of the next page. Null: there is no more',
+  })
+  next: string | null;
 }
 
 export class ListQueueQuery {

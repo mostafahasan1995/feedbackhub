@@ -6,6 +6,7 @@ import {
   HttpCode,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -20,7 +21,12 @@ import {
   CurrentUser,
 } from '../../common/auth/index.js';
 import { IdParam } from '../../common/id-param.js';
-import { CommentDto, WriteCommentDto } from './comments.dto.js';
+import {
+  CommentDto,
+  CommentPageDto,
+  ListCommentsQuery,
+  WriteCommentDto,
+} from './comments.dto.js';
 import { CommentsService } from './comments.service.js';
 
 @ApiTags('comments')
@@ -30,15 +36,17 @@ import { CommentsService } from './comments.service.js';
 export class CommentsController {
   constructor(private readonly comments: CommentsService) {}
 
-  /** The oldest first. */
+  /** The oldest first, one page. */
   @Get('requests/:id/comments')
-  @ApiOkResponse({ type: [CommentDto] })
+  @ApiOkResponse({ type: CommentPageDto })
+  @ApiProblem(400)
   @ApiProblem(404)
   list(
     @IdParam() requestId: string,
+    @Query() query: ListCommentsQuery,
     @CurrentUser() user: AuthenticatedUser,
-  ): Promise<CommentDto[]> {
-    return this.comments.list(requestId, user);
+  ): Promise<CommentPageDto> {
+    return this.comments.list(requestId, query, user);
   }
 
   @Post('requests/:id/comments')
