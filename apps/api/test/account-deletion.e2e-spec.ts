@@ -86,7 +86,7 @@ describe('DELETE /api/me', () => {
       `/api/requests/${id}/comments`,
       bob,
     );
-    expect(comments).toMatchObject([
+    expect(comments.items).toMatchObject([
       { body: 'By Alice Haddad', author: null, edited: false },
       { body: 'By Bob Miller', author: { id: bob.sub } },
     ]);

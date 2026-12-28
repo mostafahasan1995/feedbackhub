@@ -43,7 +43,8 @@ describe('approval of comments', () => {
       })
     ).body;
   const list = async (person: JWTPayload) =>
-    (await send('get', `/api/requests/${requestId}/comments`, person)).body;
+    (await send('get', `/api/requests/${requestId}/comments`, person)).body
+      .items;
   const queue = async () =>
     (await send('get', '/api/admin/comments?status=pending', admin)).body;
   const approve = (id: string, body?: object, person: JWTPayload = admin) =>
