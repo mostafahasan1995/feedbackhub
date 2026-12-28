@@ -1,6 +1,6 @@
 import { Controller, Get } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { SignJWT, UnsecuredJWT } from 'jose';
+import { type JWTPayload, SignJWT, UnsecuredJWT } from 'jose';
 import request from 'supertest';
 import { PrismaService } from '../src/database/prisma.service.js';
 import {
@@ -164,6 +164,43 @@ describe('token check and first login', () => {
       await sign(claims({ name: undefined })),
     ).expect(200);
     expect(response.body.displayName).toBe('alice');
+  });
+
+  // The rule of PATCH /api/me: 2 to 40 characters, one of them visible.
+  it.each<[string, JWTPayload, string]>([
+    ['a name of 501 characters', { name: 'x'.repeat(501) }, 'x'.repeat(40)],
+    // Two units each in JavaScript.
+    ['a name of 41 emojis', { name: '😀'.repeat(41) }, '😀'.repeat(40)],
+    ['a name of 40', { name: 'x'.repeat(40) }, 'x'.repeat(40)],
+    [
+      'a space at the cut',
+      { name: `  ${'x'.repeat(39)} and more` },
+      'x'.repeat(39),
+    ],
+    ['only spaces', { name: '   ' }, 'alice'],
+    ['only invisible signs', { name: '\u200B\u200D\u2800' }, 'alice'],
+    [
+      'only invisible signs before the cut',
+      { name: `${'\u200B'.repeat(40)}Alice` },
+      'alice',
+    ],
+    ['one letter', { name: 'x' }, 'alice'],
+    ['a character that PostgreSQL cannot store', { name: 'Al\0ice' }, 'alice'],
+    ['a name that is no text', { name: 7 }, 'alice'],
+    [
+      'no name and a long address',
+      { name: ' ', email: `${'a'.repeat(64)}@feedbackhub.test` },
+      'a'.repeat(40),
+    ],
+    [
+      'no name and an address of one letter',
+      { name: ' ', email: 'a@feedbackhub.test' },
+      'User',
+    ],
+  ])('makes a display name from %s', async (_name, overrides, displayName) => {
+    const token = await sign(claims(overrides));
+    const response = await get('/api/sample', token).expect(200);
+    expect(response.body.displayName).toBe(displayName);
   });
 
   it('keeps the stored name on later requests', async () => {

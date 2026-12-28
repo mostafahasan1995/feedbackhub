@@ -99,6 +99,7 @@ describe('DELETE /api/me', () => {
 
   it('deletes nothing when Keycloak fails, and works at the next try', async () => {
     const id = await fillBoard();
+    await prisma.invitation.create({ data: { email: alice.email } });
     deleteUser.mockRejectedValueOnce(new Error('503 from 10.0.0.7'));
     const { status, body } = await leave();
     expect([status, body.code]).toEqual([502, 'identity_provider_failed']);
@@ -112,7 +113,9 @@ describe('DELETE /api/me', () => {
       hasVoted: true,
     });
     expect(await prisma.userSetting.count()).toBe(2);
+    expect(await prisma.invitation.count()).toBe(1);
     expect((await leave()).status).toBe(204);
+    expect(await prisma.invitation.count()).toBe(0);
   });
 
   it('asks Keycloak only after the row is gone, inside of the transaction', async () => {

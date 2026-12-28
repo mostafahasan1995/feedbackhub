@@ -1,5 +1,5 @@
 import type { PrismaService } from '../../src/database/prisma.service.js';
-import type { Prisma } from '../../src/generated/prisma/client.js';
+import { Prisma } from '../../src/generated/prisma/client.js';
 import { categories, statuses } from '../../src/seed/demo-data.js';
 import { admin, alice, bob } from './issuer.js';
 
@@ -117,3 +117,15 @@ export async function waitForBlocked(
     expect(waiting).toBe(count);
   }, 4000);
 }
+
+/**
+ * How PostgreSQL would run this statement if it had to avoid reading a whole table. The tables of
+ * the tests are tiny, so it would always do that.
+ */
+export const planOf = (prisma: PrismaService, statement: Prisma.Sql) =>
+  prisma.$transaction(async (transaction) => {
+    await transaction.$executeRaw`SET LOCAL enable_seqscan = off`;
+    const plan = await transaction.$queryRaw<{ 'QUERY PLAN': string }[]>`
+      EXPLAIN ${statement}`;
+    return plan.map((row) => row['QUERY PLAN']).join('\n');
+  });
