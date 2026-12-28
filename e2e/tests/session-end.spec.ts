@@ -31,6 +31,12 @@ test('a comment that was typed in an ended session is still there', async ({ pag
   await expect(page.getByRole('button', { name: 'Post comment' })).not.toHaveClass(/busy/);
   await expect(field).toHaveValue('Ten minutes of careful writing');
 
+  // The message asks the user to do something, so it does not go away by itself.
+  await page.clock.fastForward('01:00');
+  await expect(page.locator('#toasts')).toContainText('Your session has ended');
+  await page.locator('.toast').getByRole('button', { name: 'Close' }).click();
+  await expect(page.locator('.toast')).toHaveCount(0);
+
   // A reload asks for the password and comes back to the same page.
   const { pathname } = new URL(page.url());
   await page.reload();

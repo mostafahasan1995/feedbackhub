@@ -65,6 +65,26 @@ describe('The place on the page', () => {
     },
   );
 
+  it.each([
+    ['at once', undefined],
+    ['with the keys Alt and Right', { key: 'ArrowRight', altKey: true }],
+  ])('is not lost when the user leaves %s, before it is reached', async (_how, keys) => {
+    await thereAndBack();
+    expect(top).toBe(300);
+    if (keys) window.dispatchEvent(new KeyboardEvent('keydown', keys));
+    for (const step of ['forward', 'back'] as const) {
+      // The calls of the page that the user leaves.
+      app.backend.match(() => true);
+      const here = app.router.url;
+      TestBed.inject(Location)[step]();
+      await vi.waitFor(() => expect(app.router.url).not.toBe(here));
+      await app.settled();
+    }
+    height = 1000;
+    await app.answerBoard(requestPage(manyRequests(3)));
+    expect(top).toBe(700);
+  });
+
   it('stays where the user is when the page loads something later', async () => {
     await thereAndBack();
     height = 1000;

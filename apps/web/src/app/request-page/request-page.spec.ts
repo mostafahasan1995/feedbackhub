@@ -391,6 +391,27 @@ describe('Request page', () => {
       await expectGone();
     });
 
+    it.each([
+      ['delete', 'DELETE /api/comments/k2'],
+      ['edit', 'PATCH /api/comments/k2'],
+    ])('says so when the user wants to %s a comment', async (what, call) => {
+      app = await RealApp.open('/requests/r1');
+      await app.answer(ONE, feedbackRequest());
+      await app.answer(COMMENTS, commentPage([comment({ id: 'k2', author: ALICE })]));
+      if (what === 'delete') {
+        await app.press('Delete this comment');
+        await app.press('Delete comment');
+      } else {
+        await app.press('Edit this comment');
+        await app.fill('#comment-edit', 'Better');
+        await app.press('Save');
+      }
+      await app.fail(call, 404, 'not_found');
+      await app.fail(COMMENTS, 404, 'not_found');
+      expect(app.toasts).toEqual(['This does not exist any more.']);
+      await expectGone();
+    });
+
     it('says so after an edit, and that the edit is lost', async () => {
       await openMine();
       await app.press('Edit');

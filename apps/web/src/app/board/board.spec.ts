@@ -135,6 +135,17 @@ describe('Board', () => {
     await app.expectNoCall();
   });
 
+  it('does not speak of the session while Keycloak is only away for a moment', async () => {
+    app = await RealApp.open('/');
+    await app.answer(LIST, requestPage(manyRequests(3)));
+    await app.press('New', '.rail');
+    await app.fail(LIST, 401, 'unauthorized');
+    expect(app.toasts).toEqual(['Something went wrong on our side. Try again in a moment.']);
+    await app.press('Try again');
+    await app.answer(LIST, requestPage(manyRequests(3)));
+    expect(app.all('article')).toHaveLength(3);
+  });
+
   describe('search', () => {
     beforeEach(async () => {
       app = await RealApp.open('/');
