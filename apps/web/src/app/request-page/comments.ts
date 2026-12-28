@@ -176,7 +176,7 @@ export class Comments {
           this.messages.show(status === 'pending' ? 'comment.sent' : 'comment.saved');
         },
         error: (error: ApiError) => {
-          if (error.status === 404) this.store.drop(id);
+          if (error.status === 404) this.store.missing(id);
           this.editError.set(refusal(error));
         },
       });
@@ -203,7 +203,7 @@ export class Comments {
         next: () => this.messages.show('comment.deleted'),
         // The interceptor has shown the message.
         error: (error: ApiError) => {
-          if (error.status === 404) this.store.drop(id);
+          if (error.status === 404) this.store.missing(id);
         },
       });
   }

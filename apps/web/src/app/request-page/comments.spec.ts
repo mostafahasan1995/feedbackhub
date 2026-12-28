@@ -226,6 +226,9 @@ describe('Comments', () => {
       await app.press('Save');
       await app.fail(PATCH, 404);
       expect(bodies()).toEqual(['A comment']);
+      // Whether the request is still there.
+      await app.answer(LIST, commentPage([comment()]));
+      expect(bodies()).toEqual(['A comment']);
       expect(app.toasts).toEqual(['This does not exist any more.']);
       expect(app.focused).toBe('1 comment');
     });

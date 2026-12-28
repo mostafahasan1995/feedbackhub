@@ -142,8 +142,15 @@ export class CommentStore extends Loader<string, CommentPage> {
     return this.http.delete<void>(`/api/comments/${id}`).pipe(tap(() => this.drop(id)));
   }
 
-  /** Takes a comment off the screen that is not there any more. */
-  drop(id: string): void {
+  /** A call has found out that this comment is not there any more. Is the whole request gone? */
+  missing(id: string): void {
+    this.drop(id);
+    callFor(this.http, this.query!)
+      .pipe(this.requests.noticesGone(this.query!))
+      .subscribe({ error: () => undefined });
+  }
+
+  private drop(id: string): void {
     this.change((items) => items.filter((comment) => comment.id !== id));
   }
 
